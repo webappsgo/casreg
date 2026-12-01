@@ -9,9 +9,6 @@ All implementation items below are derived from `AI.md` and the product scope in
   validated, authenticated server behavior; remove every `501` placeholder.
 - [ ] Implement the required API, OCI Registry V2, Incus, and simplestreams
   behaviors from `IDEA.md`, with authorization, content validation, and tests.
-- [ ] Define `### API routes` in `IDEA.md` with every project-defined route,
-  method, auth rule, purpose, and request/response summary before implementing
-  project-specific API contracts.
 - [ ] Implement the server-rendered public and admin pages and pair each
   user-facing page with its API and each user-facing API with a page.
 - [ ] Replace bcrypt-based credentials and the generated default admin password

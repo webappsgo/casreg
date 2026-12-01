@@ -22,7 +22,8 @@
 
 ## Current state
 
-Step 1 is in progress. The project API route inventory is missing from
-IDEA.md; project-specific APIs must not be implemented until that contract is
-complete. The existing code and documentation are being treated as inaccurate
-inputs, as directed by the user.
+The project variables and API route inventory in `IDEA.md` are present and
+aligned with the current source-of-truth files. Step 2 is in progress: the
+existing server startup, configuration, CLI, and health behavior are being
+replaced with the required implementations. Later steps remain unfinished and
+are tracked in `TODO.AI.md` until their dependencies are ready.
