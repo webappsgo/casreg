@@ -1,7 +1,8 @@
 # Installation
 
 casreg is not yet published with a verified release artifact or deployment
-image. Build and deployment instructions are therefore for development only.
+image. The repository includes build and Compose definitions; inspect their
+defaults and review them before exposing an instance to a network.
 
 ## Build from source
 
@@ -13,15 +14,17 @@ been verified.
 
 ## Run the server
 
-The server listens on `0.0.0.0:8080` by default. It initializes its database,
+Outside an application container, the server binds to `0.0.0.0` and selects an
+available port from `64000` through `64999`; the selected port is persisted in
+configuration. In application containers, it listens on port `80`. Set
+`PORT` explicitly when a stable port is required. It initializes its database,
 migrations, first-run setup token, application secrets, storage backend, and
 scheduler during startup. See [Configuration](configuration.md) for current
 environment settings.
 
-The repository has a Dockerfile, but its health check currently targets `/health`
-while the server health page is `/server/healthz`. Treat the image as
-unverified for deployment until that mismatch and the image build are checked.
-There is no checked-in Compose deployment definition.
+The standard image health check runs `casreg --status`. Compose definitions are
+provided for deployment, development, tests, and the all-in-one image; review
+their environment variables and mounted paths before deployment.
 
 ## First-run administration
 

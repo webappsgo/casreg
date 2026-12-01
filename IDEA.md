@@ -49,9 +49,9 @@ resource_label_plural: images
 - Webhook delivery with HMAC-SHA256 payload signing
 - Immutable append-only audit log with JSON/CSV export
 - Integrated support ticket system:
-  - Users open tickets with a title, description, priority (low/medium/high/critical), and category (technical, abuse-report, verification-request, other)
+  - Users open tickets with a title, description, priority (low/medium/high/critical), and category (technical-issue, feature-request, account-management, billing-inquiry, security-concern, verification-request, general-question, or abuse-report)
   - Before submission the UI suggests relevant knowledge base articles to reduce duplicate tickets
-  - Statuses: open → in-progress → waiting-for-user → resolved → closed
+  - Statuses: open → in-progress → awaiting-user → awaiting-agent → resolved → closed; resolved and closed tickets may be reopened by their owner
   - Threaded comments; email and in-app notifications on each update
   - Admins and system-designated support staff can assign, re-categorise, and resolve tickets
   - Verification request category: user provides a link to their official website, GitHub/GitLab org, or other identity proof; admin grants Verified Publisher status directly from the ticket view; ticket auto-closes with a confirmation note when verification is granted or denied
@@ -67,12 +67,23 @@ resource_label_plural: images
 - Garbage collection visibility: UI and API showing current storage breakdown by org/user/registry, list of blobs eligible for deletion (ref_count = 0) with estimated reclaimable space, and a manual GC trigger available to admins
 - Pull analytics: per-image and per-tag pull statistics aggregated daily and queryable as weekly/monthly time-series; maintainers see adoption trends, admins see instance-wide totals
 - OCI artifact support beyond container images: Helm OCI charts, WebAssembly modules, and generic OCI artifacts stored and served via the same V2 API; artifact type detected from the manifest `mediaType` and displayed correctly in the UI rather than rendered as a container image
-- Namespace reservation and typosquatting protection: a configurable reserved-names list for the global registry and top-level user/org namespaces; registration of names that match reserved patterns or are close variants of protected names (configurable edit-distance threshold) is blocked with a descriptive error
+- Namespace reservation: casreg's fixed reserved-name rules apply to usernames, organizations, registries, repositories, vanity routes, and aliases. The AI.md reserved-name list is supplemented by the exact protected image and vendor names below. Reservations are not operator-configurable, and matching uses only the normalization and matching rules defined in AI.md.
 - Two trust tiers for public discovery:
   - **Official Image** — images in the global `library` OCI registry or global Incus catalog carry this designation implicitly; no separate flag needed; displayed as a distinct "Official Image" badge on image cards and in search results
   - **Verified Publisher** — admin-granted badge at the org or user namespace level confirming real-world identity; displayed as a checkmark next to the name everywhere it appears (namespace page, image cards, search results, pull command snippets); verified namespaces rank above unverified ones when search queries are ambiguous; admins can configure OIDC org mappings to auto-grant Verified Publisher status on first SSO login (verified_by_user_id is null for auto-grants, non-null for manual grants); revocable by admins at any time; does not imply image security — scan results carry that signal separately
 - Scheduled task visibility: UI panel and API endpoint showing last-run time and next scheduled run for all background tasks — daily Spotlight recalculation, GC sweep, scan DB update, replication sync, simplestreams index rebuild; operators use this for operational confidence without needing log access
 - Per-user dark/light/auto theme preference (dark is default; auto follows system preference) — as already defined in AI.md; unauthenticated visitors see dark by default
+
+**Project pages (AI.md PART 16):**
+
+| Methods | Path | Title | Description | Data edited or explained | API pair |
+|---------|------|-------|-------------|--------------------------|----------|
+| `GET, HEAD, POST` | `/support/tickets` | Support tickets | Lists the signed-in user's tickets and provides the no-JavaScript ticket submission form; support staff see the queue | Ticket title, description, priority, and category | `/api/{api_version}/support/tickets` |
+| `GET, HEAD` | `/support/tickets/{id}` | Ticket conversation | Shows the authorized ticket thread and lifecycle actions | Ticket comments, resolution, and lifecycle state | `/api/{api_version}/support/tickets/{id}` |
+| `POST` | `/support/tickets/{id}/comments` | Add ticket comment | Adds a no-JavaScript ticket reply | Comment text | `/api/{api_version}/support/tickets/{id}/comments` |
+| `POST` | `/support/tickets/{id}/reopen` | Reopen ticket | Reopens an owned resolved or closed ticket | Ticket lifecycle state | `/api/{api_version}/support/tickets/{id}/reopen` |
+| `POST` | `/support/tickets/{id}/resolve` | Resolve ticket | Allows support staff to resolve a ticket with a response | Resolution text and ticket lifecycle state | `/api/{api_version}/support/tickets/{id}/resolve` |
+| `GET, HEAD` | `/support/docs` | Knowledge base | Public article search and category navigation, with internal articles available to support staff | Search and article content | `/api/{api_version}/support/docs` |
 
 **Non-goals (explicit):**
 - Docker Registry V1 protocol — deprecated since Docker 1.6 (2015), removed from Docker Hub, no modern client uses it; implementing it would be a security liability with zero real users
@@ -159,23 +170,15 @@ resource_label_plural: images
 - `Star` — id, user_id, resource_type (`oci_repo` or `incus_image`), resource_id, created_at; unique per (user_id, resource_type, resource_id)
 - `PullStat` — resource_type, resource_id, date (day bucket), pull_count; daily aggregation used for time-series analytics and rolling-window Most Pulled ranking
 - `Notification` — id, user_id, event_type, resource_type, resource_id, message, read, created_at; in-app inbox entries; casreg-specific event types extend the base framework defined in AI.md
-- `ReservedNamespace` — id, pattern, match_type (`exact`, `glob`, or `edit_distance`), reason, created_by (admin user id, null for built-in defaults), created_at; names matching any reserved pattern are blocked from registration; built-in defaults ship with the binary and cannot be deleted, only supplemented by admin-added entries
+**Additional exact reserved names (ships with the binary and supplements AI.md's shared list):**
 
-**Default reserved namespace list (ships with the binary):**
+These protected image and vendor names are reserved exactly, after the normalization defined in AI.md. They apply to every public name kind; there are no glob, fuzzy, or edit-distance matches, and operators cannot add or remove entries at runtime.
 
-*System paths — casreg's own routes; can never be a user namespace:*
-`library`, `images`, `admin`, `system`, `root`, `api`, `v1`, `v2`, `health`, `metrics`, `swagger`, `_catalog`, `search`, `explore`, `login`, `logout`, `register`, `signup`, `signin`, `settings`, `config`, `support`, `docs`, `static`, `assets`, `streams`, `internal`
-
-*Official image names — highest supply-chain risk targets (exact match):*
+*Official image names:*
 `alpine`, `ubuntu`, `debian`, `centos`, `fedora`, `rocky`, `almalinux`, `busybox`, `scratch`, `nginx`, `apache`, `httpd`, `caddy`, `traefik`, `haproxy`, `redis`, `memcached`, `mysql`, `mariadb`, `postgres`, `postgresql`, `mongodb`, `mongo`, `cassandra`, `elasticsearch`, `opensearch`, `influxdb`, `node`, `python`, `ruby`, `golang`, `rust`, `php`, `openjdk`, `dotnet`, `perl`, `swift`, `wordpress`, `drupal`, `ghost`, `nextcloud`, `jenkins`, `registry`, `vault`, `consul`, `rabbitmq`, `kafka`, `nats`, `prometheus`, `grafana`, `portainer`, `minio`, `etcd`, `coredns`, `docker`, `moby`
 
-*Vendor and org impersonation — exact match:*
+*Vendor and organization names:*
 `google`, `microsoft`, `amazon`, `aws`, `azure`, `apple`, `meta`, `facebook`, `github`, `gitlab`, `bitbucket`, `atlassian`, `hashicorp`, `canonical`, `redhat`, `suse`, `docker`, `kubernetes`, `k8s`, `cncf`, `mozilla`, `cloudflare`, `fastly`, `bitnami`, `chainguard`, `linuxfoundation`, `apache`, `eclipse`
-
-*Confusable glob patterns — blocked regardless of the root word:*
-`official-*`, `*-official`, `real-*`, `*-real`, `true-*`, `*-legit`, `legit-*`, `the-real-*`, `genuine-*`, `verified-*`, `*-verified`, `secure-*`, `*-secure`
-
-*Edit-distance rule:* any registration attempt with a Levenshtein distance of 1 from any exact-reserved name above is blocked (catches single-character substitutions, insertions, deletions — e.g. `alp1ne`, `ubunti`, `ngnix`)
 
 ### Trust boundaries & external services
 
@@ -254,7 +257,7 @@ resource_label_plural: images
 | Manifest injection (YAML/JSON fields) | Manifests parsed with strict schema validation; all string fields are stored as opaque values, never interpolated |
 | Secret leakage in image layers | Trufflehog-based secret scanning on push; result surfaced in scan report; policy gate can block pull |
 | Quota exhaustion by one org/user | Per-user, per-org, per-registry, and per-repo hard quota limits with configurable grace periods |
-| Namespace squatting / typosquatting | ReservedNamespace patterns block registration of names that match or closely resemble protected global names; configurable edit-distance threshold for fuzzy matching |
+| Namespace squatting / typosquatting | Fixed AI.md reserved-name rules plus casreg's additional exact image/vendor names prevent protected names from being registered across all public name kinds; no fuzzy matching is performed |
 | Audit log tampering | AuditLog table has no UPDATE or DELETE grants in the ORM layer; application code only calls INSERT |
 | Forged HMAC on webhooks | Outgoing webhooks signed with HMAC-SHA256 using a per-hook secret; receivers advised to verify |
 | JWT secret compromise | JWT secret is auto-generated on first run if not set; minimum 256 bits enforced; never logged |
@@ -337,9 +340,6 @@ surfaces and retain their externally specified paths and wire formats.
 | `GET` | `/api/{api_version}/server/{admin_path}/storage` | Server admin | Inspect storage and reclaimable blobs | Returns storage totals and unreferenced blob summaries |
 | `POST` | `/api/{api_version}/server/{admin_path}/storage/garbage-collections` | Server admin with reauthentication | Start garbage collection | Accepts explicit confirmation; returns a queued operation |
 | `GET` | `/api/{api_version}/server/{admin_path}/scheduled-tasks` | Server admin | Inspect background task state | Returns each task's last and next run plus status |
-| `GET` | `/api/{api_version}/server/{admin_path}/reserved-namespaces` | Server admin | List namespace reservations | Returns built-in and operator-defined reservation rules |
-| `POST` | `/api/{api_version}/server/{admin_path}/reserved-namespaces` | Server admin | Add a namespace reservation | Accepts pattern and match type; returns the created rule |
-| `DELETE` | `/api/{api_version}/server/{admin_path}/reserved-namespaces/{id}` | Server admin | Remove an operator-defined reservation | Deletes the selected rule; built-in rules cannot be deleted |
 | `GET` | `/api/{api_version}/server/{admin_path}/replication-rules` | Server admin | List replication rules | Returns rule configuration and latest run state |
 | `POST` | `/api/{api_version}/server/{admin_path}/replication-rules` | Server admin | Create a replication rule | Accepts source, destination, filter, trigger, and enabled state |
 | `PATCH` | `/api/{api_version}/server/{admin_path}/replication-rules/{id}` | Server admin | Update a replication rule | Accepts validated rule fields; returns updated rule state |
@@ -349,9 +349,9 @@ surfaces and retain their externally specified paths and wire formats.
 | `PATCH` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | Update webhook settings | Accepts validated URL/events/enabled fields; returns metadata |
 | `DELETE` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | Delete a webhook | Deletes the webhook and returns success |
 | `GET` | `/api/{api_version}/support/tickets` | User/support/admin | List support tickets | Users see their own; support/admin see queues; returns paginated tickets |
-| `POST` | `/api/{api_version}/support/tickets` | User/support/admin | Create a support ticket | Accepts title, body, priority, category, and optional resource reference |
+| `POST` | `/api/{api_version}/support/tickets` | User/support/admin | Create a support ticket | Accepts title, description, priority, and category |
 | `GET` | `/api/{api_version}/support/tickets/{id}` | Ticket owner/support/admin | Read a ticket thread | Returns ticket fields and visible comments |
-| `PUT` | `/api/{api_version}/support/tickets/{id}` | Ticket owner before assignment or support/admin | Update ticket fields | Accepts title, description, and category; returns updated ticket state |
+| `PUT` | `/api/{api_version}/support/tickets/{id}` | Ticket owner before assignment or admin | Update ticket fields | Accepts title, description, and category; returns updated ticket state |
 | `DELETE` | `/api/{api_version}/support/tickets/{id}` | Admin | Delete a ticket | Deletes the selected ticket and returns success |
 | `POST` | `/api/{api_version}/support/tickets/{id}/comments` | Ticket owner/support/admin | Add a comment or internal note | Accepts body and internal flag; returns created comment |
 | `PUT` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Comment author within five minutes | Edit a comment | Accepts replacement body; returns the edited comment |

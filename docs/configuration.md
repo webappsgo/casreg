@@ -16,10 +16,53 @@ settings whose integrations remain incomplete.
 | `CASREG_HOST` | `0.0.0.0` | Listen host. |
 | `CASREG_PORT` | Random available port in 64000–64999 outside application containers; `80` in application containers | Listen port. |
 | `CASREG_BASE_URL` | empty | Public base URL used by generated links. |
+| `MODE` | `production` | Application mode: `production`, `development`, or `debug`; shown by public health status. |
+| `CASREG_HEALTHZ_ROOT_ENABLED` | `false` | Mount `/healthz` directly to the same public health handler. |
+| `PUBLIC_ORIGIN` | unset | HTTPS origin used for account activation links (`server.public_origin`). Without it, a valid `DOMAIN` entry is required before an admin can create an account. |
 | `CASREG_DEBUG` | `false` | Debug mode. |
 | `CASREG_MAX_REQUEST_SIZE` | `104857600` | Maximum request size in bytes (100 MiB). |
 | `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
 | `CASREG_LOG_LEVEL` | `info` | Log level. |
+
+## Application identity
+
+| Setting | Default | Purpose |
+|---|---:|---|
+| `server.branding.title` | `casreg` | Display name used by page titles, headers, email, footer, and API documentation. Store in `yaml.d/branding.yml`. |
+| `server.branding.tagline` | empty | Short slogan used in the homepage and metadata. Store in `yaml.d/branding.yml`. |
+| `server.branding.description` | empty | Longer SEO and About page description. Store in `yaml.d/branding.yml`. |
+| `server.timezone` | `UTC` | IANA time zone used for server-local date and time presentation. Invalid values fall back to UTC. |
+
+```yaml
+server:
+  branding:
+    title: casreg
+    tagline: ""
+    description: ""
+```
+
+## Metrics
+
+Metrics are enabled by default. Each service token is generated independently
+and stored with owner-only permissions in `secrets.yml` on first startup.
+Tokens are sent only as `Authorization: Bearer ...` headers and are never
+accepted from query parameters.
+
+| Setting | Default | Purpose |
+|---|---:|---|
+| `server.metrics.enabled` / `CASREG_METRICS_ENABLED` | `true` | Mount internal monitoring endpoints. |
+| `server.metrics.root.enabled` / `CASREG_METRICS_ROOT_ENABLED` | `true` | Mount `/metrics[/{service}]` aliases. |
+| `server.metrics.include_system` / `CASREG_METRICS_INCLUDE_SYSTEM` | `true` | Export system CPU, memory, and configured data-directory disk metrics. |
+| `server.metrics.include_runtime` / `CASREG_METRICS_INCLUDE_RUNTIME` | `true` | Export Go runtime and garbage-collection metrics. |
+| `server.metrics.auth.allow_unauthenticated` / `CASREG_METRICS_ALLOW_UNAUTHENTICATED` | `false` | Skip bearer-token checks on a firewalled internal network only. |
+| `server.metrics.auth.tokens.prometheus` | Generated | Prometheus exposition token in `secrets.yml`. |
+| `server.metrics.auth.tokens.grafana` | Generated | Grafana dashboard token in `secrets.yml`. |
+| `server.metrics.auth.tokens.loki` | Generated | Loki delivery-status token in `secrets.yml`. |
+
+Prometheus is available at `/server/metrics` and the service-specific aliases;
+Grafana JSON is at `/server/metrics/grafana`, and Loki delivery status is at
+`/server/metrics/loki`. Metrics endpoints are operational and must remain
+firewalled from public networks.
 
 When running as root, the default config directory uses the project identity
 from `IDEA.md`: `/etc/{internal_org}/{internal_name}` on Linux and
@@ -70,7 +113,7 @@ verified as supported application configurations yet.
 | Variable | Default |
 |---|---:|
 | `CASREG_STORAGE_BACKEND` | `local` |
-| `CASREG_STORAGE_PATH` | `/var/lib/casreg/storage` |
+| `CASREG_STORAGE_PATH` | `{data_dir}/storage` (Docker: `/data/casreg/storage`) |
 | `CASREG_STORAGE_S3_ENDPOINT` | empty |
 | `CASREG_STORAGE_S3_BUCKET` | empty |
 | `CASREG_STORAGE_S3_REGION` | `us-east-1` |
@@ -80,8 +123,29 @@ verified as supported application configurations yet.
 | `CASREG_STORAGE_NFS_SERVER` | empty |
 | `CASREG_STORAGE_NFS_PATH` | empty |
 
-Only local storage is implemented. Selecting `s3` or `nfs` fails configuration
-validation before startup; their settings are reserved for future support.
+Local and S3-compatible storage are available. Local paths are resolved through
+a filesystem root that prevents symlink escapes. S3 requires an existing bucket
+and static access credentials. The endpoint may be a bare hostname or an
+`http://` or `https://` origin; endpoint paths are not accepted. Credentials
+belong in `secrets.yml` or the corresponding environment variables, never in
+tracked files.
+
+On Linux, NFS uses an export already mounted at `CASREG_STORAGE_NFS_PATH`; the
+server verifies that the mount source matches `CASREG_STORAGE_NFS_SERVER` and
+does not mount or modify host filesystems itself. NFS mount verification is
+currently unsupported on other operating systems.
+
+```yaml
+server:
+  storage:
+    backend: s3
+    s3_endpoint: https://s3.example.net
+    s3_bucket: casreg-images
+    s3_region: us-east-1
+```
+
+Set `CASREG_STORAGE_S3_ACCESS_KEY` and `CASREG_STORAGE_S3_SECRET_KEY` in the
+process environment or place their values in the private `secrets.yml` file.
 
 ## Security and CORS
 
@@ -129,7 +193,13 @@ Enabling a setting does not guarantee its associated integration is complete.
 | `CASREG_SIGNATURE_VERIFICATION` | `true` |
 | `CASREG_ALLOW_PUBLIC_REGISTRIES` | `true` |
 | `CASREG_ALLOW_GUEST_ACCESS` | `true` |
-| `CASREG_ALLOW_USER_REGISTRATION` | `true` |
+| `CASREG_USERS_ENABLED` | `true` (PART 34 is enabled by IDEA/SPEC) |
+| `CASREG_USERS_REGISTRATION_MODE` | `open` (`open` or `private`) |
+| `CASREG_USERS_REGISTRATION_REQUIRE_EMAIL_VERIFICATION` | `true`; effective only when SMTP is enabled and delivery succeeds |
+| `CASREG_USERS_REGISTRATION_ALLOWED_DOMAINS` | empty list; all domains are allowed |
+| `CASREG_USERS_REGISTRATION_BLOCKED_DOMAINS` | empty list |
+| `CASREG_EMAIL_VERIFY_TTL` | `48h` |
+| `CASREG_PASSWORD_RESET_TTL` | `1h` |
 | `CASREG_RATE_LIMIT_ENABLED` | `true` |
 | `CASREG_RATE_LIMIT_REQUESTS` | `1000` |
 | `CASREG_RATE_LIMIT_WINDOW` | `1h` |
@@ -141,3 +211,12 @@ Enabling a setting does not guarantee its associated integration is complete.
 | `CASREG_QUOTA_CLEANUP_INTERVAL` | `1h` |
 
 Some flags describe planned or partial functions; see [current limits](index.md#current-implementation-limits).
+
+When public registration requires email verification, SMTP delivery success is
+required before an account remains pending. If SMTP is disabled, misconfigured,
+or cannot deliver the message, registration activates the account without email
+verification, as required by the current registration policy.
+
+Allowed and blocked registration domains are comma-separated exact domain
+matches and are case-insensitive. A blocked domain takes precedence over the
+allowlist. These restrictions apply to public self-registration.

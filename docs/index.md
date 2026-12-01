@@ -12,6 +12,7 @@ repository. Several advertised product areas are not complete; see
 - [HTTP API](api.md)
 - [Command line client](cli.md)
 - [Administration](admin.md)
+- [Public information pages](api.md#public-information-pages)
 - [Security](security.md)
 - [Integrations](integrations.md)
 - [Development](development.md)
@@ -20,14 +21,18 @@ repository. Several advertised product areas are not complete; see
 ## Current implementation limits
 
 The server has account, organization, registry metadata, repository metadata,
-tag metadata, support-ticket, and partial OCI Distribution V2 routes. A scan
-request is queued as a database record; it does not run a scanner. The local
-storage backend is the implemented backend. S3 and NFS support, a complete OCI
-client, and many product capabilities described in IDEA.md are not available
-yet. Selecting S3 or NFS storage fails configuration validation before startup.
-The metrics route currently rejects requests instead of serving Prometheus
-metrics. Consult the implementation before relying on a feature flag as proof
-that its feature is operational.
+tag metadata, support-ticket, partial OCI Distribution V2, and server-rendered
+public image and information pages. The About, Privacy, Terms, and Help pages
+also have versioned JSON routes. A scan request is queued as a database record;
+it does not run a scanner. Local filesystem storage is the implemented
+backend. S3-compatible storage is implemented. Linux NFS storage requires a
+pre-mounted export whose source matches configuration; mount management and
+non-Linux NFS verification are not implemented. Many product capabilities
+described in IDEA.md remain unavailable. Metrics routes serve authenticated Prometheus, Grafana, and
+Loki status responses, but SQLite busy/write-wait and cache metrics, full
+dashboard coverage, and Loki delivery are not implemented. Consult the
+implementation before relying on a feature flag as proof that its feature is
+operational.
 
 ## Source and license
 

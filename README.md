@@ -1,120 +1,191 @@
 # casreg
 
+casreg is a self-hosted image registry project for OCI and Incus images. It
+provides a server-rendered web interface, an API, and a command-line client;
+the complete replacement platform described in [IDEA.md](IDEA.md) is still
+under implementation.
+
+[![CI](https://github.com/webappsgo/casreg/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/casreg/actions/workflows/ci.yml)
+[![Releases](https://img.shields.io/github/v/release/webappsgo/casreg)](https://github.com/webappsgo/casreg/releases)
 [![License](https://img.shields.io/github/license/webappsgo/casreg)](LICENSE.md)
 
-casreg is a self-hosted image registry project for OCI and Incus images. The
-product specification describes a broader registry platform; this checkout is
-still under active implementation. The documentation describes the routes and
-commands currently present in the code and calls out known feature gaps.
+---
+
+## About
+
+
 
 ## Official Site
 
-The project repository is [webappsgo/casreg](https://github.com/webappsgo/casreg).
-No deployed registry URL is configured by this repository.
+The official project site is the [casreg GitHub repository](https://github.com/webappsgo/casreg).
 
-## Features
+- Public landing, search, image detail, documentation, health, and security
+  reporting pages.
+- User registration, login, public `/username` profiles, account/settings
+  pages, password/security endpoints, API tokens, and support-ticket handlers.
+- Organization public profiles at `/orgs/{slug}` and shared root vanity URLs,
+  with filtered member lists, organization-owned registries, and raster avatar
+  uploads.
+- User-owned and organization-owned registry, repository, and tag management.
+- Partial Docker Registry V2 support for manifests, blobs, uploads, and tag
+  listing.
+- Separate server-admin accounts and sessions, with setup, moderation, and
+  dashboard pages.
+- Local and S3-compatible content-addressed storage. Linux NFS requires an
+  already mounted export whose source the server verifies.
+- OCI layout operations, remote copy/tag/delete, shell integration, and an
+  interactive terminal interface in the CLI.
 
-- Go server with health and documentation pages.
-- User registration, login, profile and password endpoints.
-- API token, organization, registry, repository, tag, and support-ticket
-  handlers.
-- A partial Docker Registry V2 route set for manifests, blobs, uploads, and
-  tag listing.
-- Separate server-admin account and session code, with setup and dashboard
-  routes.
-- Local content-addressed storage. Selecting the currently unimplemented S3 or
-  NFS backend fails configuration validation before the server starts.
-- A small command-line HTTP client with `health` and `get` commands.
-
-Incus and simplestreams APIs,
-pull-through caching, replication, full vulnerability scanning, and other
-product features in [IDEA.md](IDEA.md) are not yet complete. The scan endpoint
-currently queues a pending scan record; it does not run Trivy.
+Incus and simplestreams APIs, pull-through caching, replication, and complete
+vulnerability scanning are unfinished. The scan endpoint currently records a
+pending scan; it does not run Trivy. See [TODO.AI.md](TODO.AI.md) for current
+implementation gaps and [IDEA.md](IDEA.md) for product scope.
 
 ## Production
 
-There are no verified release artifacts or production deployment instructions
-in this checkout yet. The repository contains a Docker build target, but its
-production behavior has not been verified. Do not treat this project as a
-complete Docker Hub or Incus registry replacement yet.
+No GitHub release or published deployment image is available yet. Until the
+release workflow publishes verified artifacts, build and run casreg from the
+repository using the Docker instructions below. The configured binary matrix
+covers Linux, macOS, Windows, and FreeBSD on `amd64` and `arm64`.
+
+### Linux
+
+| Architecture | Server binary | CLI binary |
+| --- | --- | --- |
+| x86-64 | `casreg-linux-amd64` | `casreg-cli-linux-amd64` |
+| ARM64 | `casreg-linux-arm64` | `casreg-cli-linux-arm64` |
+
+The release workflow uses these asset names when releases are published:
+
+```bash
+casreg-linux-amd64
+casreg-cli-linux-amd64
+```
+
+Use the `arm64` assets for ARM systems.
+
+### macOS
+
+| Architecture | Server binary | CLI binary |
+| --- | --- | --- |
+| Intel | `casreg-darwin-amd64` | `casreg-cli-darwin-amd64` |
+| Apple Silicon | `casreg-darwin-arm64` | `casreg-cli-darwin-arm64` |
+
+macOS builds use the `darwin` asset names in the table below.
+
+### Windows
+
+| Architecture | Server binary | CLI binary |
+| --- | --- | --- |
+| x86-64 | `casreg-windows-amd64.exe` | `casreg-cli-windows-amd64.exe` |
+| ARM64 | `casreg-windows-arm64.exe` | `casreg-cli-windows-arm64.exe` |
+
+Windows builds use the `.exe` asset names in the table below.
+
+### FreeBSD
+
+| Architecture | Server binary | CLI binary |
+| --- | --- | --- |
+| x86-64 | `casreg-freebsd-amd64` | `casreg-cli-freebsd-amd64` |
+| ARM64 | `casreg-freebsd-arm64` | `casreg-cli-freebsd-arm64` |
+
+FreeBSD builds use the asset names in the table below.
+
+---
+
+The Compose file references `ghcr.io/webappsgo/casreg:latest`, but a published
+image is not available yet. Build the image from a casreg checkout, then start
+the Compose stack locally:
+
+```bash
+make docker
+docker compose -f docker/docker-compose.yml up -d
+```
+
+Review the Compose file's ports, persistent volumes, and environment settings
+before exposing the service. Configuration options are documented in
+[Configuration](docs/configuration.md). The standard image includes Tor and
+I2P packages, but their complete application integration remains in progress.
+
+---
 
 ## Client
 
-The `casreg-cli` binary supports these commands:
+The `casreg-cli` binary supports:
 
 ```text
-casreg-cli [--server URL] [--token TOKEN | --token-file FILE] health
-casreg-cli [--server URL] [--token TOKEN | --token-file FILE] get /api/v1/path
+casreg-cli [--server URL] [--token TOKEN] health
+casreg-cli [--server URL] [--token TOKEN] list [registries|repositories|tags]
+casreg-cli [--server URL] [--token TOKEN] search TERMS...
+casreg-cli [--server URL] [--token TOKEN] push OCI_LAYOUT IMAGE
+casreg-cli [--server URL] [--token TOKEN] pull IMAGE OCI_LAYOUT
+casreg-cli [--server URL] [--token TOKEN] copy SOURCE_IMAGE DESTINATION_IMAGE
+casreg-cli [--server URL] [--token TOKEN] tag SOURCE_IMAGE DESTINATION_IMAGE
+casreg-cli [--server URL] [--token TOKEN] rm IMAGE
+casreg-cli login [--token TOKEN]
+casreg-cli logout
+casreg-cli get /api/v1/path
+casreg-cli --shell completions [SHELL]
+casreg-cli --shell init [SHELL]
 ```
 
-`health` requests `/server/healthz`. `get` sends an authenticated GET request
-to an absolute `/api/` path. The default server is
-`http://localhost:8080`; `CASREG_SERVER` can override it. A token can be passed
-with `--token`, read from a private `--token-file`, supplied through
-`CASREG_TOKEN`, or read from the user's config directory at
-`webappsgo/casreg/token`. Interactive TUI, OCI push/pull, Incus operations,
-login, and copy commands are not implemented by this client.
-
-## Configuration
+`health` checks `/server/healthz`; `list` and `search` query server resources;
+`push` and `pull` exchange OCI image layouts; `copy`, `tag`, and `rm` operate on
+remote image references; and `get` sends an authenticated GET request to an
+absolute `/api/` path. `login` saves an API token in the private client config
+and `logout` removes it. The default server is `http://localhost:8080`, which
+can be overridden with `CASREG_SERVER`. Tokens can come from `--token`, a
+private `--token-file`, `CASREG_TOKEN`, or the user's config directory. The
+server and client provide shell completion generators; Incus client operations
+are not implemented yet. See the [CLI reference](docs/cli.md).
 
 The server loads `server.yml`, sorted YAML drop-ins in `yaml.d/`, `secrets.yml`,
-then `CASREG_*` environment overrides. Defaults include:
+then environment overrides. Defaults include:
 
 | Setting | Default |
 | --- | --- |
-| Config directory | Platform-specific path derived from `IDEA.md` project variables; overridable with `CONFIG_DIR` or `--config` |
-| Listen address | `0.0.0.0` with a random available port in 64000–64999 outside containers; port 80 in application containers |
+| Config directory | Platform-specific; overridable with `CONFIG_DIR` or `--config` |
+| Listen address | `0.0.0.0` with a random available port from 64000–64999 outside application containers |
 | API version | `v1` |
 | Admin path | `administration` |
-| Database | SQLite at `{DATABASE_DIR}/server.db` (defaults to `{DATA_DIR}/db/server.db`) |
+| Database | SQLite at `{DATABASE_DIR}/server.db`, defaulting to `{DATA_DIR}/db/server.db` |
 | Blob storage | Local filesystem at `{DATA_DIR}/storage` |
 
-Common environment variables:
-
-| Variable | Purpose |
-| --- | --- |
-| `CASREG_CONFIG_DIR` | Config and setup-token directory |
-| `CASREG_HOST`, `CASREG_PORT`, `CASREG_BASE_URL` | Listener and base URL |
-| `CASREG_API_VERSION`, `CASREG_ADMIN_PATH` | API version segment and admin path |
-| `CASREG_DATABASE_TYPE`, `CASREG_DATABASE_URL` | Database selection and DSN |
-| `CASREG_STORAGE_BACKEND`, `CASREG_STORAGE_PATH` | Blob storage backend and local path |
-| `CASREG_CORS_ALLOWED_ORIGINS`, `CASREG_TRUSTED_IPS` | CORS origins and trusted proxy ranges |
-| `CASREG_RATE_LIMIT_ENABLED`, `CASREG_RATE_LIMIT_REQUESTS`, `CASREG_RATE_LIMIT_WINDOW` | Rate-limit settings |
-| `CASREG_SMTP_ENABLED`, `CASREG_SMTP_HOST`, `CASREG_SMTP_FROM` | SMTP settings |
-| `CASREG_LOG_LEVEL`, `CASREG_DEBUG` | Logging settings |
-
-The full current environment-variable list is in
-[Configuration](docs/configuration.md). Do not put credentials in command-line
-arguments or commit them to configuration examples.
-
-## API
+The complete current settings and environment variables are in the
+[configuration reference](docs/configuration.md). Do not put credentials in
+command-line arguments or commit them to configuration examples.
 
 The versioned management API is rooted at `/api/v1/`. Implemented route groups
 include authentication, users, tokens, organizations, registries,
-repositories, tags, support tickets, and server-admin user/system handlers.
-The current OCI route set is rooted at `/v2/` and covers registry version,
-manifests, blobs, blob uploads, and tag listing. This is a partial protocol
-implementation; nested repository names and several required OCI endpoints
-are not supported yet.
+repositories, tags, support tickets, and server-admin handlers. The OCI route
+set is rooted at `/v2/` and remains partial: nested repository names and some
+required OCI endpoints are not supported yet.
 
-See the [API reference](docs/api.md) for registered routes and current
-limitations. The server does not currently provide a generated OpenAPI or
-GraphQL reference.
+See the [API reference](docs/api.md) for registered routes and limitations.
+The server does not currently provide generated OpenAPI or GraphQL references.
 
 ## Other
 
 - Public health endpoints: `/server/healthz`, `/api/healthz`, and the
   versioned `/api/v1/server/healthz` endpoint.
-- Embedded documentation pages: `/server/docs` and `/server/docs/{id}`.
-- Public landing, search, image detail, sitemap, Atom/RSS feeds, and
-  security-reporting routes are present; discovery ranking and complete
+- Internal monitoring includes authenticated Prometheus exposition and a
+  Grafana dashboard. SQLite write-wait, optional cache metrics, and outbound
+  Loki delivery are unfinished.
+- Embedded documentation is available at `/server/docs` and
+  `/server/docs/{id}`.
+- Public landing, search, image detail, sitemap, Atom/RSS feeds, and security
+  reporting routes are present; discovery ranking and complete
   security-contact administration remain unfinished.
-- `TODO.AI.md` tracks remaining implementation work against AI.md.
+- Read the [security guidance](docs/security.md) before using this project with
+  production images or credentials.
 
-## Development
+This software is provided "as is" without warranty of any kind. Third-party
+service terms apply when the software connects to external services.
 
-Go builds and tests are run in the project Go toolchain container. Docker and
-Make are required for the documented build workflow.
+---
+
+Go builds and tests use the project Docker toolchain. Docker and Make are
+required; do not run Go builds or tests on the host.
 
 ```bash
 make help
@@ -123,22 +194,26 @@ make test
 ```
 
 Build outputs are written outside the repository under the project-scoped
-temporary directory. See [Development](docs/development.md) for the current
-workflow and its limits.
+temporary directory. `tests/e2e.sh` runs the standalone browser suite, and
+`tests/incus.sh` runs the full Incus lifecycle suite. See
+[Development](docs/development.md) for the current workflow, including the
+`make test E2E=1`, `make test INCUS=1`, and `make test DOCS=1` options.
+
+### Docker build
+
+Build and load the host-platform image locally with:
+
+```bash
+make docker
+```
+
+The local image is tagged with the repository version and `latest`. CI builds
+the multi-architecture release images.
+
+---
 
 ## Disclaimer
 
-This software is provided "as is" without warranty of any kind. Use it at your
-own risk.
-
-- **No warranty:** The authors are not responsible for damages, data loss, or
-  issues arising from use of this software.
-- **Third-party services:** Their terms apply when the software is connected
-  to external APIs or services.
-- **Security:** No software can be guaranteed free of vulnerabilities.
-- **Production use:** Evaluate the implementation and deployment carefully
-  before using it with production images or credentials.
-
-## License
+This software is provided "as is" without warranty of any kind. Third-party service terms apply when the software connects to external services.
 
 casreg is licensed under the MIT License. See [LICENSE.md](LICENSE.md).

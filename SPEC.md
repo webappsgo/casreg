@@ -15,6 +15,24 @@ None currently. All global and AI.md rules apply as-is.
 - PART 35: Organizations — enabled; casreg requires organization membership,
   organization-owned registries, and organization-scoped access control.
 
+## Database ownership and placement
+
+The single-instance SQLite deployment keeps identity and user-owned records in
+`users.db` and server-wide state in `server.db`. Cluster mode keeps the same
+ownership split in one remote database using the `usr_` and `srv_` prefixes
+defined by AI.md. Logical references across the two databases are enforced by
+application code; they are not cross-file foreign keys.
+
+| Placement | casreg tables and ownership |
+|---|---|
+| `users.db` / `usr_` | `organizations` and `organization_members` (organization accounts and memberships); user and organization registries, repositories, tags, manifests, layers, blobs, and uploads; user and organization quotas; scan results, vulnerabilities, and signature verification records attached to owned images; webhooks and deliveries; support tickets and comments; repository issues, comments, and labels; user notifications and stars. These records follow their owning user or organization for export, deletion, and backup. |
+| `server.db` / `srv_` | Pull-through cache configuration and cache metadata, replication rules and run state, global spotlight/ranking aggregates, reserved namespace policy, server-wide registry catalog records, and aggregate HTTP request counters/hour buckets. These records are operated as server state and do not belong to an individual account. |
+
+The built-in `library` namespace is server-owned and uses the server-wide
+catalog tables. A user's registries never share a table with the built-in
+catalog. Image bytes use the configured storage backend and remain outside
+both database files; their metadata follows the ownership placement above.
+
 ---
 
 ## Support System Specification

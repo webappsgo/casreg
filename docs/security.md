@@ -7,15 +7,20 @@ before exposing an instance to an untrusted network.
 
 - Health and the support documentation endpoints are public.
 - Login, registration, and refresh are public authentication endpoints.
-- Account, token, organization, registry, repository, tag, scan, and ticket
-  endpoints use bearer-token authentication.
+- Browser account pages use session authentication. Management API routes use
+  bearer-token authentication, with selected profile and preference routes
+  also available to browser sessions.
 - Server administration API and pages require an admin session and server-admin
   authorization.
 - OCI V2 routes use optional authentication; whether a registry permits
   anonymous access depends on its policy.
 
-See [API](api.md) for the route list. The metrics route currently responds with
-unauthorized status and does not expose metrics.
+See [API](api.md) for the route list. When metrics are enabled, the Prometheus,
+Grafana, and Loki endpoints require their service-specific bearer token unless
+unauthenticated metrics access is explicitly enabled. Tokens belong in the
+`Authorization` header; query-string credentials are rejected. The Loki
+endpoint reports a disabled sender state, and metrics do not imply that Loki
+delivery is active.
 
 ## Secrets and sessions
 
@@ -31,8 +36,10 @@ Configure `CASREG_CORS_ALLOWED_ORIGINS` with the intended browser origins and
 forwarded headers from arbitrary clients. The server binds to `0.0.0.0` by
 default; firewall or proxy it as appropriate.
 
-## Security reporting
+## Security reporting and discovery
 
-No dedicated security-reporting endpoint or published disclosure address is
-currently configured in this repository. Report vulnerabilities privately to
-the repository maintainers rather than posting exploit details publicly.
+The server provides a public security page at `/server/security`, a disclosure
+policy at `/server/security/policy`, and `/.well-known/security.txt` with the
+GitHub Security Advisories contact. `/.well-known/llms.txt` and `/llms.txt`
+publish a plain-text service summary. These endpoints do not replace the
+deployment operator's own security contact or disclosure process.

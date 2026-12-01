@@ -4,47 +4,266 @@ The default API prefix is `/api/v1`; change the version with
 `CASREG_API_VERSION`. JSON request and response shapes are defined by the
 handlers and are not yet published as a stable contract. Routes under the
 authenticated group require a valid bearer token. Authentication and public
-documentation routes do not require one. Server administration endpoints
-require an admin session and server-admin role.
+documentation routes do not require one. Server administration browser pages
+require an admin session. The separate server administration API requires a
+server-admin bearer token.
 
 ## Health and documentation
 
 | Method | Path | Access |
 |---|---|---|
 | GET | `/server/healthz` | Public health page |
+| HEAD | `/server/healthz` | Header-only public health status |
 | GET | `/api/healthz` | Public health page alias |
+| HEAD | `/api/healthz` | Header-only health alias |
 | GET | `/api/{version}/server/healthz` | Public health page |
+| HEAD | `/api/{version}/server/healthz` | Header-only public health status |
 | GET | `/api/{version}/server/healthz.txt` | Public health page |
+| HEAD | `/api/{version}/server/healthz.txt` | Header-only text health status |
 | GET | `/server/docs` and `/server/docs/{id}` | Documentation page |
 | GET | `/api/{version}/support/docs` | Public document listing |
 | GET | `/api/{version}/support/docs/{id}` | Public document |
 | GET | `/swagger/*` | Swagger UI handler; configured redirect target is not currently served |
-| GET | `/metrics` | Currently returns unauthorized; metrics are not available |
+| GET | `/api/autodiscover` | Public client discovery metadata; no configuration or secret values |
+| GET | `/server/metrics[/{service}]` | Internal; independent service bearer token |
+| GET | `/api/{version}/server/metrics[/{service}]` | Internal; same service handlers |
+| GET | `/api/metrics[/{service}]` | Internal; unversioned service alias |
+| GET | `/metrics[/{service}]` | Internal; root aliases enabled by default |
+
+## Public information pages
+
+The server renders these pages as HTML and exposes a matching public JSON route
+under the versioned API prefix. Sending `Accept: application/json` to the page
+route returns the same JSON document as its API pair.
+
+| Page | HTML path | JSON path |
+|---|---|---|
+| About | `/server/about` | `/api/{version}/server/about` |
+| Privacy | `/server/privacy` | `/api/{version}/server/privacy` |
+| Terms | `/server/terms` | `/api/{version}/server/terms` |
+| Help | `/server/help` | `/api/{version}/server/help` |
+
+Each JSON response uses the standard API envelope and includes `title`,
+`content` (Markdown), and `format` (`markdown`). The privacy page currently
+describes the built-in behavior; configurable privacy policy and consent
+settings are not implemented yet.
+
+Metrics services are `prometheus` (default), `grafana`, and `loki`. Their
+independent bearer tokens are generated and stored in `secrets.yml`. Prometheus
+currently exports application/runtime, HTTP, database query, latency, error,
+connection-pool, scheduler execution, rate-limit decisions, user/token business
+gauges, and configured system CPU/memory/disk metrics; SQLite busy/write-wait
+and optional cache metrics remain unfinished. The
+Grafana dashboard currently covers HTTP, database, scheduler, rate-limit,
+runtime, system, user, and active-session panels.
+Loki reports `disabled` until outbound Loki delivery is implemented. The root
+aliases can be disabled with `server.metrics.root.enabled: false`.
+
+Health JSON reports configured application mode, persisted lifetime request
+totals, a rolling 24-hour count, and the number of in-flight requests. Health
+and metrics scrapes do not contribute to request totals. Totals are flushed to
+the database every 30 seconds and during graceful shutdown; cached component
+probes and several optional health states remain unfinished.
+The direct `/healthz` alias is disabled by default and can be enabled with
+`CASREG_HEALTHZ_ROOT_ENABLED=true`; it maps to the same handler without a
+redirect.
+
+Administrator display preferences are stored per account and applied by the
+server-rendered admin pages. Guest preferences are managed at
+`/server/preferences`; the API mirror is `GET` and `POST
+/api/{version}/server/preferences`. Preference export is available at
+`/server/preferences/sync` and its API mirror is read-only. SERVER projects do
+not register `/server/preferences/tokens`; that page is reserved for
+API/HYBRID owner-token models. Regular users manage their own tokens at
+`/users/tokens` through an authenticated browser session or versioned API.
+Browser user sessions are available through the shared login flow.
 
 ## Authentication
 
 | Method | Path | Access |
 |---|---|---|
-| POST | `/api/{version}/auth/login` | Public |
-| POST | `/api/{version}/auth/register` | Public (subject to configuration) |
-| POST | `/api/{version}/auth/refresh` | Public |
+| POST | `/api/{version}/server/auth/login` | Public |
+| POST | `/api/{version}/server/auth/2fa` | Public; requires a valid partial token |
+| POST | `/api/{version}/server/auth/recovery/use` | Public; consumes a one-time recovery key and partial token |
+| POST | `/api/{version}/server/auth/password/forgot` | Public; sends a reset link when a verified account matches, with a generic response |
+| POST | `/api/{version}/server/auth/password/reset` | Public; consumes a one-time token and invalidates existing user sessions and API tokens |
+| POST | `/api/{version}/server/auth/username/forgot` | Public; sends a username reminder to a verified matching address, with a generic response |
+| POST | `/api/{version}/server/auth/register` | Public (when multi-user is enabled and registration mode is `open`) |
+| POST | `/api/{version}/server/auth/verify` | Public; consumes a single-use email verification token |
+| POST | `/api/{version}/server/auth/refresh` | Public |
+| GET | `/api/{version}/server/auth/check` | Bearer only; returns the credential kind, never the token |
+
+Successful API login returns an `adm_` server-admin or `usr_` regular-user
+Bearer token named `login` with a 24-hour expiry; the server stores only its
+SHA-256 hash. When an account has TOTP enabled, password login returns
+`requires_2fa` and a five-minute, one-time `partial_token`; it does not create
+a full API token. Send
+that token with a six-digit code to `POST
+/api/{version}/server/auth/2fa`, or with a one-time recovery key to `POST
+/api/{version}/server/auth/recovery/use`. Successful completion returns the
+normal `usr_` or `adm_` API token. Failed proofs return the
+same generic credential error as a wrong password. Recovery-key completion
+also returns the number of unused recovery keys. The browser login uses
+`/server/auth/2fa` and `/server/auth/recovery/use` with the HttpOnly partial
+session cookie; successful verification creates the browser session and
+redirects to the account or admin landing page.
+Browser user sessions open `/users`; server-admin sessions open the
+administration dashboard.
+
+Server-admin token management is scoped to the authenticated administrator.
+`GET /api/{version}/server/{admin_path}/security/tokens` lists that admin's
+metadata only. `DELETE /api/{version}/server/{admin_path}/security/tokens/{id}`
+revokes one owned token and returns `204`; `POST
+/api/{version}/server/{admin_path}/security/tokens/{id}/rotate` replaces an
+owned token and returns its plaintext exactly once. Lists never return token
+hashes or plaintext. A missing token and a token owned by another admin both
+return the same `404` response.
+
+Password recovery accepts `{ "email": "…" }` at
+`POST /api/{version}/server/auth/password/forgot` and always returns `202` with
+the same generic message. When SMTP is enabled, a verified active user match
+receives a one-hour reset link (configurable with
+`CASREG_PASSWORD_RESET_TTL`). `POST
+/api/{version}/server/auth/password/reset` accepts `{ "token": "…",
+"password": "…" }`, consumes the token atomically, changes the password, and
+revokes existing sessions and API tokens. The browser flow uses
+`GET/POST /server/auth/password/reset/{token}`; GET validates without
+consuming, and POST changes the password. Username reminders use
+`POST /api/{version}/server/auth/username/forgot` and disclose the username
+only by email to a verified account address.
+
+Registration returns the new account's ID, username, masked email, and status.
+Public registration checks configured `allowed_domains` and `blocked_domains`
+by exact, case-insensitive domain match; a blocked domain takes precedence.
+When email verification is required and SMTP delivery succeeds, the account
+remains inactive with `pending_verification` status until the one-time link is
+opened at `/server/auth/verify/{token}` or the token is submitted as JSON to
+the API verification route. Invalid, expired, malformed, and replayed API
+tokens return `400 INVALID_VERIFICATION_TOKEN`. Verification tokens are stored
+as SHA-256 hashes and expire after `CASREG_EMAIL_VERIFY_TTL` (default `48h`).
+
+## Account TOTP management
+
+All TOTP management routes require the authenticated account's own API token.
+Setup requires the current password; verification returns ten recovery keys
+once and a single-use acknowledgment ID. TOTP stays inactive until that ID is
+acknowledged. Recovery-key proofs can be used once to disable TOTP or rotate
+the recovery set.
+
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/{version}/users/security/2fa` | TOTP enabled state and remaining recovery-key count |
+| POST | `/api/{version}/users/security/2fa/start` | JSON `{ "password": "…" }`; returns secret and `otpauth` QR payload |
+| POST | `/api/{version}/users/security/2fa/verify` | JSON `{ "code": "123456" }`; returns recovery keys and `acknowledgement_id` once |
+| POST | `/api/{version}/users/security/recovery-keys/ack` | JSON acknowledgment; activates the pending factor |
+| POST | `/api/{version}/users/security/2fa/disable` | JSON `{ "code": "…" }`; accepts a TOTP code or recovery key |
+| GET | `/api/{version}/users/security/recovery` | TOTP status and remaining recovery-key count |
+| POST | `/api/{version}/users/security/recovery/regenerate` | JSON `{ "code": "…" }`; returns a replacement key set once |
+
+Server-admin equivalents are under
+`/api/{version}/server/{admin_path}/{admin_username}/profile/security`:
+`GET` the base status, `POST /totp/setup`, `/totp/verify`,
+`/recovery-keys/ack`, `/totp/disable`, and `/totp/recovery-keys`. The admin
+username must match the authenticated administrator.
 
 ## Account and tokens
 
 | Methods | Paths | Access |
 |---|---|---|
 | GET, PUT | `/users/me` | Authenticated |
-| POST | `/users/me/password` | Authenticated |
-| GET | `/users/{id}` | Authenticated |
-| GET, POST | `/tokens` | Authenticated |
-| DELETE | `/tokens/{id}` | Authenticated |
-| POST | `/tokens/{id}/rotate` | Authenticated |
+| POST | `/users/security/password` | Authenticated; canonical password-change API |
+| GET | `/users/security/sessions` | Authenticated; list current user's active sessions |
+| DELETE | `/users/security/sessions/{session_id}` | Authenticated; revoke a session owned by the current user |
+| GET | `/api/{version}/users/{username}` | Public profile fields only; private profiles return `404`; email requires user opt-in |
+| GET | `/api/{version}/orgs/{slug}` | Public organization profile; private organizations return `404` unless the caller is a member |
+| GET | `/api/{version}/orgs/{slug}/members` | Public-profile members for public organizations; private organization members only |
+| GET, POST | `/api/{version}/orgs/{slug}/registries` | Public registry listing; members can read private registries; owner/admin can create |
+| GET, POST | `/users/tokens` | Authenticated; only the current user's metadata is listed and a new token is returned once |
+| GET | `/users/tokens/{token_id}` | Authenticated; current user's token metadata, never plaintext or hash |
+| DELETE | `/users/tokens/{token_id}` | Authenticated; revoke only the current user's token; returns `204` |
+| POST | `/users/tokens/{token_id}/rotate` | Authenticated; returns the replacement token once |
+
+The matching server-rendered page is `/users/tokens`. It supports create,
+rotate, and revoke with CSRF-protected forms. A created or rotated plaintext
+token is shown only in that response; subsequent page loads show its stored
+prefix and metadata only.
+
+Regular-user profiles and preferences use the versioned API routes below.
+`GET /users` returns the authenticated user's private profile; `PATCH /users`
+accepts partial updates to editable profile fields. Settings responses group
+account, privacy, notification, and appearance values. A settings PATCH only
+changes fields present in the request, and required security notification
+events cannot be disabled.
+
+Usernames and organization slugs share one case-insensitive namespace. Both
+are normalized with Unicode NFKC and stored as lowercase 2–39 character
+alphanumeric/hyphen slugs. The same reserved-name check applies to registry and
+repository slugs, vanity routes, and aliases. It rejects reserved route names,
+file-like names, privileged names with numeric suffixes, and the exact
+casreg-protected image and vendor names listed in IDEA.md without revealing
+which rule matched. These reservations are fixed at build time; there is no
+runtime reservation editor or fuzzy matching.
+
+| Methods | Path | Access |
+|---|---|---|
+| GET, HEAD, PATCH | `/api/{version}/users` | Authenticated user; own profile only |
+| GET, HEAD | `/api/{version}/users/{username}` | Public filtered profile; private profiles return `404`; email requires user opt-in |
+| GET, HEAD, PATCH | `/api/{version}/users/settings` | Authenticated user; own preferences only |
+| GET, HEAD, POST, PATCH, DELETE | `/api/{version}/users/avatar` | Authenticated user; current user's avatar |
+| GET, POST, PATCH, DELETE | `/api/{version}/orgs/{slug}/avatar` | Organization member; mutations require owner/admin |
+
+Avatar uploads use a single multipart `file` field and are limited to 2 MiB.
+PNG, JPEG, GIF, BMP, WebP, and ICO raster inputs are decoded and normalized
+into square PNG variants. SVG and external avatar URLs are rejected. Generated
+variants are served by `/uploads/avatars/{filename}` with ownership and
+visibility checks; private profiles' files require the owner session.
+For requests to an `.onion` host, Gravatar URLs are replaced by the bundled
+default avatar so the browser makes no clearnet image request.
+
+Public user profiles render at `/users/{username}` and the root vanity URL
+`/{username}`. They list public user-owned registries and up to six public
+repositories per registry, ordered by pull count. Private profile requests are
+indistinguishable from missing profiles. User-supplied email appears only when
+the profile owner opts in, and never on `.onion` requests.
+
+Organization profile website and location fields are validated and editable
+through the organization management API. Organization avatars use the raster
+upload pipeline, generated variants, content-addressed storage, and
+visibility-aware serving described above.
+Organization-owned registries can be listed and created at
+`/api/{version}/orgs/{slug}/registries`; member reads and owner/admin writes
+follow organization membership roles.
+
+Organization profiles render at `/orgs/{slug}` and use the same root vanity
+resolver when no user owns the slug. The versioned `/orgs/{slug}` API returns
+filtered profile fields and member count; its members endpoint omits private
+account fields and hides private user profiles unless the user enabled
+organization visibility. Public organization pages list public registries and
+up to six public repositories per registry, ordered by pull count.
+
+The browser forms work without JavaScript and require the normal CSRF token:
+`GET, HEAD, POST /users`, `/users/settings`, and
+`/users/settings/{privacy,appearance,notifications}`. Browser POST actions
+redirect after successful saves. The profile supports profile text, visibility,
+and avatar upload/reset. Email-change verification is not yet available. Guest
+cookie preferences remain separate at `/server/preferences`.
+
+Bearer token scopes are enforced on authenticated API and browser requests:
+`read` permits safe read methods only; `read-write` permits writes but not
+deletion or server-administration routes; `global` permits all operations
+available to the token owner; and `agent` is limited to agent routes. Resource
+scopes such as `registry:read` and `org:write` apply only to their matching
+route families. Insufficient Bearer-token scope returns `403` with
+`WWW-Authenticate: Bearer error="insufficient_scope"`.
 
 ## Organizations
 
-Authenticated routes: `GET, POST /organizations`, `GET, PUT, DELETE
-/organizations/{name}`, `POST, GET /organizations/{name}/members`, and
-`DELETE /organizations/{name}/members/{username}`.
+Authenticated management routes: `GET, POST /organizations`, `PUT, DELETE
+/organizations/{name}`, `POST /organizations/{name}/members`, and
+`DELETE /organizations/{name}/members/{username}`. Organization profile and
+member GETs use the filtered public/member-aware behavior documented above.
+New organizations default to public visibility; explicitly private
+organizations remain hidden from non-members.
 
 ## Registries, repositories, tags, and scans
 
@@ -61,15 +280,32 @@ A scan request currently records/queues a scan job; it does not run a scanner.
 
 ## Support tickets
 
-Authenticated routes: `GET, POST /support/tickets`,
-`GET /support/tickets/{id}`, and `POST /support/tickets/{id}/comments`.
+Authenticated ticket listing accepts `page` and `per_page` query parameters
+(default 1 and 20, maximum 100) and returns total/page metadata with an RFC 8288
+`Link` header. Authenticated ticket routes include creation, owner-scoped editing
+before assignment, reading, and comments. Support agents can assign and resolve
+tickets; owners can reopen resolved or closed tickets. Comment authors can edit
+their comments for five minutes, and administrators can delete tickets and
+comments. Closed tickets remain readable and reject new comments. Ticket
+comments transition between awaiting-user and awaiting-agent states. See the
+IDEA.md API route inventory for the complete support contract.
 
 ## Server administration API
 
 The default server administration prefix is
-`/api/{version}/server/administration`. Routes require server-admin privileges:
+`/api/{version}/server/administration`. Administrative API routes require an
+`adm_` bearer token:
 
-- `GET, POST /users`; `PUT, DELETE /users/{id}`
+- Setup uses `GET /setup`, `POST /setup/verify`, and ordered `POST` actions
+  `/setup/account`, `/setup/token`, `/setup/config`, `/setup/security`,
+  `/setup/services`, and `/setup/complete`. The setup token is sent only as
+  `Authorization: Bearer`; it must not appear in a JSON body.
+- Setup TOTP enrollment uses `POST /setup/totp/setup`, `/setup/totp/verify`,
+  and `/setup/totp/recovery-keys/ack`. Recovery keys are returned once and
+  TOTP remains inactive until acknowledgment succeeds. These setup routes use
+  the setup Bearer token instead of an admin API token.
+
+- `GET, POST /users`
 - `GET /organizations`
 - `GET /registries`
 - `GET /system/stats`

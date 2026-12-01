@@ -53,13 +53,16 @@ This software includes the following third-party Go modules listed in
 | `github.com/microsoft/go-mssqldb` | v1.6.0 | BSD-3-Clause | The Go Authors and Microsoft Corporation, 2012 |
 | `github.com/pmezard/go-difflib` | v1.0.1-0.20181226105442-5d4384ee4fb2 | BSD-3-Clause | Patrick Mezard, 2013 |
 | `github.com/remyoudompheng/bigfft` | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | The Go Authors, 2012 |
+| `github.com/sergeymakinen/go-bmp` | v1.0.0 | BSD-3-Clause | Sergey Makinen, 2021 |
+| `github.com/sergeymakinen/go-ico` | v1.0.0 | BSD-3-Clause | Sergey Makinen, 2024 |
 | `github.com/sirupsen/logrus` | v1.9.3 | MIT | Simon Eskildsen, 2014 |
 | `github.com/stretchr/testify` | v1.11.1 | MIT | Mat Ryer, Tyler Bunnell, and contributors, 2012–2020 |
-| `golang.org/x/crypto` | v0.39.0 | BSD-3-Clause | The Go Authors, 2009 |
-| `golang.org/x/net` | v0.41.0 | BSD-3-Clause | The Go Authors, 2009 |
-| `golang.org/x/sync` | v0.22.0 | BSD-3-Clause | The Go Authors, 2009 |
-| `golang.org/x/sys` | v0.33.0 | BSD-3-Clause | The Go Authors, 2009 |
-| `golang.org/x/text` | v0.41.0 | BSD-3-Clause | The Go Authors, 2009 |
+| `golang.org/x/crypto` | v0.57.0 | BSD-3-Clause | The Go Authors, 2009 |
+| `golang.org/x/image` | v0.48.0 | BSD-3-Clause | The Go Authors, 2009 |
+| `golang.org/x/net` | v0.60.0 | BSD-3-Clause | The Go Authors, 2009 |
+| `golang.org/x/sync` | v0.25.0 | BSD-3-Clause | The Go Authors, 2009 |
+| `golang.org/x/sys` | v0.50.0 | BSD-3-Clause | The Go Authors, 2009 |
+| `golang.org/x/text` | v0.44.0 | BSD-3-Clause | The Go Authors, 2009 |
 | `gopkg.in/yaml.v3` | v3.0.1 | MIT; Apache-2.0 for listed ported files | Kirill Simonov, 2006–2011; Canonical Ltd., 2011–2016 |
 | `gorm.io/driver/mysql` | v1.5.2 | MIT | Jinzhu, 2013–present |
 | `gorm.io/driver/postgres` | v1.5.4 | MIT | Jinzhu, 2013–present |
