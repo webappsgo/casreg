@@ -14,6 +14,11 @@ required verification are complete.
   bash/zsh/fish/PowerShell completions and init commands; filesystem flags
   resolve and override path settings, but daemon/service/maintenance/updater
   behavior and the full shared-flag contract remain incomplete.
+- [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
+  DOMAIN allow-list fallback, Tor/I2P host handling, forwarded proto/port/prefix
+  precedence, and unresolved-origin behavior. Current public URL helpers can
+  accept an unvalidated Host and can invent localhost; DPO privacy URLs need
+  this shared resolver to satisfy the absolute URL contract.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, config-test, secrets migration, and
   command-line overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -116,7 +121,7 @@ required verification are complete.
   profile and both user/admin TOTP security pages are implemented. User token
   issuance/reveal/rotation/revocation now has a page and API. Other profile/security
   actions (including password policy/history enforcement), configurable
-  privacy/terms content, the required contact, DPO, and MCP help pages, the
+  privacy/terms content, the required contact and MCP help pages, the
   Swagger/GraphQL documentation pages, and shared page-shell/header conformance
   remain incomplete. Server-admin token
   issuance/actions and passkeys remain incomplete; user token and active-session

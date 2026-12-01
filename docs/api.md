@@ -49,11 +49,18 @@ route returns the same JSON document as its API pair.
 | Privacy | `/server/privacy` | `/api/{version}/server/privacy` |
 | Terms | `/server/terms` | `/api/{version}/server/terms` |
 | Help | `/server/help` | `/api/{version}/server/help` |
+| Data protection contact | `/server/dpo` | `/api/{version}/server/dpo` |
 
-Each JSON response uses the standard API envelope and includes `title`,
+The About, Privacy, Terms, and Help JSON responses use the standard API envelope and include `title`,
 `content` (Markdown), and `format` (`markdown`). The privacy page currently
 describes the built-in behavior; configurable privacy policy and consent
 settings are not implemented yet.
+
+The DPO JSON response contains `name`, `email`, and an absolute `privacy_url`.
+The email uses the configured DPO address, falling back to the general contact
+address; when neither is configured, both contact fields are empty. The HTML
+page links to the privacy policy and, when no address is configured, the
+security information page. It never links to the report form.
 
 Metrics services are `prometheus` (default), `grafana`, and `loki`. Their
 independent bearer tokens are generated and stored in `secrets.yml`. Prometheus
