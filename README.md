@@ -22,8 +22,8 @@ No deployed registry URL is configured by this repository.
   tag listing.
 - Separate server-admin account and session code, with setup and dashboard
   routes.
-- Local content-addressed storage. S3 and NFS backend operations are not
-  implemented yet.
+- Local content-addressed storage. Selecting the currently unimplemented S3 or
+  NFS backend fails configuration validation before the server starts.
 - A small command-line HTTP client with `health` and `get` commands.
 
 Incus and simplestreams APIs,
@@ -62,12 +62,12 @@ then `CASREG_*` environment overrides. Defaults include:
 
 | Setting | Default |
 | --- | --- |
-| Config directory | `/etc/webappsgo/casreg` when running as root; otherwise the user's platform config directory |
+| Config directory | Platform-specific path derived from `IDEA.md` project variables; overridable with `CONFIG_DIR` or `--config` |
 | Listen address | `0.0.0.0` with a random available port in 64000–64999 outside containers; port 80 in application containers |
 | API version | `v1` |
 | Admin path | `administration` |
-| Database | SQLite, currently defaulting to `./casreg.db` |
-| Blob storage | Local filesystem at `/var/lib/casreg/storage` |
+| Database | SQLite at `{DATABASE_DIR}/server.db` (defaults to `{DATA_DIR}/db/server.db`) |
+| Blob storage | Local filesystem at `{DATA_DIR}/storage` |
 
 Common environment variables:
 

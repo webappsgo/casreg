@@ -1,7 +1,8 @@
 # casreg — project-specific rule overrides
 
-This file wins over `AI.md` and over global `CLAUDE.md`.
-Add an entry only when a rule here must actively differ from the template or global conventions.
+`AI.md` is the source of truth for this project. This file records activated
+optional parts and project-specific context; it cannot override or weaken
+`AI.md` requirements.
 
 ## Overrides
 
@@ -52,7 +53,7 @@ casreg is a self-hosted single binary written in Go. This specification is groun
 - Security and access control rules
 - User interface requirements and interactions
 - Integration with casreg's `/api/{api_version}/support/` routes
-- Configuration options for `casreg.toml` and the web UI
+- Configuration options for `server.yml` and the web UI
 - casreg-specific ticket categories (`verification-request` for Verified Publisher and Official Image requests)
 
 ---
@@ -84,7 +85,7 @@ casreg is a self-hosted single binary written in Go. This specification is groun
 ### 4. Configuration by Layer
 **Principle**: Configuration belongs at the right level for its audience.
 
-Server-level settings (listen address, database URL, storage backend, rate limits) are configured via `casreg.toml` or environment variables. User-facing preferences (notification settings, display theme, agent display name) are managed through the web UI. No configuration requires editing source code or restarting the server for user preferences; server config changes require a restart.
+Server-level settings (listen address, database URL, storage backend, rate limits) are configured via `server.yml` or environment variables. User-facing preferences (notification settings, display theme, agent display name) are managed through the web UI. No configuration requires editing source code or restarting the server for user preferences; server config changes require a restart.
 
 ### 5. Fail Gracefully
 **Principle**: When components fail, the system degrades gracefully.
@@ -113,7 +114,7 @@ casreg has three stored roles: `user`, `support`, and `admin`. Guest (unauthenti
 - Cannot view other tickets
 - Cannot access live chat
 - May require CAPTCHA for ticket submission
-- Rate-limited ticket creation (configurable in `casreg.toml`)
+- Rate-limited ticket creation (configurable in `server.yml`)
 
 #### 2. User (`user` role)
 **Capabilities**:
@@ -150,7 +151,7 @@ casreg has three stored roles: `user`, `support`, and `admin`. Guest (unauthenti
 #### 4. Administrator (`admin` role)
 **Capabilities**:
 - All Support Agent capabilities
-- Configure system settings via web UI and `casreg.toml`
+- Configure system settings via web UI and `server.yml`
 - Manage support agent accounts and grant the `support` role
 - Customize email templates and notifications
 - Configure bot settings (enable/disable, custom patterns)
@@ -299,7 +300,7 @@ When OIDC is configured, claims from the identity provider can be mapped to casr
 4. **Offline** (Red) — Not logged in or support mode off; not counted in available agents
 
 #### Automatic Status Management
-- Set to "Away" after 15 minutes of inactivity (configurable in `casreg.toml`)
+- Set to "Away" after 15 minutes of inactivity (configurable in `server.yml`)
 - Set to "Offline" on logout or session timeout
 - Optional: Set to "Busy" when reaching chat limit
 - Returns to previous status on activity
@@ -679,7 +680,7 @@ Each ticket maintains a threaded conversation with: user messages, agent message
 - Add tags; set reminders; use canned responses; link tickets
 - Require admin permission to: delete tickets, bypass SLA, access deleted tickets
 
-### SLA & Escalation (Optional — configurable in `casreg.toml`)
+### SLA & Escalation (Optional — configurable in `server.yml`)
 
 #### SLA Levels
 ```
@@ -711,7 +712,7 @@ Chat Available = (
   At least one agent status == "Available" AND
   Total active chats < max_concurrent_chats AND
   Current time within business hours (if configured) AND
-  Chat feature enabled in casreg.toml
+  Chat feature enabled in server.yml
 )
 ```
 
@@ -903,7 +904,7 @@ Articles written in Markdown with: clear headings, step-by-step instructions, sc
 
 ## 📬 Notifications
 
-Support system notifications integrate with casreg's existing `Notification` model and in-app notification framework. Email delivery uses casreg's configured SMTP/email provider settings in `casreg.toml`.
+Support system notifications integrate with casreg's existing `Notification` model and in-app notification framework. Email delivery uses casreg's configured SMTP/email provider settings in `server.yml`.
 
 ### Notification Channels
 
@@ -974,7 +975,7 @@ casreg's existing JWT-based session system applies to the support system. Suppor
 #### Session Management
 - Support sessions inherit casreg's main session timeout
 - Force re-auth for sensitive operations (e.g., bulk ticket delete)
-- Concurrent session limits configurable in `casreg.toml`
+- Concurrent session limits configurable in `server.yml`
 
 ### Data Access Controls
 
@@ -1009,7 +1010,7 @@ Admin           N/A    |   Yes    |     No     |    Yes
 
 ### Rate Limiting
 
-Configurable in `casreg.toml`:
+Configurable in `server.yml`:
 
 ```toml
 [support.rate_limit]
@@ -1043,7 +1044,7 @@ Structured logging with: timestamp, event type, actor (user ID + display name), 
 
 ## ⚙️ Configuration Management
 
-### Server-Level Settings (`casreg.toml`)
+### Server-Level Settings (`server.yml`)
 
 ```toml
 [support]
@@ -1185,7 +1186,7 @@ Escape      — Close modal/dropdown
 
 ### Data Retention
 
-Configurable in `casreg.toml` or via admin UI:
+Configurable in `server.yml` or via admin UI:
 
 | Data type          | Default retention     |
 |--------------------|-----------------------|
@@ -1380,7 +1381,7 @@ casreg is a self-contained single binary. It runs on a single node. The embedded
 - [ ] New ticket statuses and fields added to GORM models and migrations
 - [ ] `support` role added to role constants and validation
 - [ ] Bot pattern database compiled in
-- [ ] `casreg.toml` support section documented and defaults set
+- [ ] `server.yml` support section documented and defaults set
 - [ ] Email templates configured
 - [ ] Bot patterns tested with sample inputs
 - [ ] Knowledge base seeded with casreg-specific articles

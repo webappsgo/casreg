@@ -8,15 +8,12 @@ committed.
 
 ## Pass 1: Security
 
-- [ ] Storage: S3 and NFS constructors succeed while all backend methods return
-  `not yet implemented`; a configured backend fails at request time.
 - [ ] Multi-user access: user and organization ownership checks and additive
   registry/repository grants are incomplete across management and OCI routes.
 
 ## Pass 2: Code Quality
 
-- [ ] Scheduler: persistence and history write errors are discarded, and no
-  required built-in task implementations are registered.
+- [ ] Scheduler: no required built-in task implementations are registered.
 
 ## Pass 3: Logic
 
@@ -48,7 +45,5 @@ committed.
 
 ## Pass 6: Code Flow Trace
 
-- [ ] Storage configuration can select S3/NFS and pass startup, then every
-  subsequent Get/Put/Delete/Exists/List call returns an implementation error.
 - [ ] Health checks do not probe or derive the cache/scheduler/metrics fields
   they report, so operators receive false health data.

@@ -21,10 +21,30 @@ settings whose integrations remain incomplete.
 | `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
 | `CASREG_LOG_LEVEL` | `info` | Log level. |
 
-When running as root, the default config directory is `/etc/webappsgo/casreg`
-on Linux and `/Library/Application Support/webappsgo/casreg` on macOS. A
-non-root process uses `$HOME/.config/webappsgo/casreg`. Windows uses
-`%PROGRAMDATA%/webappsgo/casreg`.
+When running as root, the default config directory uses the project identity
+from `IDEA.md`: `/etc/{internal_org}/{internal_name}` on Linux and
+`/Library/Application Support/{internal_org}/{internal_name}` on macOS. A
+non-root process uses `$HOME/.config/{internal_org}/{internal_name}`. Windows
+uses `%PROGRAMDATA%/{internal_org}/{internal_name}`.
+
+## Filesystem directories
+
+These path variables are read on every startup and do not belong in `server.yml`.
+Command-line flags override environment values, which override platform defaults.
+
+| Variable | Flag | Default |
+|---|---|---|
+| `CONFIG_DIR` | `--config` | Platform configuration directory |
+| `DATA_DIR` | `--data` | Platform data directory |
+| `CACHE_DIR` | `--cache` | Platform cache directory |
+| `DATABASE_DIR` | — | `{DATA_DIR}/db` |
+| `LOG_DIR` | `--log` | Platform log directory |
+| `BACKUP_DIR` | `--backup` | Platform backup directory or `{DATA_DIR}/backup` |
+| `PID_FILE` | `--pid` | Platform PID file |
+
+The current SQLite initializer stores its single database at
+`{DATABASE_DIR}/server.db`. The required separate `users.db` and server/user
+table ownership split remain unfinished.
 
 ## Database
 
@@ -41,8 +61,7 @@ non-root process uses `$HOME/.config/webappsgo/casreg`. Windows uses
 | `CASREG_DATABASE_POOL_SIZE` | `25` |
 | `CASREG_DATABASE_MIGRATIONS` | `true` |
 
-The current SQLite initializer defaults to `./casreg.db`; setting
-`CASREG_DATABASE_URL` selects an explicit SQLite DSN. Although configuration
+Setting `CASREG_DATABASE_URL` selects an explicit SQLite DSN. Although configuration
 validation accepts PostgreSQL, MySQL, and SQL Server, those backends are not
 verified as supported application configurations yet.
 
@@ -61,8 +80,8 @@ verified as supported application configurations yet.
 | `CASREG_STORAGE_NFS_SERVER` | empty |
 | `CASREG_STORAGE_NFS_PATH` | empty |
 
-Only local storage is implemented. S3 and NFS settings are present but their
-backends are incomplete.
+Only local storage is implemented. Selecting `s3` or `nfs` fails configuration
+validation before startup; their settings are reserved for future support.
 
 ## Security and CORS
 

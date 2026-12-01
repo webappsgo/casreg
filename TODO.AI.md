@@ -8,21 +8,30 @@ required verification are complete.
 
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, command-help pre-scan, exit codes, color/NO_COLOR, language,
-  config precedence, directory handling, daemon and service commands.
+  daemon and service commands. Filesystem flags now resolve and override path
+  settings, but daemon/service/maintenance/updater behavior remains incomplete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
-  enforcement, platform-specific paths, reload/watch behavior, config-test,
-  secrets migration, and command-line overrides.
-- [ ] Replace the single `./casreg.db` database with the required server/users
-  database split under the configured data directory; implement the supported
-  cluster and mixed database modes and migrations.
+  enforcement, reload/watch behavior, config-test, secrets migration, and
+  command-line overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
+  overrides now resolve; some consumers and security/reload contracts remain.
+- [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
+  and `users.db` ownership model; implement remote table prefixes, supported
+  cluster/mixed database modes, and migrations. The current single SQLite file
+  has moved out of the working directory but still contains every model.
 - [ ] Complete setup's six-step first-run flow, password/TOTP/API-token setup,
   validation, and its required API and page pairings. The current setup token
   page does not implement the full wizard.
 - [ ] Complete user, organization, registry, repository, and OCI authorization:
   ownership, role permissions, additive grants, IDOR protection, lifecycle,
   invitations, quotas, moderation, and route-level contracts.
-- [ ] Implement S3 and NFS storage or reject those configurations before
-  startup; current adapters return runtime errors for every operation.
+- [ ] Finish the account lifecycle: public registration and email verification,
+  role-to-permission mapping, API activity for every supported auth method,
+  retention cleanup and 30-day scheduled deletion purge, and user security
+  factors. Direct admin activation, masked moderation details, session
+  revocation, disable/enable, and deletion scheduling are implemented; those
+  remaining lifecycle paths are not.
+- [ ] Implement S3 and NFS storage required by IDEA. Until implemented, config
+  validation and constructors reject these backends before serving requests.
 - [ ] Replace fabricated health checks, feature values, mode, and request
   counters with live measurements and configured/runtime state.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
@@ -35,18 +44,23 @@ required verification are complete.
 ## High (P1)
 
 - [ ] Implement scheduler built-ins, distributed ownership/leases, timezone,
-  catch-up/retry behavior, and checked persistence/history operations.
+  catch-up/retry behavior, and runtime health. Task completion history and state
+  now persist atomically, and persistence failures are logged.
 - [ ] Complete required client TUI and commands, including auth/config, OCI and
   Incus operations, search, push/pull/copy, and documented output modes.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
   integrations required by AI.md.
 - [ ] Complete Docker, Compose, AIO, Incus, and browser E2E behavior. The
+  standard, development, AIO, image-scan, and provider CI builds now check
+  final-image packages. Tor bootstrap health remains unimplemented and the
   current integration scripts cover only a subset of the required contracts.
 - [ ] Complete required route parity, API contract, auth/security, browser,
   platform build, and coverage tests; preserve the 60% minimum gate.
-- [ ] Complete all eight platform builds for server and client, production
-  release artifacts, checksums, local image checks, and the prescribed gates.
+- [ ] Run the remaining full verification matrix, including Incus and browser
+  E2E where available, then resolve failures from real provider CI after push.
+  The wrapped local gate, eight-platform build/release, checksum verification,
+  strict MkDocs build, and standard Docker image package check currently pass.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.

@@ -9,7 +9,8 @@ Compatibility with arbitrary OCI clients is not established.
 ## Database and storage
 
 The configuration model includes SQLite and external database settings. Local
-storage is implemented; S3 and NFS storage backends are incomplete. Redis
+storage is implemented. Selecting S3 or NFS currently fails configuration
+validation before startup; those backends are not available. Redis
 configuration is present, but a complete Redis-backed distributed deployment
 is not documented as available.
 
