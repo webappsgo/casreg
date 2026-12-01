@@ -159,7 +159,8 @@ required verification are complete.
   Incus operations, search, push/pull/copy, and documented output modes. The TUI
   now has a tested first-run discovery/token validation flow and profile-save
   choices; its menu still lacks screens for the full command tree and Incus
-  operations.
+  operations. `src/cli/cli.go` still hand-parses flags and commands; PART 8
+  requires Cobra for the multi-command client.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
   integrations required by AI.md. Metrics routes now use independent bearer

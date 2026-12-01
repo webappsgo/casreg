@@ -30,7 +30,6 @@ server-admin bearer token.
 | POST | `/support/tickets/{id}/reopen` | Owner or administrator reopen form |
 | GET | `/api/{version}/support/docs` | Public document listing |
 | GET | `/api/{version}/support/docs/{id}` | Public document |
-| GET | `/swagger/*` | Swagger UI handler; configured redirect target is not currently served |
 | GET | `/api/autodiscover` | Public client discovery metadata; no configuration or secret values |
 | GET | `/server/metrics[/{service}]` | Internal; independent service bearer token |
 | GET | `/api/{version}/server/metrics[/{service}]` | Internal; same service handlers |

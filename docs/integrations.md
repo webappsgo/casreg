@@ -22,7 +22,7 @@ native application association file, webhook integration, or federation
 protocol. The server does expose `/.well-known/security.txt`,
 `/.well-known/llms.txt`, `/llms.txt`, and `/.well-known/change-password`; see
 [Security](security.md) for their purpose. SMTP settings exist, but
-notification delivery should not be assumed operational. The Swagger route
-redirects to `/server/docs/swagger`, but that documentation page is not
-currently served. GraphQL is not implemented; the sitemap's GraphQL URL is not
-a functioning endpoint.
+notification delivery should not be assumed operational. The required
+`/server/docs/swagger` and `/server/docs/graphql` pages and their API endpoints
+are not yet implemented. The sitemap's documentation URLs are not all
+functioning endpoints.
