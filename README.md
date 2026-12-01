@@ -13,11 +13,17 @@ under implementation.
 
 ## About
 
+casreg is a self-hosted registry for OCI and Incus images. It is being built
+as a public-first alternative to hosted registries, with anonymous public-image
+browsing and a server-rendered interface, management API, and native CLI. The
+full product described in [IDEA.md](IDEA.md) remains under implementation.
 
 
 ## Official Site
 
 The official project site is the [casreg GitHub repository](https://github.com/webappsgo/casreg).
+
+## Features
 
 - Public landing, search, image detail, documentation, health, and security
   reporting pages.

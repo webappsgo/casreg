@@ -22,5 +22,5 @@ Authenticated clients can list tickets with `GET /api/v1/support/tickets` and
 create one with `POST /api/v1/support/tickets`. List requests accept `page`
 and `per_page` (default 1 and 20; maximum page size 100). Ticket details and
 conversation actions are available under `/api/v1/support/tickets/{id}`.
-Use the API reference for request fields, pagination links, and staff-only
-actions.
+See the [HTTP API reference](/server/docs/api) for request fields, pagination
+links, and staff-only actions.

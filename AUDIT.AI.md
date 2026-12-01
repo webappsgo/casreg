@@ -7,6 +7,10 @@ findings are fixed and committed.
 
 ## Pass 1: Security
 
+- [ ] Admin login lockout: `src/handler/server_login.go` ignores database
+  errors while incrementing failed-login counters and setting `locked_until`.
+  A failed persistence operation can silently disable brute-force lockout.
+  Handle and log the persistence failure without exposing account details.
 - [ ] Multi-user access: PART 34/35 require user and organization ownership,
   scoped visibility, and additive registry/repository grants. User and
   administrator Bearer-token scopes now constrain methods and route families;
@@ -20,9 +24,16 @@ findings are fixed and committed.
   block symlink escapes. NFS requires a pre-mounted export and verifies its
   source on Linux; non-Linux verification and real S3/NFS integration coverage
   remain incomplete.
-- [ ] Scheduler: required built-in task implementations are not registered;
-  the scheduler starts without the scheduled application work required by
-  AI.md.
+- [ ] Scheduler: the runtime registers health refresh and transactional
+  expired-session/token cleanup tasks. The required application tasks such as
+  Spotlight recalculation, image garbage collection, GeoIP/scanner data
+  updates, replication, and simplestreams index rebuild are not wired; task
+  configuration and controls also remain incomplete.
+- [ ] OCI manifest deletion: `src/handler/oci_registry.go` ignores blob
+  reference-count decrement errors before deleting a manifest and ignores
+  storage deletion errors. A successful response can therefore leave
+  reference counts or stored manifest data inconsistent. Make the database
+  changes atomic, handle storage cleanup failure, and preserve retryability.
 
 ## Pass 3: Logic
 
@@ -42,10 +53,11 @@ findings are fixed and committed.
 
 ## Pass 4: Documentation
 
-- [ ] API and administration documentation cannot cover the required admin
-  pages and APIs, service operations, and registry behaviors while those
-  features remain unimplemented. Update the docs alongside implementation;
-  do not describe missing behavior as available.
+- [ ] Documentation still lacks the required MCP help content/routes and
+  complete API/page inventories for unfinished admin and registry features.
+  README's About and Features sections and the API health-probe description
+  were corrected in this audit; continue updating docs alongside implementation
+  and keep unavailable behavior explicitly marked.
 
 ## Pass 5: Spec Compliance
 

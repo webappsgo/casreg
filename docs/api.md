@@ -21,6 +21,13 @@ server-admin bearer token.
 | GET | `/api/{version}/server/healthz.txt` | Public health page |
 | HEAD | `/api/{version}/server/healthz.txt` | Header-only text health status |
 | GET | `/server/docs` and `/server/docs/{id}` | Documentation page |
+| GET, HEAD | `/support/docs` and `/support/docs/{id}` | Public support guide and embedded articles |
+| GET, HEAD | `/support/tickets` | Authenticated ticket list and submission form |
+| POST | `/support/tickets` | Create a ticket from the server-rendered form |
+| GET, HEAD | `/support/tickets/{id}` | Owner or support staff ticket conversation |
+| POST | `/support/tickets/{id}/comments` | Add a public reply or staff-only internal note |
+| POST | `/support/tickets/{id}/resolve` | Support staff resolution form |
+| POST | `/support/tickets/{id}/reopen` | Owner or administrator reopen form |
 | GET | `/api/{version}/support/docs` | Public document listing |
 | GET | `/api/{version}/support/docs/{id}` | Public document |
 | GET | `/swagger/*` | Swagger UI handler; configured redirect target is not currently served |
@@ -62,8 +69,10 @@ aliases can be disabled with `server.metrics.root.enabled: false`.
 Health JSON reports configured application mode, persisted lifetime request
 totals, a rolling 24-hour count, and the number of in-flight requests. Health
 and metrics scrapes do not contribute to request totals. Totals are flushed to
-the database every 30 seconds and during graceful shutdown; cached component
-probes and several optional health states remain unfinished.
+the database every 30 seconds and during graceful shutdown. Cached probes
+cover the database, configured Redis, disk write/free space, and scheduler
+heartbeat. Live cluster, overlay, dataset, restart, maintenance, and
+cache-fallback manager states remain unfinished.
 The direct `/healthz` alias is disabled by default and can be enabled with
 `CASREG_HEALTHZ_ROOT_ENABLED=true`; it maps to the same handler without a
 redirect.
@@ -289,6 +298,12 @@ their comments for five minutes, and administrators can delete tickets and
 comments. Closed tickets remain readable and reject new comments. Ticket
 comments transition between awaiting-user and awaiting-agent states. See the
 IDEA.md API route inventory for the complete support contract.
+
+The server-rendered `/support/tickets` flow requires a signed-in user and
+session-bound CSRF tokens on mutations. Owners see only their tickets and
+public replies; support staff see the queue and internal notes. `/support/docs`
+currently serves the embedded support guide. Article search, categorization,
+and staff article management are not implemented.
 
 ## Server administration API
 

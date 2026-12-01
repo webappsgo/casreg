@@ -116,13 +116,16 @@ required verification are complete.
   profile and both user/admin TOTP security pages are implemented. User token
   issuance/reveal/rotation/revocation now has a page and API. Other profile/security
   actions (including password policy/history enforcement), configurable
-  privacy/terms content, contact, MCP help, and shared
-  page-shell/header conformance remain incomplete. Server-admin token
+  privacy/terms content, the required contact, DPO, and MCP help pages, the
+  Swagger/GraphQL documentation pages, and shared page-shell/header conformance
+  remain incomplete. Server-admin token
   issuance/actions and passkeys remain incomplete; user token and active-session
   management are available.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
   push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
-  analytics, webhooks, and supply-chain behavior.
+  analytics, webhooks, and supply-chain behavior. OCI manifest deletion now
+  applies blob reference decrements and metadata deletion transactionally with
+  storage cleanup, and local storage deletion is idempotent to preserve retries.
 
 ## High (P1)
 
