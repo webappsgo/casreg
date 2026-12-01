@@ -7,6 +7,13 @@ Add an entry only when a rule here must actively differ from the template or glo
 
 None currently. All global and AI.md rules apply as-is.
 
+## Optional parts
+
+- PART 34: Multi-User — enabled; casreg requires regular user accounts for
+  registry ownership, private image access, and user-managed tokens.
+- PART 35: Organizations — enabled; casreg requires organization membership,
+  organization-owned registries, and organization-scoped access control.
+
 ---
 
 ## Support System Specification
@@ -44,7 +51,7 @@ casreg is a self-hosted single binary written in Go. This specification is groun
 - Data structures and fields extending casreg's existing models
 - Security and access control rules
 - User interface requirements and interactions
-- Integration with casreg's existing `/v1/support/` routes
+- Integration with casreg's `/api/{api_version}/support/` routes
 - Configuration options for `casreg.toml` and the web UI
 - casreg-specific ticket categories (`verification-request` for Verified Publisher and Official Image requests)
 
@@ -831,7 +838,7 @@ Expected response time: ~2 hours
 **Access**: Everyone (including unauthenticated users)
 **Content Types**: Getting started guides, FAQs, troubleshooting articles, feature documentation
 
-Served via `/v1/support/docs` and `/v1/support/docs/{id}`.
+Served via `/api/{api_version}/support/docs` and `/api/{api_version}/support/docs/{id}`.
 
 #### Internal Knowledge Base
 **Access**: Support agents (`support` and `admin` roles) only
@@ -1218,7 +1225,7 @@ Available via Admin Dashboard:
 
 ## 🔌 Integration Points
 
-Support functionality is exposed under casreg's `/v1/support/` route prefix. All routes below are required by this specification; the implementation must provide them.
+Support functionality is exposed under casreg's `/api/{api_version}/support/` route prefix. All routes below are required by this specification; the implementation must provide them.
 
 ### Required Routes
 
@@ -1226,57 +1233,57 @@ Support functionality is exposed under casreg's `/v1/support/` route prefix. All
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/v1/support/tickets` | user/support/admin | List tickets — users see own; agents see all |
-| `POST` | `/v1/support/tickets` | user/support/admin | Create ticket |
-| `GET` | `/v1/support/tickets/{id}` | owner/support/admin | Get ticket with comment thread |
-| `PUT` | `/v1/support/tickets/{id}` | owner (before assignment) / admin | Update title, description, category |
-| `DELETE` | `/v1/support/tickets/{id}` | admin | Delete ticket |
-| `POST` | `/v1/support/tickets/{id}/comments` | owner/support/admin | Add comment or internal note |
-| `PUT` | `/v1/support/tickets/{id}/comments/{cid}` | author (5-min window) | Edit comment |
-| `DELETE` | `/v1/support/tickets/{id}/comments/{cid}` | admin | Delete comment |
-| `POST` | `/v1/support/tickets/{id}/assign` | support/admin | Assign ticket to agent |
-| `POST` | `/v1/support/tickets/{id}/resolve` | support/admin | Mark resolved with resolution comment |
-| `POST` | `/v1/support/tickets/{id}/close` | support/admin | Close ticket |
-| `POST` | `/v1/support/tickets/{id}/reopen` | owner/admin | Reopen closed ticket |
-| `POST` | `/v1/support/tickets/{id}/attachments` | owner/support/admin | Upload attachment |
-| `GET` | `/v1/support/tickets/{id}/attachments/{aid}` | owner/support/admin | Download attachment |
+| `GET` | `/api/{api_version}/support/tickets` | user/support/admin | List tickets — users see own; agents see all |
+| `POST` | `/api/{api_version}/support/tickets` | user/support/admin | Create ticket |
+| `GET` | `/api/{api_version}/support/tickets/{id}` | owner/support/admin | Get ticket with comment thread |
+| `PUT` | `/api/{api_version}/support/tickets/{id}` | owner (before assignment) / admin | Update title, description, category |
+| `DELETE` | `/api/{api_version}/support/tickets/{id}` | admin | Delete ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/comments` | owner/support/admin | Add comment or internal note |
+| `PUT` | `/api/{api_version}/support/tickets/{id}/comments/{cid}` | author (5-min window) | Edit comment |
+| `DELETE` | `/api/{api_version}/support/tickets/{id}/comments/{cid}` | admin | Delete comment |
+| `POST` | `/api/{api_version}/support/tickets/{id}/assign` | support/admin | Assign ticket to agent |
+| `POST` | `/api/{api_version}/support/tickets/{id}/resolve` | support/admin | Mark resolved with resolution comment |
+| `POST` | `/api/{api_version}/support/tickets/{id}/close` | support/admin | Close ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | owner/admin | Reopen closed ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | owner/support/admin | Upload attachment |
+| `GET` | `/api/{api_version}/support/tickets/{id}/attachments/{aid}` | owner/support/admin | Download attachment |
 
 #### Knowledge Base
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/v1/support/docs` | public (public articles); support/admin (internal) | List KB articles |
-| `GET` | `/v1/support/docs/{id}` | public / support/admin | Get KB article |
-| `POST` | `/v1/support/docs` | support/admin | Create KB article |
-| `PUT` | `/v1/support/docs/{id}` | support/admin | Update KB article |
-| `DELETE` | `/v1/support/docs/{id}` | admin | Archive KB article |
+| `GET` | `/api/{api_version}/support/docs` | public (public articles); support/admin (internal) | List KB articles |
+| `GET` | `/api/{api_version}/support/docs/{id}` | public / support/admin | Get KB article |
+| `POST` | `/api/{api_version}/support/docs` | support/admin | Create KB article |
+| `PUT` | `/api/{api_version}/support/docs/{id}` | support/admin | Update KB article |
+| `DELETE` | `/api/{api_version}/support/docs/{id}` | admin | Archive KB article |
 
 #### Live Chat
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/v1/support/chat/status` | public | Chat availability |
-| `POST` | `/v1/support/chat/sessions` | user/support/admin | Start chat session |
-| `WS` | `/v1/support/chat/sessions/{id}` | session owner / agent | WebSocket connection |
-| `POST` | `/v1/support/chat/sessions/{id}/end` | session owner / agent | End chat |
-| `POST` | `/v1/support/chat/sessions/{id}/transfer` | support/admin | Transfer to another agent |
+| `GET` | `/api/{api_version}/support/chat/status` | public | Chat availability |
+| `POST` | `/api/{api_version}/support/chat/sessions` | user/support/admin | Start chat session |
+| `WS` | `/api/{api_version}/support/chat/sessions/{id}` | session owner / agent | WebSocket connection |
+| `POST` | `/api/{api_version}/support/chat/sessions/{id}/end` | session owner / agent | End chat |
+| `POST` | `/api/{api_version}/support/chat/sessions/{id}/transfer` | support/admin | Transfer to another agent |
 
 #### Canned Responses
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/v1/support/canned` | support/admin | List canned responses (system + personal) |
-| `POST` | `/v1/support/canned` | support/admin | Create canned response |
-| `PUT` | `/v1/support/canned/{id}` | admin (system) / author (personal) | Update |
-| `DELETE` | `/v1/support/canned/{id}` | admin (system) / author (personal) | Delete |
+| `GET` | `/api/{api_version}/support/canned` | support/admin | List canned responses (system + personal) |
+| `POST` | `/api/{api_version}/support/canned` | support/admin | Create canned response |
+| `PUT` | `/api/{api_version}/support/canned/{id}` | admin (system) / author (personal) | Update |
+| `DELETE` | `/api/{api_version}/support/canned/{id}` | admin (system) / author (personal) | Delete |
 
 #### Agent Management
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/v1/support/agents` | support/admin | List agents and availability status |
-| `PUT` | `/v1/support/agents/me/status` | support/admin | Update own availability |
-| `GET` | `/v1/support/metrics` | admin | Support metrics dashboard data |
+| `GET` | `/api/{api_version}/support/agents` | support/admin | List agents and availability status |
+| `PUT` | `/api/{api_version}/support/agents/me/status` | support/admin | Update own availability |
+| `GET` | `/api/{api_version}/support/metrics` | admin | Support metrics dashboard data |
 
 ### Incoming Integrations
 
