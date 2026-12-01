@@ -22,8 +22,10 @@
 
 ## Current state
 
-The project variables and API route inventory in `IDEA.md` are present and
-aligned with the current source-of-truth files. Step 2 is in progress: the
-existing server startup, configuration, CLI, and health behavior are being
-replaced with the required implementations. Later steps remain unfinished and
-are tracked in `TODO.AI.md` until their dependencies are ready.
+This plan remains in progress. The working tree contains partial work across
+steps 2–8, but the project is not yet aligned with `AI.md`: important config,
+database, CLI, authorization, product API, admin page, storage, scheduler,
+client, test, documentation, and provider workflow requirements remain. The
+current remaining implementation work is tracked in `TODO.AI.md`; do not
+replace this plan with the completion marker until every planned step and its
+verification are complete.

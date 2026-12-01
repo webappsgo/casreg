@@ -1,55 +1,69 @@
 # casreg Implementation Backlog
 
-All implementation items below are derived from `AI.md` and the product scope in
-`IDEA.md`. Complete them in dependency order and remove each item when finished.
+Only unfinished work is listed here. `AI.md` defines implementation rules;
+`IDEA.md` defines product behavior. Remove an item when its implementation and
+required verification are complete.
 
 ## Critical (P0)
 
-- [ ] Replace the placeholder HTTP handlers and server startup with implemented,
-  validated, authenticated server behavior; remove every `501` placeholder.
-- [ ] Implement the required API, OCI Registry V2, Incus, and simplestreams
-  behaviors from `IDEA.md`, with authorization, content validation, and tests.
-- [ ] Implement the server-rendered public and admin pages and pair each
-  user-facing page with its API and each user-facing API with a page.
-- [ ] Replace bcrypt-based credentials and the generated default admin password
-  flow with the exact credential and first-run setup behavior in `AI.md`.
-- [ ] Replace environment-only configuration and unsafe defaults with the
-  documented `server.yml`, area files, secrets, path resolution, validation,
-  and CLI/environment/file precedence.
-- [ ] Apply the database, token, session, authorization, audit, privacy, CSRF,
-  XSS, request-validation, logging, and API error contracts from `AI.md`.
-- [ ] Remove all false claims and unsafe credentials from user documentation.
+- [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
+  and server flags, command-help pre-scan, exit codes, color/NO_COLOR, language,
+  config precedence, directory handling, daemon and service commands.
+- [ ] Complete PART 5 configuration schema and precedence, private-path mode
+  enforcement, platform-specific paths, reload/watch behavior, config-test,
+  secrets migration, and command-line overrides.
+- [ ] Replace the single `./casreg.db` database with the required server/users
+  database split under the configured data directory; implement the supported
+  cluster and mixed database modes and migrations.
+- [ ] Complete setup's six-step first-run flow, password/TOTP/API-token setup,
+  validation, and its required API and page pairings. The current setup token
+  page does not implement the full wizard.
+- [ ] Complete user, organization, registry, repository, and OCI authorization:
+  ownership, role permissions, additive grants, IDOR protection, lifecycle,
+  invitations, quotas, moderation, and route-level contracts.
+- [ ] Implement S3 and NFS storage or reject those configurations before
+  startup; current adapters return runtime errors for every operation.
+- [ ] Replace fabricated health checks, feature values, mode, and request
+  counters with live measurements and configured/runtime state.
+- [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
+  16–17, including profile/security, settings, SSL, network, branding/pages,
+  email, scheduler, backups, logs/audit, agents, moderation, and updates.
+- [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
+  push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
+  analytics, webhooks, and supply-chain behavior.
 
 ## High (P1)
 
-- [ ] Complete all mandatory binaries and features: server, required client,
-  health/versioning, TLS, scheduler, GeoIP, internal metrics, backup/restore,
-  updates, privilege/service management, email/notifications, overlays,
-  internationalization, accessibility, and required admin configuration.
-- [ ] Implement support, registry, organization, scan, storage, replication,
-  proxy-cache, and supply-chain features specified in `IDEA.md` and `SPEC.md`.
-- [ ] Complete the required source layout, static asset embedding, themes, and
-  all server-rendered pages using the relevant `AI.md` PARTs.
-- [ ] Correct module identity, runtime path handling, all eight platform builds,
-  Docker image and compose files, and the complete local-only Makefile targets.
-- [ ] Add unit, integration, API-contract, route-parity, security, and browser
-  checks required by `AI.md`; keep outputs and caches in the project temp root.
-- [ ] Add required multi-provider CI/CD, security scanning, dependency updates,
-  release validation, and public repository governance.
+- [ ] Implement scheduler built-ins, distributed ownership/leases, timezone,
+  catch-up/retry behavior, and checked persistence/history operations.
+- [ ] Complete required client TUI and commands, including auth/config, OCI and
+  Incus operations, search, push/pull/copy, and documented output modes.
+- [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
+  drop, service management, overlays, I18N, accessibility, and email/notification
+  integrations required by AI.md.
+- [ ] Complete Docker, Compose, AIO, Incus, and browser E2E behavior. The
+  current integration scripts cover only a subset of the required contracts.
+- [ ] Complete required route parity, API contract, auth/security, browser,
+  platform build, and coverage tests; preserve the 60% minimum gate.
+- [ ] Complete all eight platform builds for server and client, production
+  release artifacts, checksums, local image checks, and the prescribed gates.
+- [ ] Complete provider CI/CD and governance requirements, then fix any CI
+  failures after the required push. External provider credentials/runners may
+  need configuration before their workflows can pass.
 
 ## Medium (P2)
 
-- [ ] Add MkDocs/ReadTheDocs documentation for installation, configuration,
-  administration, API, security, integrations, development, and translations.
-- [ ] Rewrite README, LICENSE, examples, and embedded help content to match the
-  implemented product and the exact `AI.md` templates.
-- [ ] Add the required project AI loader, mirrored `AGENTS.md`, generated rule
-  files, and project memory index without duplicating the specification.
-- [ ] Keep `IDEA.md`, `SPEC.md`, API/page inventories, examples, and all docs in
-  sync with the completed implementation.
+- [ ] Complete remaining MkDocs pages, installation and operator guidance,
+  translation guidance, and docs coverage for implemented APIs and pages.
+- [ ] Keep README, SPEC, API/page inventories, examples, support content, and
+  all operator documentation synchronized with shipped behavior.
+- [ ] Add the required project AI loader, mirrored instructions, generated
+  rule files, and project memory index only after checking AI.md file rules.
+- [ ] Add the complete theme system and apply admin font-size/reduced-motion
+  preferences; implement the required preference API.
 
 ## Low (P3)
 
-- [ ] Run the full prescribed verification matrix, fix every failure, verify
-  provider CI after push, and remove this backlog when no implementation work
-  remains.
+- [ ] Reconcile `AUDIT.AI.md` with implementation, run the complete local and
+  container verification matrix, commit using the required gitcommit workflow,
+  push from `main`, and resolve every provider CI failure.
