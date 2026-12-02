@@ -37,8 +37,10 @@ findings are fixed and committed.
   remains hard-coded disabled;
   dynamic dataset checks and config-restart/maintenance managers are not wired;
   Redis fallback state does not observe whether the in-process limiter actually
-  serves requests. Organizations currently share the `Users.Enabled` flag
-  because no independent organization toggle is wired. JSON/text/HTML status
+  serves requests. Organization health and route availability now use the
+  independent `server.orgs.enabled` setting together with multi-user state.
+  Disabled organizations are omitted from page/API routes, OpenAPI, and
+  GraphQL. JSON/text/HTML status
   precedence and full rendering conformance still need verification against
   PART 13. Request totals persist, rolling buckets are retained, in-flight
   requests are counted, configured mode is reported, and shutdown flushes

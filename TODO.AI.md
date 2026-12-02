@@ -10,12 +10,20 @@ required verification are complete.
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for
   shell, service, maintenance, and update without loading runtime config.
+  Server `--help` now includes the documented version, description, shared
+  flags, full server flag inventory, and command-help hints.
+  Server flag parse and validation failures now return one usage diagnostic
+  with a `--help` hint instead of Go flag-parser duplicate output.
   Public autodiscovery and bearer token-check
   routes now exist, and their safe metadata contracts are tested. The server
   and client now provide built-in
   bash/zsh/fish/PowerShell completions and init commands; filesystem flags
-  resolve and override path settings, but daemon/service/maintenance/updater
-  behavior and the full shared-flag contract remain incomplete.
+  resolve and override path settings. Manual update check/install and branch
+  selection now use the channel-aware release selector, HTTPS download,
+  checksum verification, protected replacement, and re-exec. The staged
+  automatic updater, readiness/watchdog and rollback lifecycle, most
+  maintenance commands, daemon behavior, full status/output/exit-code rules,
+  and the shared-flag contract remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
@@ -25,10 +33,14 @@ required verification are complete.
   hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
   Discovery, DPO, account activation, email verification, and password-reset
   URLs now use the shared page builder. Some API helpers still construct
-  origins independently. Discovery falls back through `DOMAIN`, `os.Hostname()`,
-  `$HOSTNAME`, and sorted global IPv6/IPv4 interface addresses; Tor/I2P address
-  matching, learned-domain state, startup URL reporting, and routing beneath
-  the configured prefix remain incomplete.
+  origins independently. A single `DOMAIN` no longer authorizes an inferred
+  wildcard before trusted learning. Discovery falls back through `DOMAIN`, `os.Hostname()`,
+  `$HOSTNAME`, and sorted global IPv6/IPv4 interface addresses. Tor and I2P
+  requests now resolve their own HTTP origin and autodiscovery suppresses
+  clearnet URLs for overlay requests. MCP origin validation uses the shared
+  resolver, and requests beneath the configured `server.baseurl` are routed to
+  the existing handlers. Learned-domain state, startup URL reporting, and
+  independent origins in some API helpers remain incomplete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -50,18 +62,28 @@ required verification are complete.
   in place. The migration verifies the effective merged config, secures or
   refuses unsafe source files and private directories, ignores malformed
   secrets YAML after logging it, and logs ordered drop-ins plus winning
-  filenames without values. Remaining config gaps include required section
-  ordering, reload watchers with last-good file retention, read-only migration
-  behavior, and broader precedence coverage for conflicting or
-  partially read-only area files.
+  filenames without values. Explicit `${NAME}` and `${NAME:-default}` references
+  now resolve on every load without writing expanded values to disk, and
+  `DATABASE_URL` / `DATABASE_DRIVER` seed persisted first-run settings instead
+  of overriding saved values later; `CACHE_URL` now does the same and its
+  credential-bearing URL configures the Redis/Valkey client from `secrets.yml`.
+  Remaining config gaps include required section ordering, reload watchers with
+  last-good file retention, read-only migration behavior, and broader
+  precedence coverage for conflicting or partially read-only area files.
   Remaining path consumers and security/reload contracts also need completion.
 - [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
   and `users.db` ownership model; implement remote table prefixes, supported
   cluster/mixed database modes, and migrations. The current single SQLite file
   has moved out of the working directory but still contains every model.
-- [ ] Finish setup step 5 and full setup route parity: certificate configuration
-  remains unavailable, and the wizard/API contracts need complete paired route
-  coverage. The six-step server-rendered flow, generated/custom admin password,
+  PostgreSQL/MySQL/SQL Server URL schemes now select their configured drivers,
+  and MySQL/MariaDB URLs are converted to the driver DSN; libSQL, split
+  ownership, table prefixes, cluster modes, and end-to-end remote database
+  verification remain incomplete.
+- [ ] Finish full setup route parity and complete the wizard/API contracts with
+  paired route coverage. Step 5 now validates and persists manual HTTPS
+  certificate paths or automatic detection and Let’s Encrypt settings; listener
+  changes are explicitly restart-required. The six-step server-rendered flow,
+  generated/custom admin password,
   one-time API token acknowledgment, branding/config persistence, encrypted
   backup password, opt-in multi-user setting, setup Bearer API, TOTP enrollment,
   one-time recovery-key acknowledgment, and two-step browser/API TOTP and
@@ -85,7 +107,10 @@ required verification are complete.
   mode, masked moderation details, session revocation, disable/enable, and
   deletion scheduling are implemented. Registration email verification now
   uses hashed one-shot tokens, pending account state, expiry, and API/rendered
-  confirmation routes. Shared web login now supports user/admin credentials,
+  confirmation routes. Activation, verification, and password-reset pages
+  return generic no-store 404 responses for invalid one-shot links, set
+  no-referrer, and do not echo reset or activation tokens. Shared web login now
+  supports user/admin credentials,
   operator-token authentication, user browser sessions, and the `usr_`/`adm_`
   API login token contract with 2FA continuation. User profile and TOTP security
   pages now use authenticated browser sessions. The user active-session page
@@ -157,7 +182,12 @@ required verification are complete.
   setting is enabled, and both HTML copy controls are covered by tests. Health
   HTML now presents the documented feature/check sections and stable core-row
   order; JSON emits ordered core fields, checks, and features. GeoIP reports the
-  required `active` value and user/organization flags follow `Users.Enabled`.
+  required `active` value. Organization configuration now has an independent
+  `server.orgs.enabled` flag and creation mode; health reports organizations
+  enabled only when both organization and multi-user settings are enabled.
+  Disabling either setting now omits organization pages, API routes, OpenAPI
+  operations, and GraphQL fields; the shared vanity route also stops resolving
+  organizations.
   Remaining gaps include observing whether local rate
   limit counters actually serve during an external cache outage, cluster and
   config-restart/maintenance managers, and the dynamic dataset/dependency-check
@@ -166,8 +196,16 @@ required verification are complete.
   metrics scrapes, count in-flight requests, and report configured mode.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
-  email, scheduler, backups, logs/audit, agents, moderation, and updates. About,
-  privacy, terms, and help pages now have server-rendered routes and versioned
+  email, scheduler, backups, logs/audit, agents, moderation, and updates. The
+  Admin Email page now provides CSRF-protected SMTP settings and test-message
+  forms, while its Bearer API supports redacted reads, validated partial
+  updates, write-only password persistence, and queued test delivery. The
+  documented admin email-template CRUD/preview/reset APIs, configurable
+  embedded templates, live reload, SMTP detection/reachability checks, and
+  server notification settings remain unimplemented.
+  Server Info page and its server-admin Bearer API mirror now expose sanitized
+  build, runtime, platform, database, and storage identifiers. About, privacy,
+  terms, and help pages now have server-rendered routes and versioned
   JSON pairs, and preferences sync and its API routes exist. User token
   management is available at `/users/tokens`; the server-admin token API is
   implemented, and its metadata page includes CSRF-protected no-JavaScript

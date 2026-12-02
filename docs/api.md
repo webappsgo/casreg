@@ -286,6 +286,11 @@ username must match the authenticated administrator.
 
 ## Account and tokens
 
+Organization pages, API routes, OpenAPI operations, and GraphQL fields are
+mounted only when both `CASREG_USERS_ENABLED` and `CASREG_ORGS_ENABLED` are
+true. The organization setting defaults to enabled; disabling either setting
+removes the organization route family.
+
 | Methods | Paths | Access |
 |---|---|---|
 | GET, PUT | `/users/me` | Authenticated |
@@ -438,6 +443,12 @@ The default server administration prefix is
 `/api/{version}/server/administration`. Administrative API routes require an
 `adm_` bearer token:
 
+- `GET /info` returns the application version and commit, build date, runtime
+  platform, configured server mode, and database and storage backend names.
+  The matching server-rendered page is `/server/{admin_path}/info`; both paths
+  require server-admin authentication and omit secrets and host environment
+  values.
+
 - Setup uses `GET /setup`, `POST /setup/verify`, and ordered `POST` actions
   `/setup/account`, `/setup/token`, `/setup/config`, `/setup/security`,
   `/setup/services`, and `/setup/complete`. The setup token is sent only as
@@ -496,6 +507,15 @@ The default server administration prefix is
 - `POST /ssl/renew` requests renewal only for an application-managed
   certificate. It returns `409` when the active certificate is not managed by
   the application and `503` when certificate management is unavailable.
+- `GET, PATCH /email` reads or updates SMTP and sender settings. Responses
+  never include the SMTP password. `PATCH` accepts only the documented SMTP
+  host, port, username, TLS mode, write-only password and sender name/address;
+  an omitted or empty password keeps the current secret and `null` clears it.
+  SMTP secrets are written only to `secrets.yml`.
+- `POST /email/test` accepts an optional `recipient`, falling back to the
+  administrator's notification email and then account email. A successfully
+  queued message returns `202` with a masked recipient; invalid recipients
+  return `422` and queue failures return a sanitized `502` response.
 
 The routes above describe the currently registered server administration API.
 The browser dashboard remains a limited server-rendered surface; see

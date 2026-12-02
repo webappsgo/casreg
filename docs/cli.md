@@ -72,3 +72,22 @@ flags support both `--shell --help` and `--shell help`; `--service`,
 `--maintenance`, and `--update` accept the same help forms before their values
 are parsed. Each command prints its own usage text without loading runtime
 configuration.
+
+## Server binary
+
+The `casreg` server binary supports `--help`, `--version`, and `--status`,
+plus `--mode`, `--config`, `--data`, `--cache`, `--log`, `--backup`, `--pid`,
+`--address`, `--port`, and `--baseurl`. Shared output options are `--color`,
+`--lang`, and `--debug`; `--daemon` and `--i2p` modify server startup. Use
+`casreg --help` for defaults and `casreg --service --help` for the supported
+service manager actions.
+
+The server parser also accepts `--maintenance` and `--update`, but their
+backup, restore, and other maintenance workflows are still incomplete. The
+server update command supports `--update check`, `--update yes`, and
+`--update branch {stable|beta|devel}`. The no-argument form performs `yes`,
+and `--maintenance update [command]` is an alias. `branch` writes the selected
+channel to `yaml.d/maintenance.yml`; `check` queries GitHub without installing.
+`yes` verifies the release checksum, replaces an eligible user-owned binary,
+and restarts it. Automatic staging, readiness confirmation, rollback, and
+scheduled update notifications are not implemented yet.

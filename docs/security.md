@@ -35,7 +35,11 @@ Password requirements, expiry, and history are configured under
 `server.security.password`. Expired and temporary passwords enter a restricted
 login session that can log out, refresh CSRF state, and submit a forced
 password change. A successful reset invalidates the account's existing
-sessions and API tokens.
+sessions and API tokens. Email verification, account activation, and password
+reset links are one-shot credentials: their pages set `Cache-Control:
+no-store` and `Referrer-Policy: no-referrer`. Invalid or replayed links return
+a generic 404, and the token is not included in the response body or canonical
+URL.
 
 ## Network settings
 
@@ -57,7 +61,9 @@ links use the request's resolved public origin. Security reports are persisted
 with AES-256-GCM encrypted report and contact data and receive a one-use-per-day
 researcher status link. The researcher status page and public acknowledgments
 page/API and the authenticated HTML and Bearer API operator triage routes are
-available. Report detail decryption is audited without storing report contents
-in the audit log. The project GPG keypair, researcher-key encryption, encrypted
-notification delivery, and retention job remain incomplete.
+available. Status-link pages are non-cacheable, suppress referrers, and return
+a generic 404 for invalid tokens. Report detail decryption is audited without
+storing report contents in the audit log. The project GPG keypair,
+researcher-key encryption, encrypted notification delivery, and retention job
+remain incomplete.
 `/.well-known/llms.txt` and `/llms.txt` publish a plain-text service summary.

@@ -26,6 +26,27 @@ meets the configured policy and history requirements.
 The default admin page prefix is `/server/administration`; set
 `CASREG_ADMIN_PATH` to change the final path component.
 
+The Server Info page at `/server/{admin_path}/info` shows the application
+version and commit, build date, runtime platform, server mode, and configured
+database and storage backends. Its Bearer-authenticated JSON mirror is
+`GET /api/{version}/server/{admin_path}/info`.
+
+The `/server/{admin_path}/email` page edits SMTP and sender settings and can
+queue a test message to the supplied address or the signed-in administrator's
+notification/account email. Its forms require CSRF tokens. The email settings
+API exposes redacted values at `GET /api/{version}/server/{admin_path}/email`
+and accepts partial updates with `PATCH`; SMTP passwords are write-only and
+stored in `secrets.yml`.
+
+The Updates page at `/server/{admin_path}/updates` edits the release channel,
+scheduled install preference, release delay, and minimum CLI/agent versions.
+Its JSON mirror supports `GET` and partial `PATCH` at
+`/api/{version}/server/{admin_path}/updates`. Minimum versions must match the
+selected channel's stable, beta, or devel format. Manual release checks and
+installs are available through `casreg --update check` and `casreg --update`;
+scheduled staging, readiness confirmation, rollback, and update notifications
+are still unfinished.
+
 ## First-run setup
 
 On server startup, casreg initializes a first-run setup token if one is needed.
@@ -40,8 +61,13 @@ keys before proceeding. The setup token and generated credentials are secrets;
 do not publish them or place them in issue reports or logs.
 
 The setup wizard saves server mode, public origin, timezone, branding title,
-and multi-user enablement. Certificate provisioning is not currently available
-in the wizard. Use the configuration guide to manage those settings directly.
+and multi-user enablement. Step 5 can enable HTTPS with automatic certificate
+detection, configure a manual certificate and key under the private
+`{config_dir}/ssl/` directory, or enable Let's Encrypt with a contact email,
+challenge type, and optional staging mode. Manual certificate and key paths
+must be supplied together and load as a matching pair. HTTPS listener settings
+take effect after restart; Let's Encrypt settings apply at the next issuance or
+renewal.
 
 ## Dashboard and admin API
 
@@ -63,8 +89,8 @@ confirmation form; its CSRF-protected POST applies the change so mail scanners
 cannot consume the token. The profile page has CSRF-protected
 forms for profile details and password changes. Password changes follow the
 configured policy and history, preserve the current browser session, and sign
-out other sessions. Several other settings pages, billing, audit, and full
-system-management features remain unfinished.
+out other sessions. Billing, audit, and full system-management features remain
+unfinished.
 
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
 next and last run state. Each task detail page allows an admin to edit its

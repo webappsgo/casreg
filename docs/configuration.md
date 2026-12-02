@@ -47,7 +47,7 @@ database, or secrets migration requirements are complete.
 | `CASREG_ADMIN_PATH` | `administration` | Path segment for server administration pages and API. |
 | `CASREG_HOST` | `0.0.0.0` | Listen host. |
 | `CASREG_PORT` | Random available port in 64000–64999 outside application containers; `80` in application containers | One listen port or an `HTTP,HTTPS` pair such as `80,443`. |
-| `CASREG_BASE_URL` | `/` | URL path prefix used in generated links. Trusted `X-Forwarded-Prefix`, `X-Forwarded-Path`, or `X-Script-Name` values take precedence per request. Request routing beneath this prefix is not implemented yet. |
+| `CASREG_BASE_URL` | `/` | URL path prefix used in generated links and accepted request routes. Trusted `X-Forwarded-Prefix`, `X-Forwarded-Path`, or `X-Script-Name` values take precedence for generated links per request. The configured prefix is stripped before route matching; unprefixed routes remain available. |
 | `MODE` | `production` | Application mode: `production`, `development`, or `debug`; shown by public health status. |
 | `CASREG_HEALTHZ_ROOT_ENABLED` | `false` | Mount `/healthz` directly to the same public health handler. |
 | `PUBLIC_ORIGIN` | unset | HTTPS origin used for account activation links (`server.public_origin`). Without it, a valid `DOMAIN` entry is required before an admin can create an account. |
@@ -63,6 +63,9 @@ database, or secrets migration requirements are complete.
 | `CASREG_MAX_REQUEST_SIZE` | `104857600` | Maximum request size in bytes (100 MiB). |
 | `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
 | `CASREG_LOG_LEVEL` | `info` | Log level. |
+| `CASREG_USERS_ENABLED` | `true` | Enable multi-user features. |
+| `CASREG_ORGS_ENABLED` | `true` | Enable organization features; they are inactive when multi-user mode is disabled. |
+| `CASREG_ORGS_CREATION_MODE` | `open` | Organization creation policy: `open`, `invite`, `admin_only`, or `disabled`. |
 
 `DOMAIN` is a comma-separated list of public hostnames; the first valid entry
 is the fallback host. For each request, host and scheme headers are honored
@@ -200,8 +203,8 @@ table ownership split remain unfinished.
 
 | Variable | Default |
 |---|---:|
-| `CASREG_DATABASE_TYPE` | `sqlite` |
-| `CASREG_DATABASE_URL` | empty |
+| `DATABASE_DRIVER` | First-run input; `sqlite` by default |
+| `DATABASE_URL` | Empty; first-run input, stored in `server.yml` or `secrets.yml` when it contains credentials |
 | `CASREG_DATABASE_HOST` | empty |
 | `CASREG_DATABASE_PORT` | `5432` |
 | `CASREG_DATABASE_NAME` | `casreg` |
@@ -211,9 +214,12 @@ table ownership split remain unfinished.
 | `CASREG_DATABASE_POOL_SIZE` | `25` |
 | `CASREG_DATABASE_MIGRATIONS` | `true` |
 
-Setting `CASREG_DATABASE_URL` selects an explicit SQLite DSN. Although configuration
-validation accepts PostgreSQL, MySQL, and SQL Server, those backends are not
-verified as supported application configurations yet.
+`DATABASE_URL` and `DATABASE_DRIVER` are first-run inputs and are persisted;
+later environment changes do not replace saved values. Credential-bearing URLs
+are stored in `secrets.yml`. PostgreSQL, MySQL/MariaDB, SQL Server, and SQLite
+URL schemes select the driver. libSQL and clustered database operation are
+not implemented; PostgreSQL, MySQL, and SQL Server still need full application
+verification.
 
 ## Storage
 
@@ -348,6 +354,10 @@ ports. The SMTP password belongs in `secrets.yml`.
 | `CASREG_REDIS_SSL` | `false` |
 | `CASREG_REDIS_POOL_SIZE` | `10` |
 
+`CACHE_URL` seeds `server.cache.url` only on first run. Credential-bearing URLs
+are stored in `secrets.yml`; saved cache URLs take precedence over later
+environment changes and the separate cache fields.
+
 Enabling a setting does not guarantee its associated integration is complete.
 
 ## Feature flags, rate limits, quotas
@@ -388,3 +398,22 @@ verification, as required by the current registration policy.
 Allowed and blocked registration domains are comma-separated exact domain
 matches and are case-insensitive. A blocked domain takes precedence over the
 allowlist. These restrictions apply to public self-registration.
+
+## Server update channel
+
+The server reads update settings from `yaml.d/maintenance.yml`:
+
+```yaml
+server:
+  update:
+    branch: stable
+    auto_install: false
+    defer_days: 0
+```
+
+The channel is `stable`, `beta`, or `devel` (`daily`, `rolling`, `dev`, and
+`development` are accepted by `--update branch` and stored as `devel`). Use
+`casreg --update branch beta` to change it. `defer_days` is limited to 0–365
+and applies to scheduled checks; manual checks and installs bypass the delay.
+`auto_install` is reserved for the scheduled updater and remains inactive until
+staged installation, readiness, and rollback handling are complete.
