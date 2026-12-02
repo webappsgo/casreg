@@ -1,10 +1,42 @@
 # Configuration
 
-Configuration loads from `server.yml`, then lexically sorted YAML files in
-`yaml.d/`, then `secrets.yml`, then `CASREG_*` environment overrides. Explicit
-null values reset recognized settings to defaults. Restart the process after
-changing configuration. Values below describe the current loader, including
-settings whose integrations remain incomplete.
+Configuration starts with built-in defaults, applies `server.yml`, then each
+eligible `.yml` or `.yaml` file in `yaml.d/` in lexicographic filename order,
+then applies `secrets.yml`, and finally applies supported runtime environment
+overrides. Later layers win for the same setting; `server.yml` is not always
+the effective value. Direct `DATABASE_URL` and `CACHE_URL` variables are
+first-run inputs for their saved connection settings and are not recurring
+overrides. `secrets.yml` is private and intended for credentials.
+Explicit nulls in YAML reset recognized settings to defaults at that point in
+the merge. Environment overrides are per-setting, not a general YAML overlay;
+see the variable names listed below. Explicit `${NAME}` and
+`${NAME:-default}` references inside configuration values are interpolated
+from the environment on every load. The process reads configuration at
+startup, so restart after editing files. Values below describe the current
+loader, including settings whose integrations remain incomplete.
+
+The process migrates legacy configuration on startup. It rewrites recognized
+legacy keys, moves settings into their designated area files, and moves
+credentials into `secrets.yml`. DNS-01 credentials are stored there as
+AES-256-GCM `enc:v1:` values; plaintext credentials found in configuration
+files are encrypted before the source values are removed. Existing encrypted
+legacy DNS credentials are decrypted in memory and imported into the canonical
+flat `dns_credentials` map. Conflicting provider aliases and failed legacy DNS
+credential conversions preserve the source values and mark configuration
+health degraded. An unreadable credential already in `secrets.yml` causes
+configuration loading to fail. Keep the generated `server.yml.bak` when
+reviewing or recovering a migration.
+
+After the database has initialized and schema migrations have run, legacy
+`server.security.installation_secret`, `installation_secret_previous`,
+`installation_secret_previous_expires`, `encryption_key_previous`, and
+`encryption_key_previous_expires` values are imported into missing `app_secrets`
+rows. The `*_previous_expires` names become the corresponding
+`*_previous_until` row names. Existing database rows win. Source values are
+removed only after the database import succeeds; if import fails, startup
+returns an error and leaves them in configuration. This migration covers
+these legacy secret rows only; it does not mean the broader configuration,
+database, or secrets migration requirements are complete.
 
 ## Server
 
@@ -21,6 +53,12 @@ settings whose integrations remain incomplete.
 | `PUBLIC_ORIGIN` | unset | HTTPS origin used for account activation links (`server.public_origin`). Without it, a valid `DOMAIN` entry is required before an admin can create an account. |
 | `CASREG_FQDN` | unset | Configured hostname used to select a TLS certificate when `server.public_origin` is unset. |
 | `CASREG_SSL_ENABLED` | `false` | Enable HTTPS on a single configured port. |
+| `CASREG_LETSENCRYPT_ENABLED` | `false` | Enable automatic Let's Encrypt issuance and renewal. |
+| `CASREG_LETSENCRYPT_EMAIL` | unset | Contact email for the ACME account; required when Let's Encrypt is enabled. |
+| `CASREG_LETSENCRYPT_CHALLENGE` | `http-01` | ACME challenge: `http-01`, `tls-alpn-01`, or `dns-01`. |
+| `CASREG_LETSENCRYPT_STAGING` | `false` | Use the Let's Encrypt staging endpoint. |
+| `CASREG_LETSENCRYPT_DNS_PROVIDER` | unset | Lego DNS provider name for `dns-01`. |
+| `CASREG_LETSENCRYPT_DOMAINS` | `DOMAIN` | Comma-separated certificate domains. |
 | `CASREG_DEBUG` | `false` | Debug mode. |
 | `CASREG_MAX_REQUEST_SIZE` | `104857600` | Maximum request size in bytes (100 MiB). |
 | `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
@@ -46,7 +84,9 @@ same format. A single port of `443`, or `server.ssl.enabled: true`, runs HTTPS
 on the configured port. A pair opens both listeners. Port changes require a
 restart.
 
-HTTPS currently loads a matching, unexpired certificate and key in this order:
+HTTPS loads a matching, unexpired certificate and key. Explicit
+`server.ssl.cert` and `server.ssl.key` paths override automatic lookup. Without
+those paths, lookup order is:
 
 1. `/etc/letsencrypt/live/domain/{fullchain.pem,privkey.pem}`
 2. `/etc/letsencrypt/live/{fqdn}/{fullchain.pem,privkey.pem}`
@@ -54,9 +94,42 @@ HTTPS currently loads a matching, unexpired certificate and key in this order:
 4. `{config_dir}/ssl/local/{fqdn}/{cert.pem,key.pem}`
 
 The FQDN comes from `server.public_origin`, `server.fqdn`, `CASREG_FQDN`, or
-`DOMAIN`. The certificate hostname must match it. If HTTPS is enabled and no
-valid certificate is found, startup fails. Automatic ACME issuance and renewal
-are not implemented yet.
+`DOMAIN`. The certificate hostname must match it. TLS defaults to version 1.2;
+`server.ssl.min_version` can select TLS 1.3.
+
+Let's Encrypt is disabled by default. Set `server.ssl.letsencrypt.enabled: true`
+and a valid email to enable issuance. HTTP-01 challenges use the existing HTTP
+listener at `/.well-known/acme-challenge/{token}`; TLS-ALPN-01 uses the existing
+HTTPS listener and `acme-tls/1`; neither challenge opens an extra socket. DNS-01
+uses the selected lego provider. The provider's flat environment-variable map
+is migrated to `secrets.yml` and encrypted there with AES-256-GCM. Certificates
+are stored under `{config_dir}/ssl/letsencrypt/{fqdn}/` with mode `0600` and
+renewed by the daily scheduler when 30 days or fewer remain. Configure public
+DNS through `DOMAIN` for issuance; overlay names and private addresses are
+rejected.
+
+Administrators can review and change these values at
+`/server/{admin_path}/ssl`. The page lists all lego DNS providers and accepts
+common provider credentials in named fields and other providers as
+`VARIABLE=value` rows. It validates provider configuration without changing DNS
+records, encrypts credentials into `secrets.yml`, and never displays saved
+credential values. The authenticated
+SSL API exposes only redacted settings and certificate status; its renewal
+endpoint renews only app-managed certificates. HTTPS listener, certificate
+path, and minimum TLS version changes require a restart.
+
+```yaml
+server:
+  ssl:
+    enabled: true
+    min_version: TLS1.2
+    letsencrypt:
+      enabled: true
+      email: admin@example.com
+      challenge: http-01
+      staging: false
+      domains: [registry.example.com, images.example.com]
+```
 
 ## Application identity
 

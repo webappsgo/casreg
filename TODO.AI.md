@@ -30,11 +30,31 @@ required verification are complete.
   matching, learned-domain state, startup URL reporting, and routing beneath
   the configured prefix remain incomplete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
-  enforcement, reload/watch behavior, config-test, secrets migration, and
-  command-line overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
+  enforcement, reload/watch behavior, secrets migration, and command-line
+  overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
   overrides now resolve; `server.port`, `PORT`, `CASREG_PORT`, and `--port`
-  accept the documented HTTP,HTTPS pair. The old `server.https_port` migration,
-  some path consumers, and security/reload contracts remain.
+  accept the documented HTTP,HTTPS pair. The startup legacy-key migration now
+  preserves canonical values, backs up `server.yml`, and covers selected
+  logging, database, HTTPS-port, security, branding/content, SEO, web, and
+  deprecated-key transforms. SSL DNS provider aliases now preserve conflicting
+  legacy values, retain a server config backup, and report degraded
+  configuration health; encrypted legacy DNS credentials migrate into the
+  encrypted secrets store atomically with collision and invalid-payload
+  preservation. Legacy installation-secret and encryption
+  rotation rows now import idempotently into `app_secrets` after database
+  migrations and are removed from their config source only after the database
+  transaction succeeds; legacy expiry fields map to `_previous_until`, and
+  source values are backed up before removal. Startup now splits shared values
+  from `server.yml` into the PART 5 owning files, writes unknown sections to
+  `app.yml`, retains node-local settings, and leaves overridden drop-in values
+  in place. The migration verifies the effective merged config, secures or
+  refuses unsafe source files and private directories, ignores malformed
+  secrets YAML after logging it, and logs ordered drop-ins plus winning
+  filenames without values. Remaining config gaps include required section
+  ordering, reload watchers with last-good file retention, read-only migration
+  behavior, and broader precedence coverage for conflicting or
+  partially read-only area files.
+  Remaining path consumers and security/reload contracts also need completion.
 - [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
   and `users.db` ownership model; implement remote table prefixes, supported
   cluster/mixed database modes, and migrations. The current single SQLite file
@@ -80,8 +100,9 @@ required verification are complete.
   consumed atomically after the redirect. The admin profile token API now reads
   safe metadata for the authenticated Bearer token and rotates it with a
   one-time response. The browser profile action that issues a first token
-  remains incomplete because AI.md does not define how it reveals the token
-  under a browser session; the conflict is recorded in TODO.SERVER.md.
+  remains incomplete because AI.md does not define how a browser session
+  receives the one-time plaintext token. This is an unspecified behavior, not
+  an internal AI.md contradiction.
   The admin profile API's safe GET and password-change action are also
   implemented. Admin profile GET/PATCH and browser actions now support
   username, account email, notification email, one-use verification, and
@@ -152,7 +173,8 @@ required verification are complete.
   implemented, and its metadata page includes CSRF-protected no-JavaScript
   revoke/rotate actions. The admin profile token API reads and rotates the
   caller's Bearer token, but first-token issuance from the browser profile
-  remains incomplete pending clarification recorded in TODO.SERVER.md. The shared login now establishes browser sessions for
+  remains incomplete because AI.md does not define browser-session token
+  delivery. The shared login now establishes browser sessions for
   users, server admins, and post-setup operator-token authentication. The user
   profile and both user/admin TOTP security pages are implemented. User token
   issuance/reveal/rotation/revocation now has a page and API. Admin invite/reset
@@ -243,14 +265,22 @@ required verification are complete.
   integrations required by AI.md. Single/dual HTTP and HTTPS listeners now use
   validated certificates from the documented system/config lookup order; ACME
   HTTP-01, TLS-ALPN-01 and DNS-01 issuance, encrypted provider configuration,
-  renewal, and the SSL administration surfaces remain. Metrics routes now use independent bearer
+  certificate storage, and scheduled renewal are implemented. The SSL admin page
+  and redacted settings/renewal APIs now exist with all lego providers and
+  encrypted credential input; persistent renewal attempt/error status,
+  scheduler-failure event delivery, DNS credential rotation integration, and
+  full issuance/renewal lifecycle coverage remain.
+  Metrics routes now use independent bearer
   tokens persisted in `secrets.yml`, with Prometheus HTTP/runtime/database
   query, latency, error, and connection-pool observations, scheduler execution
   and rate-limit decision metrics, corresponding Grafana panels, sanitized
   disabled Loki status, active-session gauge, system CPU/memory/disk metrics,
-  and user/active-user/active-token business gauges. SQLite busy/write-wait,
-  optional cache metrics, full Grafana metric coverage, and the Loki delivery
-  manager remain unfinished. The in-memory per-client limiter now caps state
+  and user/active-user/active-token business gauges. A Grafana 12 importable
+  dashboard now includes datasource templating and HTTP/database/cache/
+  scheduler/system/business panels. Cache hit/miss/eviction/size metrics cover
+  in-memory rate-limit buckets; Redis rate-limit size/evictions and any other
+  application cache remain uninstrumented. SQLite busy/write-wait metrics and
+  the Loki delivery manager remain unfinished. The in-memory per-client limiter now caps state
   at 10,000 buckets, evicts least-recently-used entries, and expires buckets
   after their configured window. Linux systemd and OpenRC install/control paths
   now pass isolated install, lifecycle, reboot, disable, and confirmed-uninstall
@@ -276,9 +306,12 @@ required verification are complete.
   Registered pages carry `title_key`, `desc_key`, order and enable conditions;
   Help HTML and JSON consume the same registered page list. The operation
   registry retains an in-memory OpenAPI superset with `x-mounted-when` and
-  filters the served document using the same condition map. Explicit API
-  auth/request-response schemas, an embedded build-time OpenAPI artifact,
-  metadata declarations for all rendered pages, page conformance checks, and
+  filters the served document using the same condition map. Page registry
+  metadata validation now checks registered-page completeness, unique paths
+  and orders, configured predicates, and mounted GET handlers. It still cannot
+  identify unregistered non-server rendered routes. Every active GET `/server/`
+  page route now requires a metadata declaration. Explicit API
+  auth/request-response schemas, an embedded build-time OpenAPI artifact, and
   the AI.md/IDEA.md route drift test remain incomplete.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The current

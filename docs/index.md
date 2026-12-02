@@ -52,8 +52,9 @@ matches configuration; mount management and non-Linux NFS verification are
 not implemented. The Incus route set is partial and does not establish full
 protocol compatibility. Some product capabilities described in IDEA.md remain
 unavailable. Metrics routes serve authenticated Prometheus, Grafana, and Loki
-status responses, but SQLite busy/write-wait and cache metrics, full dashboard
-coverage, and Loki delivery are not implemented.
+status responses. Rate-limit cache metrics and category-level Grafana panels
+are available; SQLite busy/write-wait metrics, metrics for any other
+application cache, and Loki delivery are not implemented.
 
 The public consent banner supports server-rendered accept, decline, and
 preferences choices, with CSRF protection and compliance audit events. OpenAPI

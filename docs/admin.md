@@ -71,6 +71,20 @@ next and last run state. Each task detail page allows an admin to edit its
 schedule, run it immediately, and enable or disable it when the task permits.
 Each mutation uses a CSRF-protected form and returns to the task detail page.
 
+Other implemented administration pages include server settings, SSL/TLS,
+administrator security and authentication policy, user accounts and
+moderation, organizations, registry listings, system statistics, security
+report triage, and the Tor and I2P overlay status pages. The overlay pages are
+available only when their corresponding runtime is enabled. Security report
+operators can review and update report status, severity, researcher comments,
+and disclosure dates; report contents are decrypted only for authorized
+review. Tor and I2P controls depend on the runtime and configuration and do
+not make either network available by themselves. The current pages cover only
+the operations implemented by their corresponding handlers; they are not a
+complete interface for every setting or feature described in AI.md. In
+particular, broad system configuration, audit, billing, and several advanced
+management workflows remain incomplete.
+
 The administrator API-token page at
 `/server/{admin_path}/security/tokens` lists only the signed-in admin's safe
 token metadata. CSRF-protected HTML forms let the admin revoke or rotate an

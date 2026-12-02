@@ -141,10 +141,11 @@ Metrics services are `prometheus` (default), `grafana`, and `loki`. Their
 independent bearer tokens are generated and stored in `secrets.yml`. Prometheus
 currently exports application/runtime, HTTP, database query, latency, error,
 connection-pool, scheduler execution, rate-limit decisions, user/token business
-gauges, and configured system CPU/memory/disk metrics; SQLite busy/write-wait
-and optional cache metrics remain unfinished. The
-Grafana dashboard currently covers HTTP, database, scheduler, rate-limit,
-runtime, system, user, and active-session panels.
+gauges, and configured system CPU/memory/disk metrics. Cache hit/miss/eviction/
+size metrics cover in-memory rate-limit buckets; SQLite busy/write-wait and
+application cache metrics remain unfinished. Grafana returns an importable
+schema-42 dashboard with a Prometheus datasource variable and panels for HTTP,
+database, cache, scheduler, system, and business metrics.
 Loki reports `disabled` until outbound Loki delivery is implemented. The root
 aliases can be disabled with `server.metrics.root.enabled: false`.
 
@@ -485,6 +486,16 @@ The default server administration prefix is
 - `GET /security/reports/{tracking_id}` decrypts and returns one report body,
   and records a content-free audit event. `PATCH` on that path updates
   `status`, `severity`, `researcher_comment`, and `disclosure_date`.
+- `GET, PATCH /ssl` reads or updates SSL and ACME settings. `PATCH` accepts
+  `enabled`, `domains`, and the `letsencrypt` fields `enabled`, `email`,
+  `challenge`, `provider`, and `staging`. DNS credentials and certificate
+  material are never returned or accepted by this API; manage DNS credentials
+  through the CSRF-protected `/server/{admin_path}/ssl` form. The form validates
+  the provider configuration without changing DNS records and stores
+  credentials encrypted in `secrets.yml`.
+- `POST /ssl/renew` requests renewal only for an application-managed
+  certificate. It returns `409` when the active certificate is not managed by
+  the application and `503` when certificate management is unavailable.
 
 The routes above describe the currently registered server administration API.
 The browser dashboard remains a limited server-rendered surface; see
