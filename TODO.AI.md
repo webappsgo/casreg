@@ -7,8 +7,10 @@ required verification are complete.
 ## Critical (P0)
 
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
-  and server flags, command-help pre-scan, exit codes, color/NO_COLOR, language,
-  daemon and service commands. Public autodiscovery and bearer token-check
+  and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
+  commands. Value-taking command-help pre-scan now handles both help forms for
+  shell, service, maintenance, and update without loading runtime config.
+  Public autodiscovery and bearer token-check
   routes now exist, and their safe metadata contracts are tested. The server
   and client now provide built-in
   bash/zsh/fish/PowerShell completions and init commands; filesystem flags
@@ -19,12 +21,14 @@ required verification are complete.
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
   Public page BuildURL now rejects unresolved origins instead of inventing
   localhost, applies configured `server.baseurl`, and resolves forwarded
-  host/proto/port and prefix headers only from trusted peers. The discovery/DPO
-  origin helper and URL hostname checks still need to share one resolver.
-  Discovery now falls back through `DOMAIN`, `os.Hostname()`, `$HOSTNAME`, and
-  sorted global IPv6/IPv4 interface addresses; Tor/I2P address matching,
-  learned-domain state, startup URL reporting, and routing beneath the
-  configured prefix remain incomplete.
+  host/proto/port and prefix headers only from trusted peers. Trusted proxy
+  hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
+  Discovery, DPO, account activation, email verification, and password-reset
+  URLs now use the shared page builder. Some API helpers still construct
+  origins independently. Discovery falls back through `DOMAIN`, `os.Hostname()`,
+  `$HOSTNAME`, and sorted global IPv6/IPv4 interface addresses; Tor/I2P address
+  matching, learned-domain state, startup URL reporting, and routing beneath
+  the configured prefix remain incomplete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, config-test, secrets migration, and
   command-line overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -76,11 +80,15 @@ required verification are complete.
   one-time response. The browser profile action that issues a first token
   remains incomplete because AI.md does not define how it reveals the token
   under a browser session; the conflict is recorded in TODO.SERVER.md.
+  The admin profile API's safe GET and password-change action are also
+  implemented. Admin profile GET/PATCH and browser actions now support
+  username, account email, notification email, one-use verification, and
+  password changes.
   Email verification, generic
   password reset, username reminders, reset-token expiry and session/token
   invalidation are implemented. The authenticated password-change page, API
-  route, and `/.well-known/change-password` redirect are implemented. Password
-  Profile GET/PATCH APIs, account settings pages, and separate privacy,
+  route, and `/.well-known/change-password` redirect are implemented. User
+  profile GET/PATCH APIs, account settings pages, and separate privacy,
   appearance, and notification pages now persist profile, privacy, appearance,
   and declared notification-event preferences. User raster-avatar upload,
   variant storage, visibility-protected serving, and Gravatar reset are
@@ -94,16 +102,20 @@ required verification are complete.
   now return filtered data, including only public profiles or private usernames
   explicitly visible to organizations. Organization website/location settings,
   owner/admin avatar upload, generated variants, and visibility-aware serving
-  are also implemented. Profile email-change verification remains incomplete.
+  are also implemented. User and admin email settings now support account and
+  notification addresses, password/second-factor checks, hashed one-use
+  verification, and pending-address preservation.
   Configurable password policy, Argon2id history, expiry checks, restricted
   forced-change sessions, reset and activation policy checks are implemented
   for user accounts; setup validates and generates policy-compliant admin
   passwords. The server-admin profile API now reads safe own-account metadata
   and changes passwords with policy/history checks, revokes browser and partial
   sessions, preserves the authenticating API token, and records an audit event.
-  Admin invite/reset flows, password-change notifications, profile email fields
-  and verification, browser profile actions, complete auth activity coverage,
-  passkeys, and the other listed lifecycle paths remain incomplete.
+  The server-rendered admin profile now also has a CSRF-protected password form
+  that preserves the current browser session and revokes other browser sessions.
+  Admin invite/reset flows, password-change notifications, profile-token
+  browser issuance, complete auth activity coverage, passkeys, and the other
+  listed lifecycle paths remain incomplete.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
   content-addressed operations, rooted local filesystem access with symlink
   escape protection, and Linux validation of pre-mounted NFS exports are
@@ -136,8 +148,9 @@ required verification are complete.
   remains incomplete pending clarification recorded in TODO.SERVER.md. The shared login now establishes browser sessions for
   users, server admins, and post-setup operator-token authentication. The user
   profile and both user/admin TOTP security pages are implemented. User token
-  issuance/reveal/rotation/revocation now has a page and API. Email-change
-  verification and other admin profile/security actions remain incomplete.
+  issuance/reveal/rotation/revocation now has a page and API. Admin invite/reset
+  flows, browser profile-token issuance, and other admin profile/security
+  actions remain incomplete.
   Full configurable privacy/terms content and shared page-shell/header
   conformance across all page families remain incomplete. The contact page now renders a chooser and type-specific forms,
   exposes a versioned GET descriptor, supports the two-step API/HTML review,
@@ -168,23 +181,42 @@ required verification are complete.
   analytics, webhooks, and supply-chain behavior. OCI manifest deletion now
   applies blob reference decrements and metadata deletion transactionally with
   storage cleanup, and local storage deletion is idempotent to preserve retries.
+  Incus image/alias/operation models, protocol handlers, simplestreams catalogs,
+  namespace copies, and client transfer commands now exist; registries carry an
+  OCI/Incus type. Global OCI/Incus registries are seeded idempotently, admin
+  Incus pushes default to the global Incus namespace, image pulls stream into
+  private files, and operation polling reads the task state. Route, seeding,
+  transfer, and lifecycle changes still require full verification. Upload
+  operation processing is synchronous, and OCI/Incus scans and supply-chain
+  integrations, pull-through, replication, SSO, analytics, and webhooks remain
+  incomplete.
 
 ## High (P1)
 
 - [ ] Complete the support system defined in IDEA.md and SPEC.md. Ticket
-  records now persist tags, bot metadata, resolution, work time, reopen history,
-  comment edit metadata, and attachment references. The ticket API now supports
-  editing before assignment, staff assignment, owner-scoped reopening,
-  resolution/closure, five-minute author edits, and administrator deletion;
-  status transitions cover awaiting-user and awaiting-agent. Remaining work
-  includes attachment storage/limits, guest email-verified tickets, drafts,
-  bot pre-screening, knowledge-base APIs and pages, live chat, canned
-  responses, agent availability, SLA escalation, support notifications/audit,
-  support-mode UI, knowledge-base article search/category pages, and support
-  article authoring. Authenticated server-rendered ticket list/create/detail,
-  owner-scoped conversation, support queue, public/internal replies, resolve,
-  and reopen flows now use CSRF-protected no-JavaScript forms. Server-rendered
-  support documentation is available at `/support/docs`.
+  records persist tags, bot metadata, resolution, work time, reopen history,
+  guest contact email, comment edit metadata, and attachment references. The
+  ticket API supports editing before assignment, staff assignment,
+  owner-scoped reopening, resolution/closure, five-minute author edits,
+  administrator deletion, and draft save/submit endpoints. Guest tickets are
+  held as drafts until their email verification link is used. Support APIs now
+  include deterministic keyword prescreening, attachment storage/download,
+  searchable public/internal article CRUD and server-rendered article search
+  and authoring, live chat session/message polling and transfer/end actions,
+  canned response CRUD, agent presence/mode, and basic queue metrics. Support
+  pages now expose a mode banner and separate personal tickets from the queue;
+  scheduled SLA warning, escalation, and auto-close processing is registered.
+  Email notifications, configurable attachment limits and fail-closed malware
+  scanning, guest ticket reply/verification pages, rendered Markdown, browser
+  draft autosave, and a WebSocket chat with typing/read events are implemented.
+  Guest verification GET is read-only and browser confirmation/replies use a
+  CSRF-protected POST; API clients use the one-time guest token as a bearer
+  capability. WebSocket messages now revalidate session state and participant
+  assignment before saving. Remaining work includes complete support audit
+  coverage, article review/approval, durable distributed rate limits, and full
+  verification of the support flows. Ticket state transitions cover
+  awaiting-user and awaiting-agent. Authenticated ticket list/detail and
+  conversation flows use CSRF-protected no-JavaScript forms.
 - [ ] Implement scheduler built-ins, distributed ownership/leases, timezone,
   catch-up/retry behavior, and runtime health. Task completion history and state
   now persist atomically, and persistence failures are logged. Startup registers
@@ -193,11 +225,12 @@ required verification are complete.
   required built-ins, schedule configuration and admin controls, and
   restart/catch-up behavior remain incomplete.
 - [ ] Complete required client TUI and commands, including auth/config, OCI and
-  Incus operations, search, push/pull/copy, and documented output modes. The TUI
-  now has a tested first-run discovery/token validation flow and profile-save
+  Incus operations, search, push/pull/copy, and documented output modes. Incus
+  push/pull/copy/tag/remove dispatch and TUI entries now exist but need server
+  integration and verification. The TUI has a tested first-run discovery/token validation flow and profile-save
   choices, and the multi-command parser now uses Cobra with regression coverage
   for shared flags, flags after subcommands, bare search terms, and validation.
-  Its menu still lacks screens for the full command tree and Incus operations.
+  Its menu still lacks screens for the full command tree and all API operations.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
   integrations required by AI.md. Metrics routes now use independent bearer
@@ -223,7 +256,17 @@ required verification are complete.
   also pass and remain opt-in with `INCUS=1`; they still cover only a subset of
   the required contracts.
 - [ ] Complete required route parity, API contract, auth/security, browser,
-  platform build, and coverage tests; preserve the 60% minimum gate.
+  platform build, and coverage tests; preserve the 60% minimum gate. `src/app`
+  now registers routes through a declarative adapter and derives active API
+  operations from those declarations; Help and Preferences child page registries
+  compose into the global page registry used by hub links and sitemap entries.
+  Registered pages carry `title_key`, `desc_key`, order and enable conditions;
+  Help HTML and JSON consume the same registered page list. The operation
+  registry retains an in-memory OpenAPI superset with `x-mounted-when` and
+  filters the served document using the same condition map. Explicit API
+  auth/request-response schemas, an embedded build-time OpenAPI artifact,
+  metadata declarations for all rendered pages, page conformance checks, and
+  the AI.md/IDEA.md route drift test remain incomplete.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
   wrapped test gate passed lint, vulnerability, unit, 60% coverage, binary,
@@ -245,7 +288,9 @@ required verification are complete.
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB
   resolution on every page, language settings, the preference API, and all
-  account/admin preference controls. Public HTML now renders a configured,
+  account/admin preference controls. Non-support server pages now render
+  resolved language and direction metadata; preference persistence and other
+  conformance remain. Public HTML now renders a configured,
   CSRF-protected consent banner and persists accept/decline/save choices in a
   server-readable cookie; category controls honor their enabled configuration.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered

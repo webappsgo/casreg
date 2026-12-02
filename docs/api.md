@@ -25,15 +25,39 @@ separate server administration API requires a server-admin bearer token.
 | GET | `/server/docs` and `/server/docs/{id}` | Documentation page |
 | GET, HEAD, POST | `/server/preferences` | Guest preference page and CSRF-protected save form |
 | POST | `/server/consent` | CSRF-protected consent choice; redirects to a safe local referrer |
-| GET, HEAD | `/support/docs` and `/support/docs/{id}` | Public support guide and embedded articles |
+| GET, HEAD | `/support/docs` and `/support/docs/{id}` | Searchable knowledge base and article pages |
+| POST | `/support/docs` | Support agent article authoring form |
+| POST | `/support/mode` | Enter or exit agent support mode |
+| GET, HEAD | `/support/verify?token={token}` | Read-only guest ticket verification page; confirmation requires POST |
+| POST | `/support/verify?token={token}` | CSRF-protected guest email confirmation or ticket reply |
 | GET, HEAD | `/support/tickets` | Authenticated ticket list and submission form |
 | POST | `/support/tickets` | Create a ticket from the server-rendered form |
 | GET, HEAD | `/support/tickets/{id}` | Owner or support staff ticket conversation |
 | POST | `/support/tickets/{id}/comments` | Add a public reply or staff-only internal note |
 | POST | `/support/tickets/{id}/resolve` | Support staff resolution form |
 | POST | `/support/tickets/{id}/reopen` | Owner or administrator reopen form |
-| GET | `/api/{version}/support/docs` | Public document listing |
-| GET | `/api/{version}/support/docs/{id}` | Public document |
+| GET | `/api/{version}/support/docs` | Public articles; agents also see internal articles; supports `q` and `category` |
+| GET | `/api/{version}/support/docs/{id}` | Public or authorized internal article |
+| POST, PUT | `/api/{version}/support/docs[/{id}]` | Support article create and update; admins publish |
+| DELETE | `/api/{version}/support/docs/{id}` | Admin article archive |
+| POST | `/api/{version}/support/guest-tickets` | Create a guest request pending email verification |
+| GET, HEAD | `/api/{version}/support/verify` | Read-only guest ticket status; bearer token may be supplied in `Authorization` |
+| POST | `/api/{version}/support/verify` | Confirm guest email or post a reply using `action=verify|reply`; send the guest link token as a Bearer token |
+| POST, PUT | `/api/{version}/support/tickets/drafts[/{id}]` | Save or update a private draft |
+| POST | `/api/{version}/support/tickets/{id}/submit` | Submit an owned draft |
+| POST | `/api/{version}/support/tickets/{id}/attachments` | Upload an allowed ticket attachment within the configured size limit |
+| GET | `/api/{version}/support/tickets/{id}/attachments/{aid}` | Download an authorized attachment |
+| POST | `/api/{version}/support/bot/prescreen` | Deterministic keyword suggestions for ticket creation |
+| GET, POST | `/api/{version}/support/chat/sessions/{id}` | Retrieve transcript or post a message |
+| GET | `/api/{version}/support/chat/status` | Chat availability |
+| POST | `/api/{version}/support/chat/sessions` | Start an assigned chat session |
+| POST | `/api/{version}/support/chat/sessions/{id}/end` | End a chat session |
+| POST | `/api/{version}/support/chat/sessions/{id}/transfer` | Transfer a chat to an available agent |
+| GET, POST, PUT, DELETE | `/api/{version}/support/canned[/{id}]` | List and manage canned responses |
+| GET | `/api/{version}/support/agents` | List support agents and availability |
+| PUT | `/api/{version}/support/agents/me/status` | Set agent presence and profile |
+| PUT | `/api/{version}/support/agents/me/mode` | Toggle support mode |
+| GET | `/api/{version}/support/metrics` | Admin support queue metrics |
 | GET | `/api/autodiscover` | Public client discovery metadata; no configuration or secret values |
 | GET | `/server/metrics[/{service}]` | Internal; independent service bearer token |
 | GET | `/api/{version}/server/metrics[/{service}]` | Internal; same service handlers |
@@ -210,10 +234,13 @@ Public registration checks configured `allowed_domains` and `blocked_domains`
 by exact, case-insensitive domain match; a blocked domain takes precedence.
 When email verification is required and SMTP delivery succeeds, the account
 remains inactive with `pending_verification` status until the one-time link is
-opened at `/server/auth/verify/{token}` or the token is submitted as JSON to
-the API verification route. Invalid, expired, malformed, and replayed API
-tokens return `400 INVALID_VERIFICATION_TOKEN`. Verification tokens are stored
-as SHA-256 hashes and expire after `CASREG_EMAIL_VERIFY_TTL` (default `48h`).
+opened at `/server/auth/verify/{token}` and explicitly confirmed with its
+CSRF-protected form, or the token is submitted as JSON to the API verification
+route. The link GET validates and renders without consuming the token, so link
+preview scanners cannot verify an address. Invalid, expired, malformed, and
+replayed API tokens return `400 INVALID_VERIFICATION_TOKEN`. Verification
+tokens are stored as SHA-256 hashes and expire after
+`CASREG_EMAIL_VERIFY_TTL` (default `48h`).
 
 ## Account TOTP management
 
@@ -316,10 +343,24 @@ up to six public repositories per registry, ordered by pull count.
 
 The browser forms work without JavaScript and require the normal CSRF token:
 `GET, HEAD, POST /users`, `/users/settings`, and
-`/users/settings/{privacy,appearance,notifications}`. Browser POST actions
-redirect after successful saves. The profile supports profile text, visibility,
-and avatar upload/reset. Email-change verification is not yet available. Guest
-cookie preferences remain separate at `/server/preferences`.
+`/users/settings/{privacy,appearance,notifications}`, plus
+`GET, HEAD /users/settings/email` and the email actions below. Browser POST
+actions redirect after successful saves. The profile supports profile text,
+visibility, and avatar upload/reset.
+
+| Method | Path | Behavior |
+|---|---|---|
+| POST | `/users/settings/email/account` | Change the account email; requires the current password and TOTP or a recovery key when TOTP is enabled |
+| POST | `/users/settings/email/notification` | Set or change the notification email |
+| POST | `/users/settings/email/notification/remove` | Remove the separate notification email |
+| POST | `/users/settings/email/use-account` | Use the account email for notifications |
+
+When email verification is enabled and SMTP is configured, address changes
+send a hashed, single-use verification link and leave the current address active
+until the new address is verified. If verification is not active, the address
+is saved as verified immediately. Failed verification delivery leaves the
+existing settings unchanged. Guest cookie preferences remain separate at
+`/server/preferences`.
 
 Bearer token scopes are enforced on authenticated API and browser requests:
 `read` permits safe read methods only; `read-write` permits writes but not
@@ -365,9 +406,13 @@ IDEA.md API route inventory for the complete support contract.
 
 The server-rendered `/support/tickets` flow requires a signed-in user and
 session-bound CSRF tokens on mutations. Owners see only their tickets and
-public replies; support staff see the queue and internal notes. `/support/docs`
-currently serves the embedded support guide. Article search, categorization,
-and staff article management are not implemented.
+public replies; support staff see their personal tickets until they enter
+support mode, where they can see the queue and internal notes. `/support/docs`
+serves searchable public articles and provides an authoring form for support
+staff. Chat messages are persisted and retrieved through polling or an RFC 6455
+WebSocket connection. WebSocket events include message delivery, typing and
+read receipts; text messages support standard masked and fragmented client
+frames, and each saved message rechecks session state and participant access.
 
 ## Server administration API
 
@@ -378,7 +423,11 @@ The default server administration prefix is
 - Setup uses `GET /setup`, `POST /setup/verify`, and ordered `POST` actions
   `/setup/account`, `/setup/token`, `/setup/config`, `/setup/security`,
   `/setup/services`, and `/setup/complete`. The setup token is sent only as
-  `Authorization: Bearer`; it must not appear in a JSON body.
+  `Authorization: Bearer`; it must not appear in a JSON body. `/setup/account`
+  requires `username`, `email`, and either a confirmed password or the
+  generated setup password. When email verification and SMTP are enabled, it
+  sends a hashed one-use verification link; otherwise the email is verified
+  immediately.
 - Setup TOTP enrollment uses `POST /setup/totp/setup`, `/setup/totp/verify`,
   and `/setup/totp/recovery-keys/ack`. Recovery keys are returned once and
   TOTP remains inactive until acknowledgment succeeds. These setup routes use
@@ -396,7 +445,12 @@ The default server administration prefix is
 - `GET /security/tokens` lists the caller's server-admin tokens;
   `DELETE /security/tokens/{id}` revokes one, and
   `POST /security/tokens/{id}/rotate` replaces one and returns its value once.
-- `GET /{username}/profile` returns safe metadata for the authenticated admin.
+- `GET, PATCH /{username}/profile` returns or updates only the authenticated
+  admin's profile. `PATCH` accepts `username`, `email`, `notification_email`,
+  `current_password` when either address changes, and `totp_code` when an
+  account email change requires second-factor proof. Email changes remain
+  pending until a one-use verification link is used when email verification
+  and SMTP are enabled; the previous address stays active until then.
   `POST /{username}/profile/password` verifies the current password, applies
   password policy and history, revokes browser and partial sessions, and
   records an audit event; the Bearer token used for the request remains valid.

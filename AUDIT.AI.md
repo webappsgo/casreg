@@ -55,13 +55,28 @@ findings are fixed and committed.
 
 ## Pass 5: Spec Compliance
 
+- [ ] Route and page contract: PART 14 lines 29361–29397 now has a
+  `RouteRegistry` used by the chi router and an API operation registry derived
+  from its declarations. `APIOperationRegistry` now maps explicit request and
+  response models to OpenAPI/MCP schemas, but `Registrar.mount` does not supply
+  those models for the application's route declarations, so production
+  operations still receive generic schemas. `RouteRegistry.Add` infers only
+  operator and service auth; other operations keep empty `Auth` metadata and
+  inherit global bearer security, including public routes. The registry
+  carries primary/message/binary metadata, but no application route declares
+  it. `PageRegistry.ValidatePageRoutes` checks that declared pages have a
+  mounted GET PAGE route, but does not require rendered GET PAGE routes to
+  have metadata. No route-drift test reads the AI.md and IDEA.md inventories,
+  so missing/extra API, page, and action routes are not compared with the
+  required inventory legs.
 - [ ] Password lifecycle: PART 11 lines 19158-19184 requires configurable
   policy/history, expiry, temporary passwords, and restricted forced-change
   sessions. Configured policy and history checks, expiry handling, restricted
   browser/API change routes, activation/reset enforcement, and session
-  rotation are implemented. Password-change notifications and audit events,
-  admin invite/reset flows, and complete auth-activity coverage remain
-  incomplete.
+  rotation are implemented. The server-admin password API writes an audit
+  event, but password-change notifications, audit coverage for the remaining
+  password paths, admin invite/reset flows, and complete auth-activity coverage
+  remain incomplete.
 - [ ] Database ownership: initialization still places every model in one
   `server.db`; AI.md requires separate server and user databases with
   ownership-specific table placement. Configuration and container paths are
@@ -73,8 +88,10 @@ findings are fixed and committed.
   partly mounted; settings, SSL, network, web/pages/branding, email, backup,
   logs/audit, agent, and update surfaces still need implementation and route
   parity. Owner-scoped server-admin token list/revoke/rotate APIs and
-  no-JavaScript token mutations exist; the admin profile token
-  API returns and rotates the authenticated Bearer token, but first-token
+  no-JavaScript token mutations exist. The admin profile API returns safe
+  account metadata and changes the password with policy/history checks and an
+  audit event. The admin profile token API returns and rotates the
+  authenticated Bearer token, but first-token
   issuance from the browser profile remains incomplete because the spec does
   not define how that session receives the one-time secret. Moderation actions
   and API/page parity remain incomplete. No app-level test compares mounted
@@ -84,8 +101,8 @@ findings are fixed and committed.
   on admin pages, public consent choices use a CSRF-protected banner and
   compliance audit event, and user token create, reveal, rotate, and revoke actions now
   exist at `/users/tokens`. SERVER projects do not register the API/HYBRID-only
-  owner-token preference page. Server-admin token controls and shared
-  preference registry/conformance requirements remain incomplete.
+  owner-token preference page. Shared preference registry/conformance
+  requirements remain incomplete.
 - [ ] Public help/pages: about, privacy, terms, and help pages have
   server-rendered pages and versioned JSON pairs, and MCP help HTML/JSON routes
   are mounted. `/server/contact` has a server-rendered chooser and forms, a
@@ -103,9 +120,12 @@ findings are fixed and committed.
   exist; user/org invitations, scoped visibility, and complete
   organization/registry authorization remain incomplete.
 - [ ] PART 8/23/24: Linux systemd and OpenRC install/control flows have
-  passed the available lifecycle checks. Required service, maintenance,
-  updater, daemon, and directory handling across the remaining supported
-  platforms and managers is still incomplete.
+  passed the available lifecycle checks. Server command-help requests now
+  pre-scan `--shell`, `--service`, `--maintenance`, and `--update` before flag
+  parsing, with both required help forms covered by tests and compiled-binary
+  checks. Required maintenance and updater behavior, daemonization, and
+  directory handling across the remaining supported platforms and managers
+  are still incomplete.
 - [ ] PART 21 monitoring has per-service bearer-token routes and initial
   Prometheus, Grafana, and Loki responses, including HTTP/database
   query/latency/error metrics, scheduler execution, rate-limit decisions,

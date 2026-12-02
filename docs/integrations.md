@@ -33,7 +33,9 @@ for `/.well-known/security.txt` and the security reporting pages.
 The route-derived MCP service is available at `/mcp`, `/api/mcp`, and
 `/api/{version}/server/mcp`; it requires a bearer token. The help page at
 `/server/help/mcp` lists the read-scoped tools currently exposed from the API
-route registry. OpenAPI JSON is available at `/api/swagger` and
+route registry. `RouteRegistry` owns mounted HTTP declarations, while the
+composed Help and Preferences `PageRegistry` entries drive their hub links and
+the public sitemap page set. OpenAPI JSON is available at `/api/swagger` and
 `/api/{version}/server/swagger`. The query-only GraphQL API is available at
 `/api/graphql` and `/api/{version}/server/graphql`; its locally hosted GraphiQL
 explorer is at `/server/docs/graphql`. Its current public read schema is

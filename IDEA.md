@@ -74,16 +74,36 @@ resource_label_plural: images
 - Scheduled task visibility: UI panel and API endpoint showing last-run time and next scheduled run for all background tasks — daily Spotlight recalculation, GC sweep, scan DB update, replication sync, simplestreams index rebuild; operators use this for operational confidence without needing log access
 - Per-user dark/light/auto theme preference (dark is default; auto follows system preference) — as already defined in AI.md; unauthenticated visitors see dark by default
 
-**Project pages (AI.md PART 16):**
+### Page routes
 
-| Methods | Path | Title | Description | Data edited or explained | API pair |
-|---------|------|-------|-------------|--------------------------|----------|
-| `GET, HEAD, POST` | `/support/tickets` | Support tickets | Lists the signed-in user's tickets and provides the no-JavaScript ticket submission form; support staff see the queue | Ticket title, description, priority, and category | `/api/{api_version}/support/tickets` |
-| `GET, HEAD` | `/support/tickets/{id}` | Ticket conversation | Shows the authorized ticket thread and lifecycle actions | Ticket comments, resolution, and lifecycle state | `/api/{api_version}/support/tickets/{id}` |
-| `POST` | `/support/tickets/{id}/comments` | Add ticket comment | Adds a no-JavaScript ticket reply | Comment text | `/api/{api_version}/support/tickets/{id}/comments` |
-| `POST` | `/support/tickets/{id}/reopen` | Reopen ticket | Reopens an owned resolved or closed ticket | Ticket lifecycle state | `/api/{api_version}/support/tickets/{id}/reopen` |
-| `POST` | `/support/tickets/{id}/resolve` | Resolve ticket | Allows support staff to resolve a ticket with a response | Resolution text and ticket lifecycle state | `/api/{api_version}/support/tickets/{id}/resolve` |
-| `GET, HEAD` | `/support/docs` | Knowledge base | Public article search and category navigation, with internal articles available to support staff | Search and article content | `/api/{api_version}/support/docs` |
+These project-defined pages and form actions supplement the template page and
+action inventories. Each method is a separate route; page actions use the
+paired versioned API contract where one exists.
+
+| Path | Method | Description | Paired API route |
+|------|--------|-------------|------------------|
+| `/` | `GET` | Public image discovery landing page | `/api/{api_version}/discovery/spotlight` |
+| `/` | `HEAD` | Public image discovery landing page metadata | `/api/{api_version}/discovery/spotlight` |
+| `/search` | `GET` | Search public registries and images | `/api/{api_version}/search` |
+| `/search` | `HEAD` | Search page metadata | `/api/{api_version}/search` |
+| `/images/{registry}/*` | `GET` | View public image details, tags, security status, and pull instructions | `/api/{api_version}/registries/{registry}/repositories/{repository}` |
+| `/images/{registry}/*` | `HEAD` | Public image detail metadata | `/api/{api_version}/registries/{registry}/repositories/{repository}` |
+| `/support/tickets` | `GET` | List the signed-in user's tickets or the support queue | `/api/{api_version}/support/tickets` |
+| `/support/tickets` | `HEAD` | Support ticket list metadata | `/api/{api_version}/support/tickets` |
+| `/support/tickets` | `POST` | Submit a ticket using the no-JavaScript form | `/api/{api_version}/support/tickets` |
+| `/support/tickets/{id}` | `GET` | View an authorized ticket conversation and lifecycle actions | `/api/{api_version}/support/tickets/{id}` |
+| `/support/tickets/{id}` | `HEAD` | Ticket conversation metadata | `/api/{api_version}/support/tickets/{id}` |
+| `/support/tickets/{id}/comments` | `POST` | Add a no-JavaScript ticket reply | `/api/{api_version}/support/tickets/{id}/comments` |
+| `/support/tickets/{id}/reopen` | `POST` | Reopen an owned resolved or closed ticket | `/api/{api_version}/support/tickets/{id}/reopen` |
+| `/support/tickets/{id}/resolve` | `POST` | Resolve a ticket with a support response | `/api/{api_version}/support/tickets/{id}/resolve` |
+| `/support/mode` | `POST` | Enter or exit support-agent mode | `/api/{api_version}/support/agents/me/mode` |
+| `/support/verify` | `GET` | Validate and display guest ticket verification state without changing it | `/api/{api_version}/support/verify` |
+| `/support/verify` | `POST` | Confirm guest email or post a guest ticket reply using the one-time email token and CSRF token | `/api/{api_version}/support/verify` |
+| `/support/docs` | `GET` | Search public knowledge-base articles and categories | `/api/{api_version}/support/docs` |
+| `/support/docs` | `HEAD` | Knowledge-base index metadata | `/api/{api_version}/support/docs` |
+| `/support/docs/{id}` | `GET` | Read a public or support-only knowledge-base article | `/api/{api_version}/support/docs/{id}` |
+| `/support/docs/{id}` | `HEAD` | Knowledge-base article metadata | `/api/{api_version}/support/docs/{id}` |
+| `/support/docs/{id}` | `POST` | Save an authorized article edit | `/api/{api_version}/support/docs/{id}` |
 
 **Non-goals (explicit):**
 - Docker Registry V1 protocol — deprecated since Docker 1.6 (2015), removed from Docker Hub, no modern client uses it; implementing it would be a security liability with zero real users
@@ -362,6 +382,13 @@ surfaces and retain their externally specified paths and wire formats.
 | `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | Ticket owner/admin | Reopen a ticket | Returns the reopened ticket state |
 | `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | Ticket owner/support/admin | Upload an attachment | Accepts bounded multipart content; returns attachment metadata |
 | `GET` | `/api/{api_version}/support/tickets/{id}/attachments/{attachment_id}` | Ticket owner/support/admin | Download an attachment | Streams the authorized attachment with private cache headers |
+| `POST` | `/api/{api_version}/support/tickets/drafts` | Authenticated user | Create a ticket draft | Accepts partial ticket fields; drafts remain private to their owner |
+| `PUT` | `/api/{api_version}/support/tickets/drafts/{id}` | Draft owner | Save a ticket draft | Replaces the draft fields while it remains unsubmitted |
+| `POST` | `/api/{api_version}/support/tickets/{id}/submit` | Draft owner | Submit a ticket draft | Publishes a complete draft to the support queue |
+| `POST` | `/api/{api_version}/support/guest-tickets` | Public | Create a guest ticket | Creates a pending draft and emails an address-verification link |
+| `GET` | `/api/{api_version}/support/verify` | Public bearer link | Read guest email verification and ticket status without changing it | Accepts the one-time token in the Authorization bearer header or query parameter |
+| `POST` | `/api/{api_version}/support/verify` | Public bearer link | Confirm guest email or post a ticket reply | Accepts `action=verify|reply`; uses the one-time token from the Authorization bearer header or query parameter |
+| `POST` | `/api/{api_version}/support/bot/prescreen` | Public | Get deterministic support suggestions | Accepts an issue description and prior attempts; does not create a ticket |
 | `GET` | `/api/{api_version}/support/docs` | Public for public articles; support/admin for internal articles | List knowledge-base articles | Accepts category/search/page filters; returns article summaries |
 | `GET` | `/api/{api_version}/support/docs/{id}` | Public for public articles; support/admin for internal articles | Read an article | Returns sanitized Markdown source and rendered article metadata |
 | `POST` | `/api/{api_version}/support/docs` | Support/admin | Create a knowledge-base article | Accepts article metadata and Markdown body; returns article metadata |
@@ -369,7 +396,7 @@ surfaces and retain their externally specified paths and wire formats.
 | `DELETE` | `/api/{api_version}/support/docs/{id}` | Admin | Archive an article | Archives the selected article and returns success |
 | `GET` | `/api/{api_version}/support/chat/status` | Public | Check live-chat availability | Returns availability and wait-time estimate |
 | `POST` | `/api/{api_version}/support/chat/sessions` | User/support/admin | Start a chat session | Accepts the pre-chat fields; returns session metadata |
-| `WS` | `/api/{api_version}/support/chat/sessions/{id}` | Session owner or support agent | Exchange live chat messages | WebSocket messages carry validated chat events and acknowledgments |
+| `GET` | `/api/{api_version}/support/chat/sessions/{id}` | Session owner or support agent | Upgrade the authorized connection to a WebSocket for live chat | WebSocket messages carry validated chat events and acknowledgments |
 | `POST` | `/api/{api_version}/support/chat/sessions/{id}/end` | Session owner or support agent | End a chat session | Returns the ended session state |
 | `POST` | `/api/{api_version}/support/chat/sessions/{id}/transfer` | Support/admin | Transfer a chat session | Accepts a target agent ID; returns updated assignment |
 | `GET` | `/api/{api_version}/support/canned` | Support/admin | List canned responses | Returns system and caller-owned responses |
@@ -378,6 +405,7 @@ surfaces and retain their externally specified paths and wire formats.
 | `DELETE` | `/api/{api_version}/support/canned/{id}` | Admin for system responses; author for personal responses | Delete a canned response | Deletes the permitted response and returns success |
 | `GET` | `/api/{api_version}/support/agents` | Support/admin | List support agents | Returns agent display names and availability |
 | `PUT` | `/api/{api_version}/support/agents/me/status` | Support/admin | Update the caller's availability | Accepts availability state; returns updated status |
+| `PUT` | `/api/{api_version}/support/agents/me/mode` | Support/admin | Toggle the caller's support mode | Accepts enabled state and updates queue visibility |
 | `GET` | `/api/{api_version}/support/metrics` | Admin | Read support metrics | Returns aggregate queue, SLA, response-time, and resolution metrics |
 | `GET` | `/api/{api_version}/notifications` | Authenticated user | Read the caller's in-app notifications | Returns paginated notification metadata |
 | `PATCH` | `/api/{api_version}/notifications/{id}` | Notification owner | Mark a notification read | Accepts read state and returns updated notification |

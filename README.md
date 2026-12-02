@@ -38,15 +38,17 @@ The official project site is the [casreg GitHub repository](https://github.com/w
 - Public landing, search, image detail, documentation, health, and security
   reporting pages.
 - User registration, login, public `/username` profiles, account/settings
-  pages, password/security endpoints, API tokens, and support-ticket handlers.
+  pages, separate account/notification emails, password/security endpoints, API
+  tokens, and support-ticket handlers.
 - Organization public profiles at `/orgs/{slug}` and shared root vanity URLs,
   with filtered member lists, organization-owned registries, and raster avatar
   uploads.
 - User-owned and organization-owned registry, repository, and tag management.
 - Partial Docker Registry V2 support for manifests, blobs, uploads, and tag
   listing.
-- Separate server-admin accounts and sessions, with setup, moderation, and
-  dashboard pages.
+- Separate server-admin accounts and sessions, with setup, moderation,
+  dashboard, TOTP security, owner-scoped tokens, and profile email/password
+  changes.
 - Local and S3-compatible content-addressed storage. Linux NFS requires an
   already mounted export whose source the server verifies.
 - OCI layout operations, remote copy/tag/delete, shell integration, and an
@@ -177,7 +179,8 @@ command-line arguments or commit them to configuration examples.
 
 The versioned management API is rooted at `/api/v1/`. Implemented route groups
 include authentication, users, tokens, organizations, registries,
-repositories, tags, support tickets, and server-admin handlers. The OCI route
+repositories, tags, support tickets, and server-admin profile email, password,
+and token handlers. The OCI route
 set is rooted at `/v2/` and remains partial: nested repository names and some
 required OCI endpoints are not supported yet.
 

@@ -32,9 +32,12 @@ On server startup, casreg initializes a first-run setup token if one is needed.
 Open `/server/administration/setup`, submit the one-time token, and complete
 the six steps: administrator account, one-time API token, server branding and
 configuration, security, optional services, and completion. The setup token
-is checked on every form submission. If TOTP is enabled, save and acknowledge
-the recovery keys before proceeding. The setup token and generated credentials
-are secrets; do not publish them or place them in issue reports or logs.
+is checked on every form submission. The primary administrator account
+requires an account email. When email verification is active and SMTP is
+configured, setup sends a one-use verification link; otherwise the email is
+verified when saved. If TOTP is enabled, save and acknowledge the recovery
+keys before proceeding. The setup token and generated credentials are secrets;
+do not publish them or place them in issue reports or logs.
 
 The setup wizard saves server mode, public origin, timezone, branding title,
 and multi-user enablement. Certificate provisioning is not currently available
@@ -50,9 +53,19 @@ See [API](api.md#server-administration-api) for paths.
 
 The current dashboard is a limited server-rendered surface. TOTP profile
 security is available at `/server/{admin_path}/{username}/profile/security`
-and through the matching API. Several other settings pages, billing, audit,
-and full system-management features remain unfinished; see the project
-implementation backlog.
+and through the matching API. The profile page and API expose only the signed-in
+administrator's account metadata and support username, account email, and
+notification email changes. Email changes require the current password; account
+email changes also require TOTP or a recovery key when TOTP is enabled. When
+email verification is active, hashed one-use links keep the existing address
+active until the new address is verified. Opening a verification link shows a
+confirmation form; its CSRF-protected POST applies the change so mail scanners
+cannot consume the token. The profile page has CSRF-protected
+forms for profile details and password changes. Password changes follow the
+configured policy and history, preserve the current browser session, and sign
+out other sessions. Several other settings pages, billing, audit, and full
+system-management features remain unfinished; see the project implementation
+backlog.
 
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
 next and last run state. Each task detail page allows an admin to edit its
