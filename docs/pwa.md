@@ -14,11 +14,12 @@ icons, a standalone display mode, and a Preferences shortcut.
 ## Offline access
 
 The worker precaches the shared application styles, JavaScript, and app icons.
-It keeps a small, time-limited cache of static resources. Public home, search,
-image detail, About, Terms, Help, disclosure policy, and security
-acknowledgments pages may be stored as navigation fallbacks when the configured
-public origin makes their rendered content stable across visitors. Theme, language,
-and consent choices form separate cache variants.
+It keeps a small, time-limited cache of static resources. Image detail, About,
+Terms, Help, disclosure policy, and security acknowledgments pages may be
+stored as navigation fallbacks when the configured public origin exactly
+matches the request host and their content is stable across visitors. Home and
+search pages contain forms and remain online-only. Theme, language, and consent
+choices form separate cache variants.
 
 Authenticated, administrative, token-bearing, and form pages are not stored.
 API, registry protocol, upload, and cross-origin requests bypass the worker.
