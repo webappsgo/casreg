@@ -53,6 +53,17 @@ route returns the same JSON document as its API pair.
 | Terms | `/server/terms` | `/api/{version}/server/terms` |
 | Help | `/server/help` | `/api/{version}/server/help` |
 | Data protection contact | `/server/dpo` | `/api/{version}/server/dpo` |
+| Contact and reporting form | `/server/contact` | `/api/{version}/server/contact` |
+| Security reporting overview | `/server/security` | `/api/{version}/server/security` |
+| Security disclosure policy | `/server/security/policy` | `/api/{version}/server/security/policy` |
+| Security acknowledgments | `/server/security/thanks` | `/api/{version}/server/security/thanks` |
+| Researcher report status | `/server/security/report/{tracking_id}?token=...` | None; the emailed status token is single-use per UTC day |
+
+The contact API `GET` returns the active form fields, CAPTCHA descriptor,
+single-use form token, and available report types. Its `POST` uses a two-step
+review and confirmation flow; only the confirmation sends or stores a report.
+Security report status links are token-gated one-shot daily reads and have no
+API mirror.
 
 The About, Privacy, Terms, and Help JSON responses use the standard API envelope and include `title`,
 `content` (Markdown), and `format` (`markdown`). The privacy page currently
@@ -65,11 +76,12 @@ stores the result in the server-readable `cookie_consent` cookie. The guest
 preferences form at `/server/preferences` also offers configured consent
 categories and local theme/language choices.
 
-The DPO JSON response contains `name`, `email`, and an absolute `privacy_url`.
-The email uses the configured DPO address, falling back to the general contact
-address; when neither is configured, both contact fields are empty. The HTML
-page links to the privacy policy and, when no address is configured, the
-security information page. It never links to the report form.
+The DPO JSON response contains `name`, `email`, and `privacy_url`. The email
+uses the configured DPO address, falling back to the general contact address;
+when neither is configured, both contact fields are empty. `privacy_url` is
+absolute when the request origin or configured `DOMAIN` resolves, and `null`
+otherwise. The HTML page links to the privacy policy and, when no address is
+configured, the security information page. It never links to the report form.
 
 The GraphQL endpoint uses the standard GraphQL `data` and `errors` response
 shape. It accepts JSON POST bodies up to 1 MiB and limits query size to 16 KiB,
@@ -133,8 +145,9 @@ Browser user sessions are available through the shared login flow.
 | GET | `/api/{version}/server/auth/check` | Bearer only; returns the credential kind, never the token |
 
 Successful API login returns an `adm_` server-admin or `usr_` regular-user
-Bearer token named `login` with a 24-hour expiry; the server stores only its
-SHA-256 hash. When an account has TOTP enabled, password login returns
+Bearer token named `login` with the configured JWT expiry (24 hours by
+default); the server stores only its SHA-256 hash. When an account has TOTP
+enabled, password login returns
 `requires_2fa` and a five-minute, one-time `partial_token`; it does not create
 a full API token. Send
 that token with a six-digit code to `POST
@@ -152,10 +165,13 @@ administration dashboard.
 When a password expires or an account password is temporary, login creates a
 restricted session marked `must_change_password` and sends the browser to
 `/server/auth/password/change-required`. The versioned API route accepts
-`{ "new_password": "…" }` and returns `{ "changed": true }`. A restricted
-session can use logout, CSRF refresh, and the forced-change flow. Password
-changes apply the configured requirements and history check, update
-`password_changed_at`, and rotate the session row.
+`{ "new_password": "…" }` and returns the standard success envelope with
+`data: { "changed": true }`. The supplied Bearer credential remains valid
+while the server clears the restriction on that token's existing session row.
+Browser-cookie sessions receive a new database session ID while keeping the
+cookie value. A restricted session can use logout, CSRF refresh, and the
+forced-change flow. Password changes apply the configured requirements and
+history check and update `password_changed_at` atomically.
 
 Server-admin token management is scoped to the authenticated administrator.
 `GET /api/{version}/server/{admin_path}/security/tokens` lists that admin's
@@ -165,6 +181,13 @@ revokes one owned token and returns `204`; `POST
 owned token and returns its plaintext exactly once. Lists never return token
 hashes or plaintext. A missing token and a token owned by another admin both
 return the same `404` response.
+
+`GET /api/{version}/server/{admin_path}/{username}/profile/token` returns safe
+metadata for the Bearer token used on that request. `POST` on the same route
+rotates that caller-owned token and returns its replacement secret once; the
+replacement keeps the token name, scopes, and expiry. The username must match
+the authenticated administrator. This API action requires an admin Bearer
+token with write scope.
 
 Password recovery accepts `{ "email": "…" }` at
 `POST /api/{version}/server/auth/password/forgot` and always returns `202` with
@@ -366,6 +389,34 @@ The default server administration prefix is
 - `GET /registries`
 - `GET /system/stats`
 - `POST /system/cleanup`
+- `GET /scheduler` and `/scheduler/{id}` read scheduler tasks; task history is
+  available at `/scheduler/{id}/history`.
+- `PATCH /scheduler/{id}` updates a task schedule. `POST /scheduler/{id}/run`,
+  `/enable`, and `/disable` run a task or change its enabled state.
+- `GET /security/tokens` lists the caller's server-admin tokens;
+  `DELETE /security/tokens/{id}` revokes one, and
+  `POST /security/tokens/{id}/rotate` replaces one and returns its value once.
+- `GET /{username}/profile` returns safe metadata for the authenticated admin.
+  `POST /{username}/profile/password` verifies the current password, applies
+  password policy and history, revokes browser and partial sessions, and
+  records an audit event; the Bearer token used for the request remains valid.
+- `GET, POST /{username}/profile/token` reads metadata for or rotates the
+  bearer token used by the request. Rotation returns the replacement value
+  once.
+- `GET /{username}/profile/security` reports TOTP status. Its `POST` routes
+  `/totp/setup`, `/totp/verify`, `/recovery-keys/ack`, `/totp/disable`, and
+  `/totp/recovery-keys` manage enrollment and recovery keys.
+- `GET /moderation/users/{id}` and `POST /moderation/users/{id}` read and
+  update moderation state. `POST` routes `/disable`, `/enable`, and
+  `/sessions/revoke` control access and revoke sessions.
+- `GET /security/reports` lists report metadata with optional `status`, `page`,
+  and `per_page` filters; it never returns encrypted report bodies.
+- `GET /security/reports/{tracking_id}` decrypts and returns one report body,
+  and records a content-free audit event. `PATCH` on that path updates
+  `status`, `severity`, `researcher_comment`, and `disclosure_date`.
+
+The remaining admin page and action routes are tracked in `TODO.AI.md`; AI.md's
+page and action registries define their required contracts.
 
 Replace `administration` with `CASREG_ADMIN_PATH` when customized.
 

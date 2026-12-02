@@ -15,7 +15,7 @@ settings whose integrations remain incomplete.
 | `CASREG_ADMIN_PATH` | `administration` | Path segment for server administration pages and API. |
 | `CASREG_HOST` | `0.0.0.0` | Listen host. |
 | `CASREG_PORT` | Random available port in 64000–64999 outside application containers; `80` in application containers | Listen port. |
-| `CASREG_BASE_URL` | empty | Public base URL used by generated links. |
+| `CASREG_BASE_URL` | `/` | URL path prefix used in generated links. Trusted `X-Forwarded-Prefix`, `X-Forwarded-Path`, or `X-Script-Name` values take precedence per request. Request routing beneath this prefix is not implemented yet. |
 | `MODE` | `production` | Application mode: `production`, `development`, or `debug`; shown by public health status. |
 | `CASREG_HEALTHZ_ROOT_ENABLED` | `false` | Mount `/healthz` directly to the same public health handler. |
 | `PUBLIC_ORIGIN` | unset | HTTPS origin used for account activation links (`server.public_origin`). Without it, a valid `DOMAIN` entry is required before an admin can create an account. |
@@ -23,6 +23,17 @@ settings whose integrations remain incomplete.
 | `CASREG_MAX_REQUEST_SIZE` | `104857600` | Maximum request size in bytes (100 MiB). |
 | `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
 | `CASREG_LOG_LEVEL` | `info` | Log level. |
+
+`DOMAIN` is a comma-separated list of public hostnames; the first valid entry
+is the fallback host. For each request, host and scheme headers are honored
+only when the immediate peer is a configured trusted proxy. The resolver checks
+`X-Forwarded-Host`, `X-Real-Host`, and `X-Original-Host`, then the request host
+(restricted to `DOMAIN` when the list is set), then the machine hostname and
+global interface addresses. Scheme uses `X-Forwarded-Proto`,
+`X-Forwarded-Ssl`, and `X-Url-Scheme` before the connection scheme. A configured
+forwarded port overrides the host port, and default ports are omitted. When no
+safe host resolves, generated absolute URLs are empty. Host learning, onion and
+I2P address selection, and startup URL reporting are not implemented yet.
 
 ## Application identity
 
@@ -159,6 +170,25 @@ process environment or place their values in the private `secrets.yml` file.
 Session signing and CSRF secrets are generated and persisted in the database
 during startup. Do not configure or expose raw signing secrets in logs.
 
+Password settings are read from `server.security.password` and can be
+overridden with these environment variables:
+
+| Setting | Environment variable | Default |
+|---|---|---:|
+| `min_length` | `CASREG_PASSWORD_MIN_LENGTH` | `8` |
+| `require_uppercase` | `CASREG_PASSWORD_REQUIRE_UPPERCASE` | `false` |
+| `require_lowercase` | `CASREG_PASSWORD_REQUIRE_LOWERCASE` | `false` |
+| `require_number` | `CASREG_PASSWORD_REQUIRE_NUMBER` | `false` |
+| `require_special` | `CASREG_PASSWORD_REQUIRE_SPECIAL` | `false` |
+| `max_age_days` | `CASREG_PASSWORD_MAX_AGE_DAYS` | `0` (never expires) |
+| `history_count` | `CASREG_PASSWORD_HISTORY_COUNT` | `0` (no history check) |
+
+Enabling HIPAA, SOC 2, or PCI DSS raises the minimum length to at least 12,
+requires all four character classes, sets a 90-day maximum age, and retains 12
+prior password hashes. Expired or temporary passwords require a change at the
+next login. Registration, password reset, activation, and password changes
+enforce the configured policy.
+
 ## Cookie consent
 
 The public server-rendered HTML pages show a no-JavaScript consent banner until
@@ -200,17 +230,20 @@ granular choices alongside local theme and language settings.
 
 ## SMTP and Redis
 
+SMTP settings use `server.notifications.email.smtp.*` and sender settings use
+`server.notifications.email.from.*`. `SMTP_TLS` accepts `auto`, `starttls`,
+`tls`, or `none`; `auto` uses implicit TLS on port 465 and STARTTLS on other
+ports. The SMTP password belongs in `secrets.yml`.
+
 | Variable | Default |
 |---|---:|
-| `CASREG_SMTP_ENABLED` | `false` |
-| `CASREG_SMTP_HOST` | empty |
-| `CASREG_SMTP_PORT` | `587` |
-| `CASREG_SMTP_USERNAME` | empty |
-| `CASREG_SMTP_PASSWORD` | empty |
-| `CASREG_SMTP_FROM` | empty |
-| `CASREG_SMTP_USE_TLS` | `true` |
-| `CASREG_SMTP_USE_STARTTLS` | `false` |
-| `CASREG_SMTP_SUBJECT_PREFIX` | `[casreg]` |
+| `SMTP_HOST` | empty (autodetect) |
+| `SMTP_PORT` | `587` |
+| `SMTP_USERNAME` | empty |
+| `SMTP_PASSWORD` | empty |
+| `SMTP_TLS` | `auto` |
+| `SMTP_FROM_NAME` | application title |
+| `SMTP_FROM_EMAIL` | `no-reply@{fqdn}` |
 | `CASREG_REDIS_ENABLED` | `false` |
 | `CASREG_REDIS_HOST` | `localhost` |
 | `CASREG_REDIS_PORT` | `6379` |

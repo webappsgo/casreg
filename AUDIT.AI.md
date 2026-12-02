@@ -44,30 +44,42 @@ findings are fixed and committed.
 
 ## Pass 4: Documentation
 
-- [ ] Documentation now describes MCP help and consent behavior, but complete
-  API/page inventories and operator guidance for unfinished admin and registry
-  features still need implementation and synchronization. Keep unavailable
-  behavior explicitly marked and update docs alongside each feature.
+- [ ] Documentation now describes MCP help, consent, and the password policy
+  and forced-change flows. The public API/page inventories still need a full
+  route-by-route reconciliation. `/server/contact` and its versioned API are
+  mounted with type-specific forms, CAPTCHA, and a two-step review, but the
+  security-report storage/encryption/operator workflow and required antispam
+  layers remain incomplete. Admin API/page documentation covers only a subset
+  of the required surfaces. Keep unavailable behavior explicit and sync docs
+  as each route is implemented.
 
 ## Pass 5: Spec Compliance
 
-- [ ] Password lifecycle: PART 11 lines 19158-19161 requires configurable
-  password policy/history, expiry and restricted forced-change sessions.
-  Password changes now update the timestamp and revoke sessions, partial
-  sessions, and API tokens atomically. The configurable policy/history checks,
-  forced-change routes, notifications, and audit events remain incomplete.
+- [ ] Password lifecycle: PART 11 lines 19158-19184 requires configurable
+  policy/history, expiry, temporary passwords, and restricted forced-change
+  sessions. Configured policy and history checks, expiry handling, restricted
+  browser/API change routes, activation/reset enforcement, and session
+  rotation are implemented. Password-change notifications and audit events,
+  admin invite/reset flows, and complete auth-activity coverage remain
+  incomplete.
 - [ ] Database ownership: initialization still places every model in one
-  `server.db`; SPEC.md requires separate server and user databases with
+  `server.db`; AI.md requires separate server and user databases with
   ownership-specific table placement. Configuration and container paths are
   documented, but do not implement the required split.
 - [ ] Admin panel: dashboard, setup, general settings, profile/security,
   scheduler, user management/moderation, organization and registry listings,
   statistics, appearance preferences, admin security, and server-admin token
-  metadata are mounted. SSL, network, web, pages/branding, email, backup,
+  metadata are mounted. AI.md's required page/action inventory remains only
+  partly mounted; settings, SSL, network, web/pages/branding, email, backup,
   logs/audit, agent, and update surfaces still need implementation and route
-  parity. Owner-scoped server-admin token list/revoke/rotate APIs exist, while
-  named-token issuance and no-JavaScript mutation contracts are unspecified in
-  AI.md; moderation actions and API/page parity also need complete coverage.
+  parity. Owner-scoped server-admin token list/revoke/rotate APIs and
+  no-JavaScript token mutations exist; the admin profile token
+  API returns and rotates the authenticated Bearer token, but first-token
+  issuance from the browser profile remains incomplete because the spec does
+  not define how that session receives the one-time secret. Moderation actions
+  and API/page parity remain incomplete. No app-level test compares mounted
+  routes with the AI.md
+  inventories.
 - [ ] Preferences: administrator font-size and reduced-motion choices apply
   on admin pages, public consent choices use a CSRF-protected banner and
   compliance audit event, and user token create, reveal, rotate, and revoke actions now
@@ -76,9 +88,11 @@ findings are fixed and committed.
   preference registry/conformance requirements remain incomplete.
 - [ ] Public help/pages: about, privacy, terms, and help pages have
   server-rendered pages and versioned JSON pairs, and MCP help HTML/JSON routes
-  are mounted. Content sourcing from required IDEA/config fields, contact,
-  preferences and full shared public-shell/page-registry conformance remain
-  incomplete.
+  are mounted. `/server/contact` has a server-rendered chooser and forms, a
+  versioned form descriptor, two-step review, and configurable CAPTCHA; the
+  security-report pipeline and complete antispam behavior remain incomplete.
+  Content sourcing from required IDEA/config fields, preferences, and full
+  shared public-shell/page-registry conformance remain incomplete.
 - [ ] Theme behavior: user theme defaults to dark and administrator
   theme/font-size/reduced-motion preferences render on server pages;
   authenticated public pages and guest cookies select the server-rendered

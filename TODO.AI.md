@@ -15,10 +15,16 @@ required verification are complete.
   resolve and override path settings, but daemon/service/maintenance/updater
   behavior and the full shared-flag contract remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
-  DOMAIN allow-list fallback, Tor/I2P host handling, forwarded proto/port/prefix
-  precedence, and unresolved-origin behavior. Current public URL helpers can
-  accept an unvalidated Host and can invent localhost; DPO privacy URLs need
-  this shared resolver to satisfy the absolute URL contract.
+  DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
+  prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
+  Public page BuildURL now rejects unresolved origins instead of inventing
+  localhost, applies configured `server.baseurl`, and resolves forwarded
+  host/proto/port and prefix headers only from trusted peers. The discovery/DPO
+  origin helper and URL hostname checks still need to share one resolver.
+  Discovery now falls back through `DOMAIN`, `os.Hostname()`, `$HOSTNAME`, and
+  sorted global IPv6/IPv4 interface addresses; Tor/I2P address matching,
+  learned-domain state, startup URL reporting, and routing beneath the
+  configured prefix remain incomplete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, config-test, secrets migration, and
   command-line overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -63,9 +69,13 @@ required verification are complete.
   Server-admin token list/revoke/rotate APIs now enforce per-admin ownership,
   return indistinguishable 404 responses for missing and foreign IDs, and
   enforce token scopes, and reveal replacement plaintext only once. The server-admin token page now
-  lists safe metadata; named-token issuance and no-JavaScript mutation actions
-  remain incomplete because their contracts are absent from AI.md's route
-  inventories.
+  lists safe metadata and provides CSRF-protected no-JavaScript revoke/rotate
+  actions; a rotated token is encrypted in the authenticated admin session and
+  consumed atomically after the redirect. The admin profile token API now reads
+  safe metadata for the authenticated Bearer token and rotates it with a
+  one-time response. The browser profile action that issues a first token
+  remains incomplete because AI.md does not define how it reveals the token
+  under a browser session; the conflict is recorded in TODO.SERVER.md.
   Email verification, generic
   password reset, username reminders, reset-token expiry and session/token
   invalidation are implemented. The authenticated password-change page, API
@@ -84,11 +94,16 @@ required verification are complete.
   now return filtered data, including only public profiles or private usernames
   explicitly visible to organizations. Organization website/location settings,
   owner/admin avatar upload, generated variants, and visibility-aware serving
-  are also implemented. Profile email-change verification remains incomplete. Password
-  policy enforcement, password history, expiry/forced-change behavior,
-  password-change notification/audit coverage, email-change verification,
-  complete auth activity coverage, passkeys, and the other listed lifecycle
-  paths remain incomplete.
+  are also implemented. Profile email-change verification remains incomplete.
+  Configurable password policy, Argon2id history, expiry checks, restricted
+  forced-change sessions, reset and activation policy checks are implemented
+  for user accounts; setup validates and generates policy-compliant admin
+  passwords. The server-admin profile API now reads safe own-account metadata
+  and changes passwords with policy/history checks, revokes browser and partial
+  sessions, preserves the authenticating API token, and records an audit event.
+  Admin invite/reset flows, password-change notifications, profile email fields
+  and verification, browser profile actions, complete auth activity coverage,
+  passkeys, and the other listed lifecycle paths remain incomplete.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
   content-addressed operations, rooted local filesystem access with symlink
   escape protection, and Linux validation of pre-mounted NFS exports are
@@ -115,14 +130,27 @@ required verification are complete.
   privacy, terms, and help pages now have server-rendered routes and versioned
   JSON pairs, and preferences sync and its API routes exist. User token
   management is available at `/users/tokens`; the server-admin token API is
-  implemented, and its read-only metadata page is mounted; its issuance and
-  no-JavaScript mutation contracts remain incomplete. The shared login now establishes browser sessions for
+  implemented, and its metadata page includes CSRF-protected no-JavaScript
+  revoke/rotate actions. The admin profile token API reads and rotates the
+  caller's Bearer token, but first-token issuance from the browser profile
+  remains incomplete pending clarification recorded in TODO.SERVER.md. The shared login now establishes browser sessions for
   users, server admins, and post-setup operator-token authentication. The user
   profile and both user/admin TOTP security pages are implemented. User token
-  issuance/reveal/rotation/revocation now has a page and API. Other profile/security
-  actions (including password policy/history enforcement), full configurable
-  privacy/terms content, the required contact page, and shared
-  page-shell/header conformance remain incomplete. The GraphQL API is now
+  issuance/reveal/rotation/revocation now has a page and API. Email-change
+  verification and other admin profile/security actions remain incomplete.
+  Full configurable privacy/terms content and shared page-shell/header
+  conformance across all page families remain incomplete. The contact page now renders a chooser and type-specific forms,
+  exposes a versioned GET descriptor, supports the two-step API/HTML review,
+  simple/provider CAPTCHA verification, and derives security IDs and links from
+  the installation secret. Security report body and contact data are now
+  encrypted at rest with AES-256-GCM, a researcher status token is issued,
+  status pages enforce one read per UTC day, and the public acknowledgments
+  page/API are implemented. Authenticated HTML and Bearer API report triage,
+  detail decryption, monotonic status updates, non-content access/update audit entries, and
+  researcher-visible status notification are implemented. PGP-backed encryption
+  and notifications, report thanks management, retention, complete status lifecycle,
+  full antispam content/link/strike behavior, and contact API error descriptor
+  parity remain incomplete. The GraphQL API is now
   mounted at its versioned and unversioned aliases, and the GraphiQL page uses
   the shared public shell with local licensed assets and a no-JavaScript query
   form. The public schema now includes filtered image search and safe repository
@@ -132,8 +160,8 @@ required verification are complete.
   resolver remain incomplete. Snapshot checks run from Make, Docker image
   builds, and Go jobs across GitHub, Gitea, Forgejo, GitLab, and Jenkins; real
   provider CI still needs a post-push run. The
-  MCP help page and JSON route are now mounted. Server-admin token
-  issuance/actions and passkeys remain incomplete; user token and active-session
+  MCP help page and JSON route are now mounted. Server-admin token first-issue
+  browser flow and passkeys remain incomplete; user token and active-session
   management are available.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
   push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
@@ -186,7 +214,8 @@ required verification are complete.
   checks; other operating systems and init managers remain unsupported.
 - [ ] Complete Docker, Compose, AIO, Incus, and browser E2E behavior. The
   standard, development, AIO, image-scan, and provider CI builds now check
-  final-image packages. Tor bootstrap health remains unimplemented and the
+  final-image packages. The standard image upgrades Alpine packages during
+  build, and Trivy reports zero OS or Go binary findings. Tor bootstrap health remains unimplemented and the
   current integration scripts cover only a subset of the required contracts.
   Browser E2E passes the SSR, setup, no-JavaScript search, full-browser crawl,
   theme, responsive layout, and asset checks. It caught and fixed a registration
@@ -195,12 +224,15 @@ required verification are complete.
   the required contracts.
 - [ ] Complete required route parity, API contract, auth/security, browser,
   platform build, and coverage tests; preserve the 60% minimum gate.
-- [ ] Run the remaining full verification matrix, including Incus, then resolve
-  failures from real provider CI after push. The wrapped test gate's lint,
-  vulnerability, unit, 60% coverage, binary, and basic Docker checks pass.
-  Browser E2E and strict MkDocs pass. Eight-platform debug and release builds,
-  SHA-256/SHA-512 checksum checks, standard Docker image package checks, and
-  both Incus init systems pass. Provider CI remains unverified until push.
+- [ ] After the remaining implementation, rerun the full local verification
+  matrix, push from `main`, and fix every real provider CI failure. The latest
+  wrapped test gate passed lint, vulnerability, unit, 60% coverage, binary,
+  browser E2E, strict MkDocs, Docker package, and both Incus init-system
+  checks. The eight-platform release build and SHA-256/SHA-512 manifests pass.
+  Actionlint passes GitHub, Gitea, and Forgejo workflows when its unsupported
+  provider-context and ubuntu-26.04 diagnostics are filtered. The GitHub
+  Actions `lint`, `test`, and `workflow-policy` jobs also pass under `act`.
+  Provider CI remains unverified until the required push.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.

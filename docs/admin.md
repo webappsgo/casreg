@@ -18,6 +18,11 @@ page according to authentication state.
 Active browser sessions can be reviewed and revoked at
 `/users/security/sessions`.
 
+Expired or temporary passwords create restricted sessions. Users and server
+admins can only log out, refresh CSRF state, or use
+`/server/auth/password/change-required` until they choose a password that
+meets the configured policy and history requirements.
+
 The default admin page prefix is `/server/administration`; set
 `CASREG_ADMIN_PATH` to change the final path component.
 
@@ -38,9 +43,10 @@ in the wizard. Use the configuration guide to manage those settings directly.
 ## Dashboard and admin API
 
 The dashboard requires an authenticated server administrator. The API lives
-under `/api/v1/server/administration` by default and provides user listing,
-creation, update and deletion; organization and registry listings; system
-statistics; and cleanup. See [API](api.md#server-administration-api) for paths.
+under `/api/v1/server/administration` by default and provides user listing and
+creation, moderation actions, organization and registry listings, scheduler
+controls, owner-scoped admin token management, system statistics, and cleanup.
+See [API](api.md#server-administration-api) for paths.
 
 The current dashboard is a limited server-rendered surface. TOTP profile
 security is available at `/server/{admin_path}/{username}/profile/security`
@@ -48,9 +54,21 @@ and through the matching API. Several other settings pages, billing, audit,
 and full system-management features remain unfinished; see the project
 implementation backlog.
 
+The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
+next and last run state. Each task detail page allows an admin to edit its
+schedule, run it immediately, and enable or disable it when the task permits.
+Each mutation uses a CSRF-protected form and returns to the task detail page.
+
 The administrator API-token page at
 `/server/{admin_path}/security/tokens` lists only the signed-in admin's safe
-token metadata. It never renders token hashes or plaintext. Owner-scoped API
-routes list, revoke, and rotate admin tokens; rotation returns the replacement
-plaintext only once. Named-token creation and no-JavaScript token actions are
-not available because AI.md does not currently define their route contracts.
+token metadata. CSRF-protected HTML forms let the admin revoke or rotate an
+active token without JavaScript. Rotation redirects back to the page and
+shows the replacement once; the encrypted reveal is consumed from that admin
+session. Owner-scoped API routes list, revoke, and rotate admin tokens, with
+the rotated plaintext returned only in the rotation response. New named admin
+tokens are not created from this page. AI.md also specifies a current-token
+issue/regenerate action on the admin profile. The profile token API returns
+metadata for the Bearer token used by the caller and can rotate that token
+once. The browser profile action that issues a first token is not yet
+available; the browser-session regeneration behavior needs clarification
+because the page has no current Bearer token.

@@ -1,7 +1,8 @@
 # Security
 
-casreg is in development. Review the implementation and deployment environment
-before exposing an instance to an untrusted network.
+Review the implementation limits and deployment environment before exposing an
+instance to an untrusted network. The security controls documented here do not
+imply that unfinished integrations are operational.
 
 ## Route access
 
@@ -10,7 +11,8 @@ before exposing an instance to an untrusted network.
 - Browser account pages use session authentication. Management API routes use
   bearer-token authentication, with selected profile and preference routes
   also available to browser sessions.
-- Server administration API and pages require an admin session and server-admin
+- Server administration pages require a server-admin session. The
+  server-administration API requires a server-admin bearer token and
   authorization.
 - OCI V2 routes use optional authentication; whether a registry permits
   anonymous access depends on its policy.
@@ -29,6 +31,12 @@ database. Use HTTPS at the deployment boundary, restrict access to the
 database/storage paths, and protect the initial setup token. Do not put real
 credentials in configuration examples or logs.
 
+Password requirements, expiry, and history are configured under
+`server.security.password`. Expired and temporary passwords enter a restricted
+login session that can log out, refresh CSRF state, and submit a forced
+password change. A successful reset invalidates the account's existing
+sessions and API tokens.
+
 ## Network settings
 
 Configure `CASREG_CORS_ALLOWED_ORIGINS` with the intended browser origins and
@@ -38,11 +46,18 @@ default; firewall or proxy it as appropriate.
 
 ## Security reporting and discovery
 
-The server provides a public security page at `/server/security`, a disclosure
-policy at `/server/security/policy`, and `/.well-known/security.txt`. The
-machine-readable file currently directs reports to the casreg GitHub Security
-Advisories form, links to the disclosure policy, and sets an expiry one year
-from generation. The `Policy` value is built from the request's public origin.
+The server provides public security pages at `/server/security`,
+`/server/security/policy`, and `/server/security/thanks`, plus
+`/.well-known/security.txt`. The
+machine-readable file lists GitHub private vulnerability reporting first, then
+the instance report form when enabled and a safe request origin resolves, and
+the configured security email last. The instance form link carries a rotating
+48-hour identifier; the raw identifier is never persisted. `Policy` and form
+links use the request's resolved public origin. Security reports are persisted
+with AES-256-GCM encrypted report and contact data and receive a one-use-per-day
+researcher status link. The researcher status page and public acknowledgments
+page/API and the authenticated HTML and Bearer API operator triage routes are
+available. Report detail decryption is audited without storing report contents
+in the audit log. The project GPG keypair, researcher-key encryption, encrypted
+notification delivery, and retention job remain incomplete.
 `/.well-known/llms.txt` and `/llms.txt` publish a plain-text service summary.
-These endpoints do not replace the deployment operator's own security
-contact or disclosure process.
