@@ -1,9 +1,9 @@
 # casreg documentation
 
-casreg is an in-development Go service for OCI image registry management. This
-documentation describes the routes and settings currently present in the
-repository. Several advertised product areas are not complete; see
-[current limits](#current-implementation-limits).
+casreg is a Go service for OCI image registry management. AI.md defines
+implementation requirements and IDEA.md defines product behavior. Some planned
+product areas remain in progress; see
+[current limits](#current-implementation-limits) and TODO.AI.md.
 
 ## Start here
 
@@ -20,19 +20,25 @@ repository. Several advertised product areas are not complete; see
 
 ## Current implementation limits
 
-The server has account, organization, registry metadata, repository metadata,
-tag metadata, support-ticket, partial OCI Distribution V2, and server-rendered
-public image and information pages. The About, Privacy, Terms, and Help pages
-also have versioned JSON routes. A scan request is queued as a database record;
-it does not run a scanner. Local filesystem storage is the implemented
-backend. S3-compatible storage is implemented. Linux NFS storage requires a
-pre-mounted export whose source matches configuration; mount management and
-non-Linux NFS verification are not implemented. Many product capabilities
-described in IDEA.md remain unavailable. Metrics routes serve authenticated Prometheus, Grafana, and
-Loki status responses, but SQLite busy/write-wait and cache metrics, full
-dashboard coverage, and Loki delivery are not implemented. Consult the
-implementation before relying on a feature flag as proof that its feature is
-operational.
+The service includes account, organization, registry metadata, repository
+metadata, support tickets, partial OCI Distribution V2, and server-rendered
+public and administrative pages. A scan request is queued as a database
+record; it does not run a scanner. Local filesystem and S3-compatible storage
+are implemented. Linux NFS storage requires a pre-mounted export whose source
+matches configuration; mount management and non-Linux NFS verification are
+not implemented. Some product capabilities described in IDEA.md remain
+unavailable. Metrics routes serve authenticated Prometheus, Grafana, and Loki
+status responses, but SQLite busy/write-wait and cache metrics, full dashboard
+coverage, and Loki delivery are not implemented. Consult TODO.AI.md for the
+remaining implementation work.
+
+The public consent banner supports server-rendered accept, decline, and
+preferences choices, with CSRF protection and compliance audit events. OpenAPI
+JSON is available at `/api/swagger`, with the interactive Swagger UI at
+`/server/docs/swagger`; the page links directly to the JSON spec without
+JavaScript. Bearer-protected MCP routes are available. GraphiQL is available at
+`/server/docs/graphql`; its anonymous schema includes public image search and
+repository tag metadata but does not yet mirror every public REST read.
 
 ## Source and license
 

@@ -73,6 +73,18 @@ This software includes the following third-party Go modules listed in
 | `modernc.org/memory` | v1.5.0 | BSD-3-Clause | The Memory Authors, 2017 |
 | `modernc.org/sqlite` | v1.23.1 | BSD-3-Clause | The Sqlite Authors, 2017 |
 
+### Vendored Browser Assets
+
+The following browser tools are bundled under `src/server/static/vendor/`;
+their full license texts are included in `src/server/static/vendor/licenses/`.
+
+| Library | Version | License | Copyright |
+|---|---:|---|---|
+| GraphiQL | 3.8.3 | MIT | 2021 GraphQL Contributors |
+| React | 18.3.1 | MIT | Facebook, Inc. and its affiliates |
+| React DOM | 18.3.1 | MIT | Facebook, Inc. and its affiliates |
+| Swagger UI | 5.36.0 | Apache-2.0 | Swagger API contributors |
+
 BSD-3-Clause: neither the names of the copyright holders nor the names of
 their contributors may be used to endorse or promote products derived from
 these libraries without specific prior written permission.

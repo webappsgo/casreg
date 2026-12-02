@@ -159,6 +159,45 @@ process environment or place their values in the private `secrets.yml` file.
 Session signing and CSRF secrets are generated and persisted in the database
 during startup. Do not configure or expose raw signing secrets in logs.
 
+## Cookie consent
+
+The public server-rendered HTML pages show a no-JavaScript consent banner until
+the browser has a valid `cookie_consent` cookie. A choice is written to the
+compliance audit log with the configured policy version. The banner is omitted
+from the administration area and the preferences page itself.
+
+```yaml
+server:
+  privacy:
+    data:
+      sold: false
+    consent:
+      show_until_acknowledged: true
+      message: "We use essential cookies and optional preferences and analytics cookies."
+      message_if_sold: "We may share or sell data as described in our Privacy Policy."
+      policy:
+        text: "Privacy Policy"
+        url: "/server/privacy"
+        version: "1"
+      buttons:
+        decline: "Decline"
+        accept: "I Agree"
+      show_preferences: true
+      preferences_text: "Manage Preferences"
+    cookies:
+      preferences:
+        enabled: true
+      analytics:
+        enabled: true
+```
+
+The `cookies.*.enabled` settings decide whether the category is offered. An
+accepted choice only enables categories that are offered. Essential cookies
+are always enabled. `data.sold` selects the banner message and controls whether
+the preferences page renders its CCPA opt-out. `POST /server/consent` is
+CSRF-protected and records the consent choice; the preferences form can save
+granular choices alongside local theme and language settings.
+
 ## SMTP and Redis
 
 | Variable | Default |

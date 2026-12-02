@@ -120,10 +120,19 @@ required verification are complete.
   users, server admins, and post-setup operator-token authentication. The user
   profile and both user/admin TOTP security pages are implemented. User token
   issuance/reveal/rotation/revocation now has a page and API. Other profile/security
-  actions (including password policy/history enforcement), configurable
-  privacy/terms content, the required contact and MCP help pages, the
-  Swagger/GraphQL documentation pages, and shared page-shell/header conformance
-  remain incomplete. Server-admin token
+  actions (including password policy/history enforcement), full configurable
+  privacy/terms content, the required contact page, and shared
+  page-shell/header conformance remain incomplete. The GraphQL API is now
+  mounted at its versioned and unversioned aliases, and the GraphiQL page uses
+  the shared public shell with local licensed assets and a no-JavaScript query
+  form. The public schema now includes filtered image search and safe repository
+  metadata/tag reads. A code-generated SDL snapshot is compared by build/test
+  targets, oversized POST bodies return 413, and GraphiQL maps its palette for
+  dark, light, and automatic themes. Translated descriptions, every REST read's
+  resolver remain incomplete. Snapshot checks run from Make, Docker image
+  builds, and Go jobs across GitHub, Gitea, Forgejo, GitLab, and Jenkins; real
+  provider CI still needs a post-push run. The
+  MCP help page and JSON route are now mounted. Server-admin token
   issuance/actions and passkeys remain incomplete; user token and active-session
   management are available.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
@@ -158,9 +167,9 @@ required verification are complete.
 - [ ] Complete required client TUI and commands, including auth/config, OCI and
   Incus operations, search, push/pull/copy, and documented output modes. The TUI
   now has a tested first-run discovery/token validation flow and profile-save
-  choices; its menu still lacks screens for the full command tree and Incus
-  operations. `src/cli/cli.go` still hand-parses flags and commands; PART 8
-  requires Cobra for the multi-command client.
+  choices, and the multi-command parser now uses Cobra with regression coverage
+  for shared flags, flags after subcommands, bare search terms, and validation.
+  Its menu still lacks screens for the full command tree and Incus operations.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
   integrations required by AI.md. Metrics routes now use independent bearer
@@ -179,19 +188,19 @@ required verification are complete.
   standard, development, AIO, image-scan, and provider CI builds now check
   final-image packages. Tor bootstrap health remains unimplemented and the
   current integration scripts cover only a subset of the required contracts.
-  The standalone browser E2E suite passes its SSR, no-JavaScript, full browser,
-  theme, responsive-layout, and error-page checks; it remains opt-in with
-  `E2E=1`. The Incus systemd and OpenRC lifecycle suites also pass and remain
-  opt-in with `INCUS=1`. They still cover only a subset of the required
-  contracts.
+  Browser E2E passes the SSR, setup, no-JavaScript search, full-browser crawl,
+  theme, responsive layout, and asset checks. It caught and fixed a registration
+  link shown while registration was disabled. The Incus systemd and OpenRC lifecycle suites
+  also pass and remain opt-in with `INCUS=1`; they still cover only a subset of
+  the required contracts.
 - [ ] Complete required route parity, API contract, auth/security, browser,
   platform build, and coverage tests; preserve the 60% minimum gate.
 - [ ] Run the remaining full verification matrix, including Incus, then resolve
-  failures from real provider CI after push. The wrapped test gate, standalone
-  browser E2E suite, eight-platform debug build, and strict MkDocs build
-  currently pass. The earlier release, checksum verification, standard Docker
-  image package check, and both Incus init systems currently pass. Provider CI
-  remains unverified.
+  failures from real provider CI after push. The wrapped test gate's lint,
+  vulnerability, unit, 60% coverage, binary, and basic Docker checks pass.
+  Browser E2E and strict MkDocs pass. Eight-platform debug and release builds,
+  SHA-256/SHA-512 checksum checks, standard Docker image package checks, and
+  both Incus init systems pass. Provider CI remains unverified until push.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
@@ -203,12 +212,14 @@ required verification are complete.
 - [ ] Keep README, SPEC, API/page inventories, examples, support content, and
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB
-  resolution on every page, language and consent settings, the preference API,
-  and all account/admin preference controls. Admin theme, font-size, and
-  reduced-motion settings now affect server-rendered admin pages; user token
-  management lives on `/users/tokens`, and shared browser login sessions are
-  implemented. Server-admin token controls and remaining preference
-  conformance are incomplete.
+  resolution on every page, language settings, the preference API, and all
+  account/admin preference controls. Public HTML now renders a configured,
+  CSRF-protected consent banner and persists accept/decline/save choices in a
+  server-readable cookie; category controls honor their enabled configuration.
+  Admin theme, font-size, and reduced-motion settings now affect server-rendered
+  admin pages; user token management lives on `/users/tokens`, and shared
+  browser login sessions are implemented. Server-admin token controls and
+  remaining preference conformance are incomplete.
 
 ## Low (P3)
 

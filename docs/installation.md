@@ -10,7 +10,30 @@ The repository contains a Go module and a Makefile. Use the project Makefile
 targets from the repository root; the supported build and test environment is
 the project's Docker toolchain, as described in [Development](development.md).
 No prebuilt binary download is documented because a release artifact has not
-been verified.
+been verified. `make build` produces the server and CLI binaries under the
+project-scoped temporary build directory described by the Makefile. Copy the
+server binary from that directory to the target host; do not treat an
+unpublished release URL as an available download.
+
+## Docker
+
+Build the host-platform image from the checkout with `make docker`. Start the
+repository Compose configuration with
+`docker compose -f docker/docker-compose.yml up -d`. The configuration uses
+port 80 in the application container and persistent mounts for configuration
+and data. Review the actual Compose file before exposing the service; no
+published image is available yet.
+
+## Binary and system service
+
+Run the built server binary directly to start it in the foreground. To install
+an operating-system service on a host with systemd or OpenRC, run
+`sudo casreg --service --install` as root, or run `casreg --service --install`
+as a regular user to install a per-user systemd service when available. The
+service command also supports `start`, `stop`, `restart`, `reload`,
+`--uninstall`, and `--disable`; use `casreg --service --help` for details.
+Service installation is a host operation and is not needed inside the
+application container.
 
 ## Run the server
 

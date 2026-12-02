@@ -39,7 +39,10 @@ default; firewall or proxy it as appropriate.
 ## Security reporting and discovery
 
 The server provides a public security page at `/server/security`, a disclosure
-policy at `/server/security/policy`, and `/.well-known/security.txt` with the
-GitHub Security Advisories contact. `/.well-known/llms.txt` and `/llms.txt`
-publish a plain-text service summary. These endpoints do not replace the
-deployment operator's own security contact or disclosure process.
+policy at `/server/security/policy`, and `/.well-known/security.txt`. The
+machine-readable file currently directs reports to the casreg GitHub Security
+Advisories form, links to the disclosure policy, and sets an expiry one year
+from generation. The `Policy` value is built from the request's public origin.
+`/.well-known/llms.txt` and `/llms.txt` publish a plain-text service summary.
+These endpoints do not replace the deployment operator's own security
+contact or disclosure process.

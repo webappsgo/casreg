@@ -1,12 +1,11 @@
 # HTTP API
 
 The default API prefix is `/api/v1`; change the version with
-`CASREG_API_VERSION`. JSON request and response shapes are defined by the
-handlers and are not yet published as a stable contract. Routes under the
-authenticated group require a valid bearer token. Authentication and public
-documentation routes do not require one. Server administration browser pages
-require an admin session. The separate server administration API requires a
-server-admin bearer token.
+`CASREG_API_VERSION`. AI.md and IDEA.md define the route and behavior
+contracts. Authenticated API routes require the documented account or bearer
+credentials. Authentication and public documentation routes do not require
+one. Server administration browser pages require an admin session. The
+separate server administration API requires a server-admin bearer token.
 
 ## Health and documentation
 
@@ -14,13 +13,18 @@ server-admin bearer token.
 |---|---|---|
 | GET | `/server/healthz` | Public health page |
 | HEAD | `/server/healthz` | Header-only public health status |
-| GET | `/api/healthz` | Public health page alias |
+| GET | `/api/healthz` | Public JSON health alias |
 | HEAD | `/api/healthz` | Header-only health alias |
-| GET | `/api/{version}/server/healthz` | Public health page |
+| GET | `/api/{version}/server/healthz` | Public JSON health status |
 | HEAD | `/api/{version}/server/healthz` | Header-only public health status |
-| GET | `/api/{version}/server/healthz.txt` | Public health page |
+| GET | `/api/{version}/server/healthz.txt` | Public plain-text health status |
 | HEAD | `/api/{version}/server/healthz.txt` | Header-only text health status |
+| GET | `/server/docs/graphql` | Themed GraphiQL explorer in the shared public page shell |
+| GET, POST | `/api/{version}/server/graphql` | Anonymous, read-only GraphQL queries; GET accepts `query`, optional `variables`, and `operationName` |
+| GET, POST | `/api/graphql` | Direct alias to the current versioned GraphQL query handler |
 | GET | `/server/docs` and `/server/docs/{id}` | Documentation page |
+| GET, HEAD, POST | `/server/preferences` | Guest preference page and CSRF-protected save form |
+| POST | `/server/consent` | CSRF-protected consent choice; redirects to a safe local referrer |
 | GET, HEAD | `/support/docs` and `/support/docs/{id}` | Public support guide and embedded articles |
 | GET, HEAD | `/support/tickets` | Authenticated ticket list and submission form |
 | POST | `/support/tickets` | Create a ticket from the server-rendered form |
@@ -52,14 +56,33 @@ route returns the same JSON document as its API pair.
 
 The About, Privacy, Terms, and Help JSON responses use the standard API envelope and include `title`,
 `content` (Markdown), and `format` (`markdown`). The privacy page currently
-describes the built-in behavior; configurable privacy policy and consent
-settings are not implemented yet.
+describes the built-in behavior. Consent banner text, policy link, button
+labels, visibility, and offered preference/analytics categories are configured
+under `server.privacy`; the public banner appears on HTML pages until the
+browser records a valid choice. `POST /server/consent` accepts the
+CSRF-protected `choice=accept`, `choice=decline`, or `choice=save` form and
+stores the result in the server-readable `cookie_consent` cookie. The guest
+preferences form at `/server/preferences` also offers configured consent
+categories and local theme/language choices.
 
 The DPO JSON response contains `name`, `email`, and an absolute `privacy_url`.
 The email uses the configured DPO address, falling back to the general contact
 address; when neither is configured, both contact fields are empty. The HTML
 page links to the privacy policy and, when no address is configured, the
 security information page. It never links to the report form.
+
+The GraphQL endpoint uses the standard GraphQL `data` and `errors` response
+shape. It accepts JSON POST bodies up to 1 MiB and limits query size to 16 KiB,
+100 selected fields, and 12 selection levels. Mutations are rejected. Its
+current public schema includes health, standard information pages, support
+documentation, filtered public user and organization data, public image search,
+and public repository metadata with safe tag summaries. `searchImages` accepts
+optional `query`, `os`, `architecture`, `page`, and `limit` arguments;
+`publicImage` accepts a registry and repository name. Private registries and
+repositories are omitted. Some public REST reads still lack GraphQL resolvers.
+A GET without a `query` returns usage text.
+The GraphiQL page and its pinned React/GraphiQL assets are served locally, and a
+native GET form remains available with JavaScript disabled.
 
 Metrics services are `prometheus` (default), `grafana`, and `loki`. Their
 independent bearer tokens are generated and stored in `secrets.yml`. Prometheus
@@ -102,6 +125,7 @@ Browser user sessions are available through the shared login flow.
 | POST | `/api/{version}/server/auth/recovery/use` | Public; consumes a one-time recovery key and partial token |
 | POST | `/api/{version}/server/auth/password/forgot` | Public; sends a reset link when a verified account matches, with a generic response |
 | POST | `/api/{version}/server/auth/password/reset` | Public; consumes a one-time token and invalidates existing user sessions and API tokens |
+| POST | `/api/{version}/server/auth/password/change-required` | Restricted authenticated session; changes the password and rotates the session row |
 | POST | `/api/{version}/server/auth/username/forgot` | Public; sends a username reminder to a verified matching address, with a generic response |
 | POST | `/api/{version}/server/auth/register` | Public (when multi-user is enabled and registration mode is `open`) |
 | POST | `/api/{version}/server/auth/verify` | Public; consumes a single-use email verification token |
@@ -125,6 +149,14 @@ redirects to the account or admin landing page.
 Browser user sessions open `/users`; server-admin sessions open the
 administration dashboard.
 
+When a password expires or an account password is temporary, login creates a
+restricted session marked `must_change_password` and sends the browser to
+`/server/auth/password/change-required`. The versioned API route accepts
+`{ "new_password": "…" }` and returns `{ "changed": true }`. A restricted
+session can use logout, CSRF refresh, and the forced-change flow. Password
+changes apply the configured requirements and history check, update
+`password_changed_at`, and rotate the session row.
+
 Server-admin token management is scoped to the authenticated administrator.
 `GET /api/{version}/server/{admin_path}/security/tokens` lists that admin's
 metadata only. `DELETE /api/{version}/server/{admin_path}/security/tokens/{id}`
@@ -141,9 +173,12 @@ receives a one-hour reset link (configurable with
 `CASREG_PASSWORD_RESET_TTL`). `POST
 /api/{version}/server/auth/password/reset` accepts `{ "token": "…",
 "password": "…" }`, consumes the token atomically, changes the password, and
-revokes existing sessions and API tokens. The browser flow uses
+revokes existing sessions and API tokens after checking configured password
+requirements and history. The browser flow uses
 `GET/POST /server/auth/password/reset/{token}`; GET validates without
-consuming, and POST changes the password. Username reminders use
+consuming, and POST changes the password. Account activation at
+`/server/auth/activate/{token}` also checks configured password requirements
+and marks the password temporary for first login. Username reminders use
 `POST /api/{version}/server/auth/username/forgot` and disclose the username
 only by email to a verified account address.
 

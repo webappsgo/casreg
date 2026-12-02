@@ -8,6 +8,7 @@ under implementation.
 [![CI](https://github.com/webappsgo/casreg/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/casreg/actions/workflows/ci.yml)
 [![Releases](https://img.shields.io/github/v/release/webappsgo/casreg)](https://github.com/webappsgo/casreg/releases)
 [![License](https://img.shields.io/github/license/webappsgo/casreg)](LICENSE.md)
+[![Documentation](https://readthedocs.org/projects/webappsgo-casreg/badge/?version=latest)](https://webappsgo-casreg.readthedocs.io)
 
 ---
 
@@ -18,6 +19,15 @@ as a public-first alternative to hosted registries, with anonymous public-image
 browsing and a server-rendered interface, management API, and native CLI. The
 full product described in [IDEA.md](IDEA.md) remains under implementation.
 
+
+## Quick Start
+
+This project does not yet publish a verified release binary or container
+image. Build the server image from a checkout with `make docker`, then start
+the supplied Compose configuration with
+`docker compose -f docker/docker-compose.yml up -d`. Review its ports,
+volumes, and settings before deployment. See
+[Installation](docs/installation.md) for details.
 
 ## Official Site
 
@@ -145,6 +155,8 @@ private `--token-file`, `CASREG_TOKEN`, or the user's config directory. The
 server and client provide shell completion generators; Incus client operations
 are not implemented yet. See the [CLI reference](docs/cli.md).
 
+## Configuration
+
 The server loads `server.yml`, sorted YAML drop-ins in `yaml.d/`, `secrets.yml`,
 then environment overrides. Defaults include:
 
@@ -161,6 +173,8 @@ The complete current settings and environment variables are in the
 [configuration reference](docs/configuration.md). Do not put credentials in
 command-line arguments or commit them to configuration examples.
 
+## API
+
 The versioned management API is rooted at `/api/v1/`. Implemented route groups
 include authentication, users, tokens, organizations, registries,
 repositories, tags, support tickets, and server-admin handlers. The OCI route
@@ -168,7 +182,16 @@ set is rooted at `/v2/` and remains partial: nested repository names and some
 required OCI endpoints are not supported yet.
 
 See the [API reference](docs/api.md) for registered routes and limitations.
-The server does not currently provide generated OpenAPI or GraphQL references.
+OpenAPI JSON is available at `/api/swagger` and
+`/api/{version}/server/swagger`. The GraphQL query API is available at
+`/api/graphql` and `/api/{version}/server/graphql`, with its interactive
+GraphiQL page at `/server/docs/graphql`. The current GraphQL schema exposes a
+limited anonymous read surface, including public image search and repository
+tag metadata; it does not yet mirror every public REST read.
+The interactive, locally hosted Swagger UI is at `/server/docs/swagger`; it
+loads the versioned OpenAPI document and provides a direct JSON link when
+JavaScript is disabled. The route-derived MCP service is available at `/mcp`
+and `/api/mcp` and requires a bearer token.
 
 ## Other
 
@@ -189,6 +212,8 @@ This software is provided "as is" without warranty of any kind. Third-party
 service terms apply when the software connects to external services.
 
 ---
+
+## Development
 
 Go builds and tests use the project Docker toolchain. Docker and Make are
 required; do not run Go builds or tests on the host.
@@ -221,5 +246,7 @@ the multi-architecture release images.
 ## Disclaimer
 
 This software is provided "as is" without warranty of any kind. Third-party service terms apply when the software connects to external services.
+
+## License
 
 casreg is licensed under the MIT License. See [LICENSE.md](LICENSE.md).

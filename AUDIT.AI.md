@@ -7,10 +7,6 @@ findings are fixed and committed.
 
 ## Pass 1: Security
 
-- [ ] Admin login lockout: `src/handler/server_login.go` ignores database
-  errors while incrementing failed-login counters and setting `locked_until`.
-  A failed persistence operation can silently disable brute-force lockout.
-  Handle and log the persistence failure without exposing account details.
 - [ ] Multi-user access: PART 34/35 require user and organization ownership,
   scoped visibility, and additive registry/repository grants. User and
   administrator Bearer-token scopes now constrain methods and route families;
@@ -29,11 +25,6 @@ findings are fixed and committed.
   Spotlight recalculation, image garbage collection, GeoIP/scanner data
   updates, replication, and simplestreams index rebuild are not wired; task
   configuration and controls also remain incomplete.
-- [ ] OCI manifest deletion: `src/handler/oci_registry.go` ignores blob
-  reference-count decrement errors before deleting a manifest and ignores
-  storage deletion errors. A successful response can therefore leave
-  reference counts or stored manifest data inconsistent. Make the database
-  changes atomic, handle storage cleanup failure, and preserve retryability.
 
 ## Pass 3: Logic
 
@@ -53,11 +44,10 @@ findings are fixed and committed.
 
 ## Pass 4: Documentation
 
-- [ ] Documentation still lacks the required MCP help content/routes and
-  complete API/page inventories for unfinished admin and registry features.
-  README's About and Features sections and the API health-probe description
-  were corrected in this audit; continue updating docs alongside implementation
-  and keep unavailable behavior explicitly marked.
+- [ ] Documentation now describes MCP help and consent behavior, but complete
+  API/page inventories and operator guidance for unfinished admin and registry
+  features still need implementation and synchronization. Keep unavailable
+  behavior explicitly marked and update docs alongside each feature.
 
 ## Pass 5: Spec Compliance
 
@@ -70,23 +60,25 @@ findings are fixed and committed.
   `server.db`; SPEC.md requires separate server and user databases with
   ownership-specific table placement. Configuration and container paths are
   documented, but do not implement the required split.
-- [ ] Admin panel: a dashboard, user management/moderation, organization and
-  registry listings, statistics, appearance preferences, admin security, and
-  server-admin token metadata are mounted. PART 17 setup, general settings,
-  profile, SSL, network, web, pages/branding, email, scheduler, backup,
+- [ ] Admin panel: dashboard, setup, general settings, profile/security,
+  scheduler, user management/moderation, organization and registry listings,
+  statistics, appearance preferences, admin security, and server-admin token
+  metadata are mounted. SSL, network, web, pages/branding, email, backup,
   logs/audit, agent, and update surfaces still need implementation and route
   parity. Owner-scoped server-admin token list/revoke/rotate APIs exist, while
   named-token issuance and no-JavaScript mutation contracts are unspecified in
   AI.md; moderation actions and API/page parity also need complete coverage.
 - [ ] Preferences: administrator font-size and reduced-motion choices apply
-  on admin pages, and user token create, reveal, rotate, and revoke actions now
+  on admin pages, public consent choices use a CSRF-protected banner and
+  compliance audit event, and user token create, reveal, rotate, and revoke actions now
   exist at `/users/tokens`. SERVER projects do not register the API/HYBRID-only
   owner-token preference page. Server-admin token controls and shared
   preference registry/conformance requirements remain incomplete.
 - [ ] Public help/pages: about, privacy, terms, and help pages have
-  server-rendered pages and versioned JSON pairs, but content is not sourced
-  from the required IDEA/config fields. Contact and MCP help pages and shared
-  public-shell/page-registry conformance remain incomplete.
+  server-rendered pages and versioned JSON pairs, and MCP help HTML/JSON routes
+  are mounted. Content sourcing from required IDEA/config fields, contact,
+  preferences and full shared public-shell/page-registry conformance remain
+  incomplete.
 - [ ] Theme behavior: user theme defaults to dark and administrator
   theme/font-size/reduced-motion preferences render on server pages;
   authenticated public pages and guest cookies select the server-rendered
@@ -111,8 +103,6 @@ findings are fixed and committed.
 - [ ] IDEA.md's mandatory OCI, Incus, simplestreams, discovery, scanning,
   replication, SSO, analytics, Tor/I2P, and related product behavior is
   incomplete.
-- [ ] MCP: required `/server/help/mcp` and matching API routes are absent;
-  the MCP help endpoint is required to remain available.
 
 ## Pass 6: Code Flow Trace
 

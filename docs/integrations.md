@@ -19,10 +19,26 @@ Redis-backed distributed deployment is not available.
 
 There is no enabled external identity provider, OAuth/OIDC discovery service,
 native application association file, webhook integration, or federation
-protocol. The server does expose `/.well-known/security.txt`,
-`/.well-known/llms.txt`, `/llms.txt`, and `/.well-known/change-password`; see
-[Security](security.md) for their purpose. SMTP settings exist, but
-notification delivery should not be assumed operational. The required
-`/server/docs/swagger` and `/server/docs/graphql` pages and their API endpoints
-are not yet implemented. The sitemap's documentation URLs are not all
-functioning endpoints.
+protocol. SMTP settings exist, but notification delivery should not be
+assumed operational.
+
+The public `GET /api/autodiscover` endpoint returns the application name and
+version, current API version, a request-derived or configured server URL, and
+empty CLI/agent version maps. It does not return secrets or configuration.
+`/.well-known/llms.txt` and `/llms.txt` return a plain-text service summary;
+`/.well-known/change-password` directs browsers to the account password page
+or password recovery according to sign-in state. See [Security](security.md)
+for `/.well-known/security.txt` and the security reporting pages.
+
+The route-derived MCP service is available at `/mcp`, `/api/mcp`, and
+`/api/{version}/server/mcp`; it requires a bearer token. The help page at
+`/server/help/mcp` lists the read-scoped tools currently exposed from the API
+route registry. OpenAPI JSON is available at `/api/swagger` and
+`/api/{version}/server/swagger`. The query-only GraphQL API is available at
+`/api/graphql` and `/api/{version}/server/graphql`; its locally hosted GraphiQL
+explorer is at `/server/docs/graphql`. Its current public read schema is
+partial: it exposes health and information pages, filtered user and
+organization data, public image search, and public repository tag metadata.
+Some public REST reads still have no GraphQL equivalent. The interactive
+Swagger UI is at `/server/docs/swagger` and loads the versioned OpenAPI spec;
+the spec is also available at `/api/swagger` for clients without JavaScript.
