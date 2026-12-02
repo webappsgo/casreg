@@ -64,8 +64,7 @@ cannot consume the token. The profile page has CSRF-protected
 forms for profile details and password changes. Password changes follow the
 configured policy and history, preserve the current browser session, and sign
 out other sessions. Several other settings pages, billing, audit, and full
-system-management features remain unfinished; see the project implementation
-backlog.
+system-management features remain unfinished.
 
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
 next and last run state. Each task detail page allows an admin to edit its

@@ -1,11 +1,33 @@
-# casreg documentation
+# casreg
 
-casreg is a Go service for OCI image registry management. AI.md defines
+casreg is a self-hosted image registry for OCI and Incus images. AI.md defines
 implementation requirements and IDEA.md defines product behavior. Some planned
-product areas remain in progress; see
-[current limits](#current-implementation-limits) and TODO.AI.md.
+product areas remain in progress; see the
+[current implementation limits](#current-implementation-limits).
 
-## Start here
+## Quick Start
+
+No published container image or verified release binary is available yet.
+Build the image locally, then prevent Compose from pulling the unpublished
+application image:
+
+```bash
+make docker
+docker compose -f docker/docker-compose.yml up -d --pull never
+```
+
+Review the Compose ports, volumes, and environment settings before deployment.
+See [Installation](installation.md) for binary and service setup.
+
+## Features
+
+- Public image browsing, search, and image detail pages.
+- User and organization accounts with registry and repository management.
+- Partial OCI Distribution V2 and Incus REST/simple-streams support.
+- Local and S3-compatible image storage, with Linux pre-mounted NFS support.
+- Server-rendered account, support, and administration pages.
+
+## Documentation
 
 - [Installation](installation.md)
 - [Configuration](configuration.md)
@@ -21,16 +43,17 @@ product areas remain in progress; see
 ## Current implementation limits
 
 The service includes account, organization, registry metadata, repository
-metadata, support tickets, partial OCI Distribution V2, and server-rendered
-public and administrative pages. A scan request is queued as a database
-record; it does not run a scanner. Local filesystem and S3-compatible storage
+metadata, support tickets, partial OCI Distribution V2, Incus REST and
+simplestreams routes, and server-rendered public and administrative pages. A
+scan request is queued as a database record; it does not run a scanner. Local
+filesystem and S3-compatible storage
 are implemented. Linux NFS storage requires a pre-mounted export whose source
 matches configuration; mount management and non-Linux NFS verification are
-not implemented. Some product capabilities described in IDEA.md remain
+not implemented. The Incus route set is partial and does not establish full
+protocol compatibility. Some product capabilities described in IDEA.md remain
 unavailable. Metrics routes serve authenticated Prometheus, Grafana, and Loki
 status responses, but SQLite busy/write-wait and cache metrics, full dashboard
-coverage, and Loki delivery are not implemented. Consult TODO.AI.md for the
-remaining implementation work.
+coverage, and Loki delivery are not implemented.
 
 The public consent banner supports server-rendered accept, decline, and
 preferences choices, with CSRF protection and compliance audit events. OpenAPI
@@ -40,7 +63,10 @@ JavaScript. Bearer-protected MCP routes are available. GraphiQL is available at
 `/server/docs/graphql`; its anonymous schema includes public image search and
 repository tag metadata but does not yet mirror every public REST read.
 
-## Source and license
+## Links
 
-The source repository is [webappsgo/casreg](https://github.com/webappsgo/casreg).
-The project license is [MIT](https://github.com/webappsgo/casreg/blob/main/LICENSE.md).
+- Repository: [webappsgo/casreg](https://github.com/webappsgo/casreg)
+- Project license: [MIT](https://github.com/webappsgo/casreg/blob/main/LICENSE.md)
+- Runtime Swagger UI: `/server/docs/swagger` (route only; this documentation
+  is hosted separately from a running casreg server)
+- Runtime GraphiQL explorer: `/server/docs/graphql` (route only)

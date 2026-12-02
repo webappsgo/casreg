@@ -19,7 +19,10 @@ unpublished release URL as an available download.
 
 Build the host-platform image from the checkout with `make docker`. Start the
 repository Compose configuration with
-`docker compose -f docker/docker-compose.yml up -d`. The configuration uses
+`docker compose -f docker/docker-compose.yml up -d --pull never`. The
+configuration declares `pull_policy: always`, so `--pull never` makes Compose
+use the locally built application image instead of pulling the unpublished
+image. The configuration uses
 port 80 in the application container and persistent mounts for configuration
 and data. Review the actual Compose file before exposing the service; no
 published image is available yet.
@@ -38,9 +41,10 @@ application container.
 ## Run the server
 
 Outside an application container, the server binds to `0.0.0.0` and selects an
-available port from `64000` through `64999`; the selected port is persisted in
-configuration. In application containers, it listens on port `80`. Set
-`PORT` explicitly when a stable port is required. It initializes its database,
+available HTTP port from `64000` through `64999`; the selected port is persisted
+in configuration. In application containers, it listens on port `80`. Set
+`PORT` to a single port or an `HTTP,HTTPS` pair when fixed listeners are
+required. It initializes its database,
 migrations, first-run setup token, application secrets, storage backend, and
 scheduler during startup. See [Configuration](configuration.md) for current
 environment settings.

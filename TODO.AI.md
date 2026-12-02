@@ -32,7 +32,9 @@ required verification are complete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, config-test, secrets migration, and
   command-line overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
-  overrides now resolve; some consumers and security/reload contracts remain.
+  overrides now resolve; `server.port`, `PORT`, `CASREG_PORT`, and `--port`
+  accept the documented HTTP,HTTPS pair. The old `server.https_port` migration,
+  some path consumers, and security/reload contracts remain.
 - [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
   and `users.db` ownership model; implement remote table prefixes, supported
   cluster/mixed database modes, and migrations. The current single SQLite file
@@ -128,14 +130,19 @@ required verification are complete.
   it before serving, and refreshes it every 30 seconds. It probes the database,
   configured Redis, disk write/free space, and scheduler heartbeat; database
   and disk failures are unhealthy, while cache and scheduler failures are
-  degraded. GeoIP reports the required `active` value and user/organization
-  flags follow `Users.Enabled`. The runtime still has no cache fallback
-  telemetry, cluster/config-restart/maintenance managers, Tor or I2P providers,
-  or dynamic dataset/dependency-check registry, so those states are defaults
-  rather than live manager results. Request counts persist in the database
-  with 30-second and shutdown flushes, restore on startup, retain rolling
-  hourly buckets, exclude health/metrics scrapes, count in-flight requests,
-  and report configured mode.
+  degraded. Tor and I2P status now comes from their runtime managers; I2P uses
+  a separate cached SAM probe and restarts after repeated probe failures. Public
+  Tor and I2P hostnames are each suppressed unless their respective `expose`
+  setting is enabled, and both HTML copy controls are covered by tests. Health
+  HTML now presents the documented feature/check sections and stable core-row
+  order; JSON emits ordered core fields, checks, and features. GeoIP reports the
+  required `active` value and user/organization flags follow `Users.Enabled`.
+  Remaining gaps include observing whether local rate
+  limit counters actually serve during an external cache outage, cluster and
+  config-restart/maintenance managers, and the dynamic dataset/dependency-check
+  registry. Request counts persist in the database with 30-second and shutdown
+  flushes, restore on startup, retain rolling hourly buckets, exclude health/
+  metrics scrapes, count in-flight requests, and report configured mode.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. About,
@@ -233,7 +240,10 @@ required verification are complete.
   Its menu still lacks screens for the full command tree and all API operations.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
-  integrations required by AI.md. Metrics routes now use independent bearer
+  integrations required by AI.md. Single/dual HTTP and HTTPS listeners now use
+  validated certificates from the documented system/config lookup order; ACME
+  HTTP-01, TLS-ALPN-01 and DNS-01 issuance, encrypted provider configuration,
+  renewal, and the SSL administration surfaces remain. Metrics routes now use independent bearer
   tokens persisted in `secrets.yml`, with Prometheus HTTP/runtime/database
   query, latency, error, and connection-pool observations, scheduler execution
   and rate-limit decision metrics, corresponding Grafana panels, sanitized
@@ -248,8 +258,11 @@ required verification are complete.
 - [ ] Complete Docker, Compose, AIO, Incus, and browser E2E behavior. The
   standard, development, AIO, image-scan, and provider CI builds now check
   final-image packages. The standard image upgrades Alpine packages during
-  build, and Trivy reports zero OS or Go binary findings. Tor bootstrap health remains unimplemented and the
-  current integration scripts cover only a subset of the required contracts.
+  build, and Trivy reports zero OS or Go binary findings. The image package
+  probe now validates Tor health/bootstrap status when outbound networking is
+  available and supports an explicit `REQUIRE_OVERLAY=1` release check; the
+  remaining container integration scripts still cover only a subset of the
+  required contracts.
   Browser E2E passes the SSR, setup, no-JavaScript search, full-browser crawl,
   theme, responsive layout, and asset checks. It caught and fixed a registration
   link shown while registration was disabled. The Incus systemd and OpenRC lifecycle suites
@@ -268,14 +281,13 @@ required verification are complete.
   metadata declarations for all rendered pages, page conformance checks, and
   the AI.md/IDEA.md route drift test remain incomplete.
 - [ ] After the remaining implementation, rerun the full local verification
-  matrix, push from `main`, and fix every real provider CI failure. The latest
-  wrapped test gate passed lint, vulnerability, unit, 60% coverage, binary,
-  browser E2E, strict MkDocs, Docker package, and both Incus init-system
-  checks. The eight-platform release build and SHA-256/SHA-512 manifests pass.
-  Actionlint passes GitHub, Gitea, and Forgejo workflows when its unsupported
-  provider-context and ubuntu-26.04 diagnostics are filtered. The GitHub
-  Actions `lint`, `test`, and `workflow-policy` jobs also pass under `act`.
-  Provider CI remains unverified until the required push.
+  matrix, push from `main`, and fix every real provider CI failure. The current
+  full `make test` gate passes lint, vulnerability scanning, unit tests, the
+  60% aggregate coverage threshold, build, binary checks, and Docker contract
+  checks, browser E2E, strict MkDocs, and the systemd/OpenRC Incus lifecycle
+  suite. The release matrix builds all configured OS/architecture binaries,
+  and both SHA-256 and SHA-512 manifests verify. Provider CI checks remain
+  after the remaining implementation and required push.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.

@@ -66,6 +66,23 @@ separate server administration API requires a server-admin bearer token.
 
 ## Public information pages
 
+The server-rendered public browser surface includes the landing, search, image,
+profile, information, security, support, and discovery pages below. Public
+profile and image visibility follows each resource's access policy.
+
+| Page | Route |
+|---|---|
+| Landing page | `/` |
+| Search | `/search` |
+| Image detail | `/images/{registry}/*` |
+| User profile | `/users/{username}` and `/{username}` vanity route |
+| Organization profile | `/orgs/{slug}` |
+| Sitemap and crawler rules | `/sitemap.xml`, `/robots.txt` |
+| Atom and RSS feeds | `/feed.xml`, `/rss.xml` |
+| Security contact file | `/.well-known/security.txt` |
+| Plain-text service summary | `/.well-known/llms.txt` and `/llms.txt` |
+| Change password discovery | `/.well-known/change-password` |
+
 The server renders these pages as HTML and exposes a matching public JSON route
 under the versioned API prefix. Sending `Accept: application/json` to the page
 route returns the same JSON document as its API pair.
@@ -469,8 +486,9 @@ The default server administration prefix is
   and records a content-free audit event. `PATCH` on that path updates
   `status`, `severity`, `researcher_comment`, and `disclosure_date`.
 
-The remaining admin page and action routes are tracked in `TODO.AI.md`; AI.md's
-page and action registries define their required contracts.
+The routes above describe the currently registered server administration API.
+The browser dashboard remains a limited server-rendered surface; see
+[Administration](admin.md) for the available pages and controls.
 
 Replace `administration` with `CASREG_ADMIN_PATH` when customized.
 
@@ -483,3 +501,31 @@ nested repository names are not handled by these routes. Registry authorization
 uses optional authentication, so the effective public/private behavior depends
 on registry configuration and handler policy. This implementation is not yet
 documented as a complete OCI Distribution conformance implementation.
+
+## Incus and simplestreams
+
+The Incus-compatible routes are mounted at the root path. The `/1.0` server
+metadata, image list and detail, image upload, export, alias, delete, and
+operation polling routes use the authenticated page/API identity middleware.
+Image reads are allowed according to image visibility and grants; writes
+require the applicable registry write permission. The versioned management
+API also exposes `POST /api/{version}/images/copies` for an authorized Incus
+image copy.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET, HEAD | `/1.0` | Incus server information envelope |
+| GET, HEAD, POST | `/1.0/images` | List images or begin an image upload |
+| GET, HEAD, DELETE | `/1.0/images/{fingerprint}` | Read or delete image metadata |
+| GET, HEAD | `/1.0/images/{fingerprint}/export` | Export image metadata and rootfs |
+| GET, HEAD, POST | `/1.0/images/{fingerprint}/aliases` | List or create aliases |
+| DELETE | `/1.0/images/{fingerprint}/aliases/{name}` | Delete an alias |
+| GET, HEAD | `/1.0/operations/{uuid}` and `/wait` | Read operation state |
+| GET, HEAD | `/streams/v1/index.json`, `/streams/v1/images.json` | Public simplestreams discovery |
+| GET, HEAD | `/streams/v1/images/{fingerprint}/{file}` | Download a public image file |
+| POST | `/api/{version}/images/copies` | Copy an authorized Incus image between registries |
+
+SimpleStreams discovery and file downloads are public and include public images
+only. These routes implement the listed operations; they do not establish full
+Incus REST or simplestreams protocol compatibility. See [Integrations](integrations.md)
+for related client and storage limitations.

@@ -6,6 +6,18 @@ The server includes a partial `/v2/` interface for registry version, manifests,
 blobs, uploads, and tag listing. See [API](api.md#oci-distribution-v2).
 Compatibility with arbitrary OCI clients is not established.
 
+## Incus and simplestreams
+
+The server exposes Incus-compatible metadata, image, alias, export, and
+operation routes under `/1.0/`. These routes use the server's authenticated
+identity and image access rules. Public simplestreams discovery is available
+at `/streams/v1/index.json` and `/streams/v1/images.json`; public image files
+are served from `/streams/v1/images/{fingerprint}/{file}`. The client supports
+Incus image push, pull, copy, tag, and removal operations. See the
+[API route reference](api.md#incus-and-simplestreams) for methods and access
+details. The implemented subset does not claim full Incus or simplestreams
+protocol compatibility.
+
 ## Database and storage
 
 The configuration model includes SQLite and external database settings. Local

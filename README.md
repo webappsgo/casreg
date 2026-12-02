@@ -20,15 +20,6 @@ browsing and a server-rendered interface, management API, and native CLI. The
 full product described in [IDEA.md](IDEA.md) remains under implementation.
 
 
-## Quick Start
-
-This project does not yet publish a verified release binary or container
-image. Build the server image from a checkout with `make docker`, then start
-the supplied Compose configuration with
-`docker compose -f docker/docker-compose.yml up -d`. Review its ports,
-volumes, and settings before deployment. See
-[Installation](docs/installation.md) for details.
-
 ## Official Site
 
 The official project site is the [casreg GitHub repository](https://github.com/webappsgo/casreg).
@@ -51,15 +42,26 @@ The official project site is the [casreg GitHub repository](https://github.com/w
   changes.
 - Local and S3-compatible content-addressed storage. Linux NFS requires an
   already mounted export whose source the server verifies.
-- OCI layout operations, remote copy/tag/delete, shell integration, and an
-  interactive terminal interface in the CLI.
+- OCI layout and Incus image operations, remote copy/tag/delete, shell
+  integration, and an interactive terminal interface in the CLI.
 
-Incus and simplestreams APIs, pull-through caching, replication, and complete
-vulnerability scanning are unfinished. The scan endpoint currently records a
-pending scan; it does not run Trivy. See [TODO.AI.md](TODO.AI.md) for current
-implementation gaps and [IDEA.md](IDEA.md) for product scope.
+Incus REST and simplestreams routes are present, while full protocol
+compatibility, pull-through caching, replication, and complete vulnerability
+scanning remain unfinished. The scan endpoint currently records a pending
+scan; it does not run Trivy. [IDEA.md](IDEA.md) describes the intended product
+scope.
 
 ## Production
+
+This project does not yet publish a verified release binary or container
+image. Build the server image from a checkout with `make docker`, then start
+the supplied Compose configuration with
+`docker compose -f docker/docker-compose.yml up -d --pull never`. The Compose
+file sets `pull_policy: always`; `--pull never` makes the application use the
+locally built image instead of attempting to pull the unpublished image.
+Review its ports,
+volumes, and settings before deployment. See
+[Installation](docs/installation.md) for details.
 
 No GitHub release or published deployment image is available yet. Until the
 release workflow publishes verified artifacts, build and run casreg from the
@@ -117,7 +119,7 @@ the Compose stack locally:
 
 ```bash
 make docker
-docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml up -d --pull never
 ```
 
 Review the Compose file's ports, persistent volumes, and environment settings
@@ -137,6 +139,8 @@ casreg-cli [--server URL] [--token TOKEN] list [registries|repositories|tags]
 casreg-cli [--server URL] [--token TOKEN] search TERMS...
 casreg-cli [--server URL] [--token TOKEN] push OCI_LAYOUT IMAGE
 casreg-cli [--server URL] [--token TOKEN] pull IMAGE OCI_LAYOUT
+casreg-cli [--server URL] [--token TOKEN] push --type incus METADATA ROOTFS casreg:ALIAS
+casreg-cli [--server URL] [--token TOKEN] pull --type incus casreg:ALIAS DIRECTORY
 casreg-cli [--server URL] [--token TOKEN] copy SOURCE_IMAGE DESTINATION_IMAGE
 casreg-cli [--server URL] [--token TOKEN] tag SOURCE_IMAGE DESTINATION_IMAGE
 casreg-cli [--server URL] [--token TOKEN] rm IMAGE
@@ -151,11 +155,12 @@ casreg-cli --shell init [SHELL]
 `push` and `pull` exchange OCI image layouts; `copy`, `tag`, and `rm` operate on
 remote image references; and `get` sends an authenticated GET request to an
 absolute `/api/` path. `login` saves an API token in the private client config
-and `logout` removes it. The default server is `http://localhost:8080`, which
-can be overridden with `CASREG_SERVER`. Tokens can come from `--token`, a
+and `logout` removes it. Configure the server with `--server`, `CASREG_SERVER`,
+`CASREG_SERVER_PRIMARY`, or the client profile; there is no built-in server
+origin. Tokens can come from `--token`, a
 private `--token-file`, `CASREG_TOKEN`, or the user's config directory. The
-server and client provide shell completion generators; Incus client operations
-are not implemented yet. See the [CLI reference](docs/cli.md).
+server and client provide shell completion generators. See the
+[CLI reference](docs/cli.md) for OCI and Incus client operations.
 
 ## Configuration
 
@@ -165,7 +170,7 @@ then environment overrides. Defaults include:
 | Setting | Default |
 | --- | --- |
 | Config directory | Platform-specific; overridable with `CONFIG_DIR` or `--config` |
-| Listen address | `0.0.0.0` with a random available port from 64000–64999 outside application containers |
+| Listen address | `0.0.0.0` with a random available HTTP port from 64000–64999 outside application containers; `server.port` also accepts an HTTP,HTTPS pair |
 | API version | `v1` |
 | Admin path | `administration` |
 | Database | SQLite at `{DATABASE_DIR}/server.db`, defaulting to `{DATA_DIR}/db/server.db` |
@@ -211,9 +216,6 @@ and `/api/mcp` and requires a bearer token.
 - Read the [security guidance](docs/security.md) before using this project with
   production images or credentials.
 
-This software is provided "as is" without warranty of any kind. Third-party
-service terms apply when the software connects to external services.
-
 ---
 
 ## Development
@@ -248,7 +250,18 @@ the multi-architecture release images.
 
 ## Disclaimer
 
-This software is provided "as is" without warranty of any kind. Third-party service terms apply when the software connects to external services.
+This software is provided "as is" without warranty of any kind. Use it at
+your own risk.
+
+- **No warranty:** The authors are not responsible for damages, data loss, or
+  other issues arising from use of this software.
+- **Third-party services:** External services have their own terms of service.
+- **Security:** No software can be guaranteed free of vulnerabilities.
+- **Production use:** Evaluate the software and deployment environment before
+  using it in production.
+
+By using this software, you acknowledge that you have read and understood this
+disclaimer.
 
 ## License
 

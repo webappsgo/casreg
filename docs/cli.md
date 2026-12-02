@@ -42,7 +42,7 @@ tag/remove actions.
 ## Server and authentication
 
 There is no compiled server URL. Set `server.primary` in the profile,
-`CASREG_SERVER_PRIMARY`, or pass `--server`. Authentication can use `--token`, a private
+`CASREG_SERVER_PRIMARY` or `CASREG_SERVER`, or pass `--server`. Authentication can use `--token`, a private
 `--token-file`, `CASREG_TOKEN`, or the token saved by `login` in the user's
 configuration directory (`webappsgo/casreg/token`). The command line token
 option is convenient for automation but can be visible to local process

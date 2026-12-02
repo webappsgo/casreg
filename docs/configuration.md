@@ -14,11 +14,13 @@ settings whose integrations remain incomplete.
 | `CASREG_API_VERSION` | `v1` | Version segment used for versioned API routes. |
 | `CASREG_ADMIN_PATH` | `administration` | Path segment for server administration pages and API. |
 | `CASREG_HOST` | `0.0.0.0` | Listen host. |
-| `CASREG_PORT` | Random available port in 64000–64999 outside application containers; `80` in application containers | Listen port. |
+| `CASREG_PORT` | Random available port in 64000–64999 outside application containers; `80` in application containers | One listen port or an `HTTP,HTTPS` pair such as `80,443`. |
 | `CASREG_BASE_URL` | `/` | URL path prefix used in generated links. Trusted `X-Forwarded-Prefix`, `X-Forwarded-Path`, or `X-Script-Name` values take precedence per request. Request routing beneath this prefix is not implemented yet. |
 | `MODE` | `production` | Application mode: `production`, `development`, or `debug`; shown by public health status. |
 | `CASREG_HEALTHZ_ROOT_ENABLED` | `false` | Mount `/healthz` directly to the same public health handler. |
 | `PUBLIC_ORIGIN` | unset | HTTPS origin used for account activation links (`server.public_origin`). Without it, a valid `DOMAIN` entry is required before an admin can create an account. |
+| `CASREG_FQDN` | unset | Configured hostname used to select a TLS certificate when `server.public_origin` is unset. |
+| `CASREG_SSL_ENABLED` | `false` | Enable HTTPS on a single configured port. |
 | `CASREG_DEBUG` | `false` | Debug mode. |
 | `CASREG_MAX_REQUEST_SIZE` | `104857600` | Maximum request size in bytes (100 MiB). |
 | `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
@@ -32,8 +34,29 @@ only when the immediate peer is a configured trusted proxy. The resolver checks
 global interface addresses. Scheme uses `X-Forwarded-Proto`,
 `X-Forwarded-Ssl`, and `X-Url-Scheme` before the connection scheme. A configured
 forwarded port overrides the host port, and default ports are omitted. When no
-safe host resolves, generated absolute URLs are empty. Host learning, onion and
-I2P address selection, and startup URL reporting are not implemented yet.
+safe host resolves, generated absolute URLs are empty. Onion/I2P request-origin
+selection and the exposed address entries on discovery are implemented. Host
+learning and startup URL reporting are not implemented yet.
+
+## HTTP and HTTPS listeners
+
+`server.port` accepts one port or a quoted pair. In a pair, the first value is
+HTTP and the second is HTTPS. `PORT`, `CASREG_PORT`, and `--port` accept the
+same format. A single port of `443`, or `server.ssl.enabled: true`, runs HTTPS
+on the configured port. A pair opens both listeners. Port changes require a
+restart.
+
+HTTPS currently loads a matching, unexpired certificate and key in this order:
+
+1. `/etc/letsencrypt/live/domain/{fullchain.pem,privkey.pem}`
+2. `/etc/letsencrypt/live/{fqdn}/{fullchain.pem,privkey.pem}`
+3. `{config_dir}/ssl/letsencrypt/{fqdn}/{fullchain.pem,privkey.pem}`
+4. `{config_dir}/ssl/local/{fqdn}/{cert.pem,key.pem}`
+
+The FQDN comes from `server.public_origin`, `server.fqdn`, `CASREG_FQDN`, or
+`DOMAIN`. The certificate hostname must match it. If HTTPS is enabled and no
+valid certificate is found, startup fails. Automatic ACME issuance and renewal
+are not implemented yet.
 
 ## Application identity
 

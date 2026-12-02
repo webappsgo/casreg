@@ -30,15 +30,19 @@ findings are fixed and committed.
 
 - [ ] Health: app startup primes and serves a cached provider refreshed every
   30 seconds. It probes the database, configured Redis, disk write/free space,
-  and scheduler heartbeat, and maps core failure status. Cluster remains
-  hard-coded disabled; Tor/I2P and dataset checks have no live providers or
-  dependency registry; restart and maintenance managers are not wired; Redis
-  fallback state does not observe whether the in-process limiter actually
+  and scheduler heartbeat, and maps core failure status. Tor/I2P health comes
+  from their runtime managers, I2P has a separate SAM probe, and public overlay
+  hostnames are gated by their respective `expose` settings. HTML feature/check
+  rows and JSON core fields/checks/features now use the PART 13 order. Cluster
+  remains hard-coded disabled;
+  dynamic dataset checks and config-restart/maintenance managers are not wired;
+  Redis fallback state does not observe whether the in-process limiter actually
   serves requests. Organizations currently share the `Users.Enabled` flag
-  because no independent organization toggle is wired. Verify status
-  precedence and every status/rendering format against PART 13. Request totals
-  persist, rolling buckets are retained, in-flight requests are counted,
-  configured mode is reported, and shutdown flushes counters.
+  because no independent organization toggle is wired. JSON/text/HTML status
+  precedence and full rendering conformance still need verification against
+  PART 13. Request totals persist, rolling buckets are retained, in-flight
+  requests are counted, configured mode is reported, and shutdown flushes
+  counters.
 - [ ] Scheduler: cluster-safe ownership, missed-run catch-up, retry policy,
   and configured timezone behavior remain incomplete.
 
