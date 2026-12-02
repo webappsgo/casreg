@@ -67,6 +67,14 @@ required verification are complete.
   `DATABASE_URL` / `DATABASE_DRIVER` seed persisted first-run settings instead
   of overriding saved values later; `CACHE_URL` now does the same and its
   credential-bearing URL configures the Redis/Valkey client from `secrets.yml`.
+  The shared `config.ParseBool`, `ParseBoolOrDefault`, `IsTruthy`, and `IsFalsy`
+  helpers now implement the PART 5 value set, and direct `strconv.ParseBool`
+  calls have been removed. Server configuration flags and YAML, JSON boolean
+  request fields, forms, query parameters, CLI boolean flags, and confirmation
+  prompts now use the shared parser; invalid request values follow each route's
+  documented error or preferences exception. This parsing work is implemented,
+  while the broader configuration schema, reload, migration, and precedence
+  requirements below remain open.
   Remaining config gaps include required section ordering, reload watchers with
   last-good file retention, read-only migration behavior, and broader
   precedence coverage for conflicting or partially read-only area files.
@@ -259,6 +267,14 @@ required verification are complete.
   incomplete.
 
 ## High (P1)
+
+- [ ] Finish PART 16's installable/offline PWA contract. Added a generated
+  manifest and build-stamped worker, platform icons and splash screens,
+  install/update controls, translated offline fallback text, public-page
+  variant checks, and operator docs. Still required: browser tests of worker
+  installation and offline behavior, stronger cache quota/expiry verification,
+  and a complete review of update/reconnect behavior against the full PWA
+  requirements.
 
 - [ ] Complete the support system defined in IDEA.md and SPEC.md. Ticket
   records persist tags, bot metadata, resolution, work time, reopen history,

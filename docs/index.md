@@ -36,6 +36,7 @@ See [Installation](installation.md) for binary and service setup.
 - [Administration](admin.md)
 - [Public information pages](api.md#public-information-pages)
 - [Security](security.md)
+- [Install and offline use](pwa.md)
 - [Integrations](integrations.md)
 - [Development](development.md)
 - [Translation](translating.md)

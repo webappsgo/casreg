@@ -42,6 +42,8 @@ The official project site is the [casreg GitHub repository](https://github.com/w
   changes.
 - Local and S3-compatible content-addressed storage. Linux NFS requires an
   already mounted export whose source the server verifies.
+- Installable PWA with build-stamped updates and offline fallbacks for eligible
+  public pages; authenticated pages and API traffic remain online-only.
 - OCI layout and Incus image operations, remote copy/tag/delete, shell
   integration, and an interactive terminal interface in the CLI.
 

@@ -90,9 +90,11 @@ findings are fixed and committed.
 - [ ] Admin panel: dashboard, setup, general settings, profile/security,
   scheduler, user management/moderation, organization and registry listings,
   statistics, appearance preferences, admin security, and server-admin token
-  metadata are mounted. AI.md's required page/action inventory remains only
-  partly mounted; settings, SSL, network, web/pages/branding, email, backup,
-  logs/audit, agent, and update surfaces still need implementation and route
+  metadata are mounted. General settings, branding, privacy, update settings,
+  SSL, email, and overlay pages are also mounted. AI.md's required
+  page/action inventory remains only partly mounted: update check/apply/
+  dismiss actions, network settings, web/content pages, backup, logs/audit,
+  agent and other management surfaces still need implementation and route
   parity. Owner-scoped server-admin token list/revoke/rotate APIs and
   no-JavaScript token mutations exist. The admin profile API returns safe
   account metadata and changes the password with policy/history checks and an
@@ -143,6 +145,9 @@ findings are fixed and committed.
 - [ ] IDEA.md's mandatory OCI, Incus, simplestreams, discovery, scanning,
   replication, SSO, analytics, Tor/I2P, and related product behavior is
   incomplete.
+- [ ] PART 16 PWA contract is absent: there is no `/manifest.json`, `/sw.js`,
+  install metadata, or safe public-only offline response/cache behavior.
+  `TODO.AI.md` tracks the implementation and browser verification.
 
 ## Pass 6: Code Flow Trace
 
