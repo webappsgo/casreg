@@ -367,6 +367,29 @@ account fields and hides private user profiles unless the user enabled
 organization visibility. Public organization pages list public registries and
 up to six public repositories per registry, ordered by pull count.
 
+### Notifications
+
+The regular-user notification center is `/users/notifications`. Its history is
+newest first and scoped to the authenticated user. The server-admin center is
+`/server/{admin_path}/{admin_username}/notifications`; it is scoped to the
+signed-in administrator, whose username must match the path.
+
+| Method | Path | Access and behavior |
+|---|---|---|
+| GET, HEAD | `/api/{version}/users/notifications` | User Bearer token; own history, optionally filtered with `?unread=true` or `?unread=false` |
+| POST | `/api/{version}/users/notifications/{notification_id}/read` | User Bearer token; marks only the owner's notification read |
+| POST | `/api/{version}/users/notifications/read-all` | User Bearer token; marks only the owner's notifications read |
+| DELETE | `/api/{version}/users/notifications` | User Bearer token; clears only the owner's notification history |
+| GET, HEAD | `/api/{version}/server/{admin_path}/{admin_username}/notifications` | Admin Bearer token; own history, optionally filtered with `?unread=true` or `?unread=false` |
+| POST | `/api/{version}/server/{admin_path}/{admin_username}/notifications/{notification_id}/read` | Admin Bearer token; marks only the owner's notification read |
+| POST | `/api/{version}/server/{admin_path}/{admin_username}/notifications/read-all` | Admin Bearer token; marks only the owner's notifications read |
+| DELETE | `/api/{version}/server/{admin_path}/{admin_username}/notifications` | Admin Bearer token; clears only the owner's notification history |
+
+The browser centers use session authentication and CSRF-protected forms for
+mark-read, mark-all-read, and clear actions. Audit events remain available
+after clearing notification history. Preference APIs and live notification
+WebSocket channels are still in progress.
+
 The browser forms work without JavaScript and require the normal CSRF token:
 `GET, HEAD, POST /users`, `/users/settings`, and
 `/users/settings/{privacy,appearance,notifications}`, plus

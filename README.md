@@ -28,8 +28,8 @@ The official project site is the [casreg GitHub repository](https://github.com/w
 - Public landing, search, image detail, documentation, health, and security
   reporting pages.
 - User registration, login, public `/username` profiles, account/settings
-  pages, separate account/notification emails, password/security endpoints, API
-  tokens, and support-ticket handlers.
+  pages, separate account/notification emails, password/security endpoints,
+  owner-scoped notification centers, API tokens, and support-ticket handlers.
 - Organization public profiles at `/orgs/{slug}` and shared root vanity URLs,
   with filtered member lists, organization-owned registries, and raster avatar
   uploads.

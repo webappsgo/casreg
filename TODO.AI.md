@@ -203,13 +203,15 @@ required verification are complete.
   Admin invite/reset flows, password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
   listed lifecycle paths remain incomplete.
-  The admin chrome does not yet show the AI.md-required count and usernames of
-  currently logged-in administrators; only usernames and online state may be
-  shown, with no IP, session duration, last activity, or device details.
-  The user/admin notification centers, bell dropdowns, owner-scoped history and
-  mutation routes, notification-preference APIs, and authenticated WebSocket
-  channels specified in PART 18 are not implemented; the existing notification
-  model and user preference form do not satisfy those contracts.
+  The admin chrome now shows the count and usernames of currently logged-in
+  administrators from active, unexpired sessions; it excludes IP, session
+  duration, last activity, and device details. Verification remains open.
+  User/admin history pages, owner-scoped list/read/read-all/clear routes, and
+  authenticated header summaries are now implemented with separate user and
+  admin notification ownership; focused verification remains open. The
+  notification-preference APIs and authenticated WebSocket channels specified
+  in PART 18 remain incomplete, as do notification policy settings and event
+  coverage.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
   content-addressed operations, rooted local filesystem access with symlink
   escape protection, and Linux validation of pre-mounted NFS exports are

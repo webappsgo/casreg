@@ -149,3 +149,18 @@ metadata for the Bearer token used by the caller and can rotate that token
 once. The browser profile action that issues a first token is not yet
 available; the browser-session regeneration behavior needs clarification
 because the page has no current Bearer token.
+
+## Notification center and online sessions
+
+The admin header shows the signed-in administrator's notification count and
+recent items. Its center is
+`/server/{admin_path}/{admin_username}/notifications`; the matching API is
+`/api/{version}/server/{admin_path}/{admin_username}/notifications`. Each
+administrator has separate notification records. Mark-read, mark-all-read,
+and clear actions apply only to the signed-in administrator and use
+CSRF-protected browser forms or the admin Bearer token.
+
+The header also shows the number and usernames of administrators with an
+active, unexpired browser session. It does not expose their IP addresses,
+session duration, last activity, or device details. Notification preference
+management and live notification WebSocket channels remain in progress.

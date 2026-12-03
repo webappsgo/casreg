@@ -25,7 +25,8 @@ See [Installation](installation.md) for binary and service setup.
 - User and organization accounts with registry and repository management.
 - Partial OCI Distribution V2 and Incus REST/simple-streams support.
 - Local and S3-compatible image storage, with Linux pre-mounted NFS support.
-- Server-rendered account, support, and administration pages.
+- Server-rendered account, support, and administration pages with separate,
+  owner-scoped user and administrator notification centers.
 
 ## Documentation
 
