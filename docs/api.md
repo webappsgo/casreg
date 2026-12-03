@@ -518,6 +518,18 @@ The default server administration prefix is
   return `422` and queue failures return a sanitized `502` response.
 
 The routes above describe the currently registered server administration API.
+
+The Logs API provides `GET /logs` metadata, `GET /logs/{type}` with bounded
+newest-first entries and opaque pagination cursors, and
+`GET /logs/{type}/download`. Entry filters accept a literal `q`, `limit` up to
+500, and inclusive/exclusive UTC RFC 3339 `since` and `until` bounds. `DELETE
+/logs/{type}` truncates file logs; audit-log deletion returns `403` because
+audit records are append-only. These paths are relative to the server
+administration API prefix. The matching session-authenticated pages are
+`/server/{admin_path}/logs` and `/server/{admin_path}/logs/{type}`.
+Audit entries also accept `category`, `severity`, `result`, `actor`, and `ip`
+filters. Audit downloads support `format=json|csv` and `range=current|matching|
+full`; JSON is newline-delimited, and exports apply the audit masking rules.
 The browser dashboard remains a limited server-rendered surface; see
 [Administration](admin.md) for the available pages and controls.
 

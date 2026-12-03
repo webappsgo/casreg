@@ -47,6 +47,31 @@ installs are available through `casreg --update check` and `casreg --update`;
 scheduled staging, readiness confirmation, rollback, and update notifications
 are still unfinished.
 
+The Logs page at `/server/{admin_path}/logs` lists configured access, server,
+error, security, debug, and audit logs. A selected log view supports bounded
+newest-first search and UTC RFC 3339 time filters, downloads the log, and
+allows typed `CLEAR` truncation for file logs. Audit entries are read-only.
+The audit viewer also filters by category, severity, result, actor, and IP;
+GET exports provide JSONL or CSV for the current page, matching filters, or
+the full file. Audit timestamps display in the server's local timezone while
+date filters remain UTC.
+Bearer-authenticated API routes under `/api/{version}/server/{admin_path}/logs`
+provide log metadata, filtered entries with opaque cursors, downloads, and
+truncation for file logs. The runtime currently writes configured server,
+error, access, security, and debug files, with credential redaction and
+per-kind text, JSON, or protocol format selection. Size and time rotation plus
+retention are checked when an event is written and by the daily `log_rotation`
+scheduled task, including while files are idle. The configured audit JSONL
+file is authoritative: each record has a ULID and SHA-256 chain, is
+synchronized before its database mirror is attempted, and is verified at
+startup and rotation. The audit viewer and download read that file, so a
+missing database mirror does not hide an event. Rotation preserves the chain
+anchor even when `keep: none` removes the archived file. A configured valid
+system-mode group receives read access through the audit directory; otherwise
+the audit file and anchor remain private. Remote log delivery and cross-host
+tamper protection are not implemented. File-backed log views show unavailable
+when the configured log file does not exist.
+
 ## First-run setup
 
 On server startup, casreg initializes a first-run setup token if one is needed.

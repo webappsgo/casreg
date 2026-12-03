@@ -93,9 +93,20 @@ findings are fixed and committed.
   metadata are mounted. General settings, branding, privacy, update settings,
   SSL, email, and overlay pages are also mounted. AI.md's required
   page/action inventory remains only partly mounted: update check/apply/
-  dismiss actions, network settings, web/content pages, backup, logs/audit,
-  agent and other management surfaces still need implementation and route
-  parity. Owner-scoped server-admin token list/revoke/rotate APIs and
+  dismiss actions, network settings, web/content pages, backup, agent and other
+  management surfaces still need implementation and route parity. The logs
+  page and Bearer API now support filtered bounded entries, downloads, file-log
+  truncation, immutable audit entries, and page metadata. The logging runtime
+  now writes configured server/error/access/security/debug streams with
+  credential redaction, event-triggered rotation/retention, and scheduled
+  rotation of idle files. Audit JSONL is authoritative with ULID IDs, masked
+  fields, fsynced appends, hash-chain verification, rotation anchors, and
+  file-based viewer/download, category/severity/result/actor/IP filters, and
+  JSONL/CSV export by current page, matching filters, or full file. Broad event
+  coverage, best-effort mirror failure handling, rotation edge cases, remote
+  sinks, and route-inventory parity remain incomplete.
+  Owner-scoped
+  server-admin token list/revoke/rotate APIs and
   no-JavaScript token mutations exist. The admin profile API returns safe
   account metadata and changes the password with policy/history checks and an
   audit event. The admin profile token API returns and rotates the

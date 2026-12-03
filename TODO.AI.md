@@ -11,7 +11,8 @@ required verification are complete.
   commands. Value-taking command-help pre-scan now handles both help forms for
   shell, service, maintenance, and update without loading runtime config.
   Server `--help` now includes the documented version, description, shared
-  flags, full server flag inventory, and command-help hints.
+  flags, full server flag inventory, command-help hints, and runtime exit
+  statuses. Maintenance help lists setup-token and its permission exit status.
   Server flag parse and validation failures now return one usage diagnostic
   with a `--help` hint instead of Go flag-parser duplicate output.
   Public autodiscovery and bearer token-check
@@ -20,10 +21,18 @@ required verification are complete.
   bash/zsh/fish/PowerShell completions and init commands; filesystem flags
   resolve and override path settings. Manual update check/install and branch
   selection now use the channel-aware release selector, HTTPS download,
-  checksum verification, protected replacement, and re-exec. The staged
+  checksum verification, protected replacement, and re-exec. The pending
+  first-run setup token can now be rotated only by an elevated operator on an
+  interactive TTY; its owner-only hash is atomically replaced, the config
+  directory is secured, and plaintext is disclosed once. The staged
   automatic updater, readiness/watchdog and rollback lifecycle, most
   maintenance commands, daemon behavior, full status/output/exit-code rules,
-  and the shared-flag contract remain incomplete.
+  and the shared-flag contract remain incomplete. Unix host PID files now use
+  the current executable identity, remove stale entries without deleting a
+  replacement, enforce directory modes, and are removed only by their owner;
+  lifecycle/status and directory-mode tests pass. The early PID peek/order,
+  service-account PID-directory ownership, Windows SCM status reporting, and
+  the full status output/exit-code contract remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
@@ -227,7 +236,13 @@ required verification are complete.
   flows, browser profile-token issuance, and other admin profile/security
   actions remain incomplete.
   Full configurable privacy/terms content and shared page-shell/header
-  conformance across all page families remain incomplete. The contact page now renders a chooser and type-specific forms,
+  conformance across all registered page families remain incomplete. The
+  browser crawl now applies shared HTML structure, skip-link, inline-code,
+  image-alt, form-label/CSRF, and table checks to linked public and authenticated
+  admin pages with JavaScript disabled; error-shell checks cover common 4xx and
+  5xx statuses. Registry-wide direct rendering, header allow-list, breadcrumb
+  cardinality, accessibility/contrast, and the full responsive viewport matrix
+  still need coverage. The contact page now renders a chooser and type-specific forms,
   exposes a versioned GET descriptor, supports the two-step API/HTML review,
   simple/provider CAPTCHA verification, and derives security IDs and links from
   the installation secret. Security report body and contact data are now
@@ -250,7 +265,19 @@ required verification are complete.
   provider CI still needs a post-push run. The
   MCP help page and JSON route are now mounted. Server-admin token first-issue
   browser flow and passkeys remain incomplete; user token and active-session
-  management are available.
+  management are available. The admin logs page and Bearer API now list
+  supported logs, render bounded newest-first filtered entries with opaque
+  cursors, redact sensitive values, download logs, and protect file-log
+  truncation with CSRF and typed confirmation; audit logs are immutable. The
+  PART 19 now has typed per-kind settings, mode-based level defaults,
+  credential-redacted server/error/access/security/debug files, access
+  formatters, time/size rotation, retention, and the daily task that rotates
+  idle files. Audit JSONL is authoritative, with ULID IDs, masked fields,
+  fsynced appends, hash-chain verification, a rotation anchor, and file-based
+  viewer/download. The database remains a mirror. Remaining logging gaps
+  include broad event coverage, best-effort database-mirror failure handling,
+  production lifecycle and rotation edge-case verification, remote Loki/syslog
+  delivery, and the other pages and actions listed above.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
   push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
   analytics, webhooks, and supply-chain behavior. OCI manifest deletion now
@@ -271,10 +298,14 @@ required verification are complete.
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,
   install/update controls, translated offline fallback text, public-page
-  variant checks, and operator docs. Still required: browser tests of worker
-  installation and offline behavior, stronger cache quota/expiry verification,
-  and a complete review of update/reconnect behavior against the full PWA
-  requirements.
+  variant checks, and operator docs. Browser E2E now verifies secure-context
+  worker installation, manifest requirements, service-worker control and an
+  offline navigation fallback, offline/reconnected indicators, 50 MiB quota
+  trimming and stale-entry expiry; build-stamp cookies are tested for clearnet,
+  Tor, and I2P semantics. A browser regression now verifies the accepted-update
+  `SKIP_WAITING` message and `controllerchange` reload path. A real
+  updated worker install/handover and full server-restart backoff behavior still
+  need browser verification.
 
 - [ ] Complete the support system defined in IDEA.md and SPEC.md. Ticket
   records persist tags, bot metadata, resolution, work time, reopen history,

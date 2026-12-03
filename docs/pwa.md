@@ -2,7 +2,8 @@
 
 casreg serves a web app manifest at `/manifest.json` and a build-specific
 service worker at `/sw.js`. The worker is available under the configured
-server base path and requires HTTPS in browsers, except on localhost.
+server base path. Browsers require a secure context: HTTPS, localhost, or a Tor
+onion service. I2P eepsites use plain HTTP and do not support service workers.
 
 ## Install
 
@@ -14,7 +15,10 @@ icons, a standalone display mode, and a Preferences shortcut.
 ## Offline access
 
 The worker precaches the shared application styles, JavaScript, and app icons.
-It keeps a small, time-limited cache of static resources. Image detail, About,
+Its cache is limited to 50 MiB and removes entries older than seven days. Before
+each page write, the worker checks the browser's available storage estimate
+when that API is supported. Browser E2E verifies quota trimming and stale-entry
+eviction. Image detail, About,
 Terms, Help, disclosure policy, and security acknowledgments pages may be
 stored as navigation fallbacks when the configured public origin exactly
 matches the request host and their content is stable across visitors. Home and
@@ -25,6 +29,12 @@ Authenticated, administrative, token-bearing, and form pages are not stored.
 API, registry protocol, upload, and cross-origin requests bypass the worker.
 Offline navigation misses receive a generated 503 page. The worker never
 queues a form submission or writes credentials to browser storage.
+
+Every successful top-level HTML navigation sets a public build-stamp cookie.
+When the stamp changes, the response asks the browser to clear its HTTP and
+service-worker caches while preserving session and preference cookies. The
+page also has a one-time recovery watchdog for browsers that stall during this
+purge.
 
 ## Updates
 
