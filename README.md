@@ -166,8 +166,10 @@ command-line arguments or commit them to configuration examples.
 
 ## API
 
-The versioned management API is rooted at `/api/v1/`. Implemented route groups
-include authentication, users, tokens, organizations, registries,
+The versioned management API is rooted at `/api/v1` without a trailing slash.
+That root returns the same public discovery document as `/api/autodiscover`;
+`/api/v1/` redirects to `/api/v1`. Implemented route groups include
+authentication, users, tokens, organizations, registries,
 repositories, tags, support tickets, and server-admin profile email, password,
 and token handlers. The OCI route
 set is rooted at `/v2/` and remains partial: nested repository names and some

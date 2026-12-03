@@ -89,6 +89,7 @@ paired versioned API contract where one exists.
 | `/images/{registry}/*` | `GET` | View public image details, tags, security status, and pull instructions | `/api/{api_version}/registries/{registry}/repositories/{repository}` |
 | `/images/{registry}/*` | `HEAD` | Public image detail metadata | `/api/{api_version}/registries/{registry}/repositories/{repository}` |
 | `/server/{admin_path}/{username}/preferences` | `GET` | Manage administrator appearance preferences | — |
+| `/server/{admin_path}/{username}/preferences` | `HEAD` | Administrator appearance preferences metadata | — |
 | `/server/{admin_path}/{username}/preferences` | `POST` | Save administrator appearance preferences | — |
 | `/support/tickets` | `GET` | List the signed-in user's tickets or the support queue | `/api/{api_version}/support/tickets` |
 | `/support/tickets` | `HEAD` | Support ticket list metadata | `/api/{api_version}/support/tickets` |

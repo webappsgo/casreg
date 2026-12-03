@@ -13,6 +13,9 @@ JSON error messages follow the request language resolved from `?lang=`, the
 
 | Method | Path | Access |
 |---|---|---|
+| GET | `/api/{version}` | Public discovery document; same envelope as `/api/autodiscover` |
+| GET | `/api/{version}/` | Permanent redirect to the canonical API root without a trailing slash |
+| GET | `/api/autodiscover` | Public client discovery metadata |
 | GET | `/server/healthz` | Public health page |
 | HEAD | `/server/healthz` | Header-only public health status |
 | GET | `/api/healthz` | Public JSON health alias |
@@ -137,7 +140,9 @@ optional `query`, `os`, `architecture`, `page`, and `limit` arguments;
 `publicImage` accepts a registry and repository name. Private registries and
 repositories are omitted. Visitor-personalized preference reads and the GET
 that imports preferences by writing cookies are not GraphQL fields; neither
-are the GraphQL transport route or redirect-only GET routes. Other public REST
+are the GraphQL transport route, redirect-only GET routes, or API description
+documents. The typed `apiRoot` field exposes the versioned API root discovery
+document. Other public REST
 reads still lack GraphQL resolvers in the current schema. A GET without a
 `query` returns usage text.
 The GraphiQL page and its pinned React/GraphiQL assets are served locally, and a

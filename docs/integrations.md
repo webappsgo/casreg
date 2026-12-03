@@ -34,9 +34,11 @@ native application association file, webhook integration, or federation
 protocol. SMTP settings exist, but notification delivery should not be
 assumed operational.
 
-The public `GET /api/autodiscover` endpoint returns the application name and
-version, current API version, a request-derived or configured server URL, and
-empty CLI/agent version maps. It does not return secrets or configuration.
+The public `GET /api/autodiscover` endpoint and versioned `GET /api/{version}`
+root return the same discovery document with the application name and version,
+current API version, a request-derived or configured server URL, and empty
+CLI/agent version maps. The trailing-slash versioned root redirects to the
+canonical path. These endpoints do not return secrets or configuration.
 `/.well-known/llms.txt` and `/llms.txt` return a plain-text service summary;
 `/.well-known/change-password` directs browsers to the account password page
 or password recovery according to sign-in state. See [Security](security.md)
