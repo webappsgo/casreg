@@ -64,7 +64,10 @@ JSON is available at `/api/swagger`, with the interactive Swagger UI at
 `/server/docs/swagger`; the page links directly to the JSON spec without
 JavaScript. Bearer-protected MCP routes are available. GraphiQL is available at
 `/server/docs/graphql`; its anonymous schema includes public image search and
-repository tag metadata but does not yet mirror every public REST read.
+repository tag metadata. Visitor-personalized preference reads,
+preference-import GETs, the GraphQL transport route itself, and redirect-only
+GETs are not GraphQL fields. Other public REST reads still lack GraphQL fields
+in the current schema.
 
 ## Links
 

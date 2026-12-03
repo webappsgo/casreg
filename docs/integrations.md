@@ -53,6 +53,9 @@ the public sitemap page set. OpenAPI JSON is available at `/api/swagger` and
 explorer is at `/server/docs/graphql`. Its current public read schema is
 partial: it exposes health and information pages, filtered user and
 organization data, public image search, and public repository tag metadata.
-Some public REST reads still have no GraphQL equivalent. The interactive
-Swagger UI is at `/server/docs/swagger` and loads the versioned OpenAPI spec;
+Visitor-personalized preference reads, preference-import GETs, the GraphQL
+transport itself, and redirect-only GETs are not GraphQL fields. Other public
+REST reads still have no GraphQL equivalent in the current schema. The
+interactive Swagger UI is at `/server/docs/swagger` and loads the versioned
+OpenAPI spec;
 the spec is also available at `/api/swagger` for clients without JavaScript.

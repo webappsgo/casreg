@@ -202,7 +202,11 @@ required verification are complete.
   that preserves the current browser session and revokes other browser sessions.
   Admin invite/reset flows, password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
-  listed lifecycle paths remain incomplete.
+  listed lifecycle paths remain incomplete. AI.md's server/user invite
+  acceptance pages and OIDC, LDAP, SAML, and external-username browser flows
+  are not mounted; provider routes must mount when configured. User data-export,
+  request-status, consent-history, and consent-update pages/actions are also
+  missing.
   The admin chrome now shows the count and usernames of currently logged-in
   administrators from active, unexpired sessions; it excludes IP, session
   duration, last activity, and device details. Verification remains open.
@@ -330,16 +334,19 @@ required verification are complete.
   researcher-visible status notification are implemented. PGP-backed encryption
   and notifications, report thanks management, retention, complete status lifecycle,
   full antispam content/link/strike behavior, and contact API error descriptor
-  parity remain incomplete. The GraphQL API is now
+  parity remain incomplete. AI.md's admin disclosure policy, acknowledgments,
+  and keypair pages/actions are not mounted. Administrator appearance
+  preferences now have a PageRegistry entry and IDEA.md route rows. The GraphQL API is now
   mounted at its versioned and unversioned aliases, and the GraphiQL page uses
   the shared public shell with local licensed assets and a no-JavaScript query
   form. The public schema now includes filtered image search and safe repository
   metadata/tag reads. A code-generated SDL snapshot is compared by build/test
-  targets, oversized POST bodies return 413, and GraphiQL maps its palette for
-  dark, light, and automatic themes. Translated descriptions, every REST read's
-  resolver remain incomplete. Snapshot checks run from Make, Docker image
-  builds, and Go jobs across GitHub, Gitea, Forgejo, GitLab, and Jenkins; real
-  provider CI still needs a post-push run. The
+  targets, oversized POST bodies return 413, GraphiQL maps its palette for
+  dark, light, and automatic themes, and REST-backed GraphQL failures preserve
+  the REST error code and HTTP status in `extensions`. Translated descriptions,
+  every REST read's resolver and typed result remain incomplete. Snapshot checks
+  run from Make, Docker image builds, and Go jobs across GitHub, Gitea, Forgejo,
+  GitLab, and Jenkins; real provider CI still needs a post-push run. The
   MCP help page and JSON route are now mounted. Server-admin token first-issue
   browser flow and passkeys remain incomplete; user token and active-session
   management are available. The admin logs page and Bearer API now list

@@ -135,8 +135,11 @@ documentation, filtered public user and organization data, public image search,
 and public repository metadata with safe tag summaries. `searchImages` accepts
 optional `query`, `os`, `architecture`, `page`, and `limit` arguments;
 `publicImage` accepts a registry and repository name. Private registries and
-repositories are omitted. Some public REST reads still lack GraphQL resolvers.
-A GET without a `query` returns usage text.
+repositories are omitted. Visitor-personalized preference reads and the GET
+that imports preferences by writing cookies are not GraphQL fields; neither
+are the GraphQL transport route or redirect-only GET routes. Other public REST
+reads still lack GraphQL resolvers in the current schema. A GET without a
+`query` returns usage text.
 The GraphiQL page and its pinned React/GraphiQL assets are served locally, and a
 native GET form remains available with JavaScript disabled.
 

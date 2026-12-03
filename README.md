@@ -145,8 +145,11 @@ server and client provide shell completion generators. See the
 
 ## Configuration
 
-The server loads `server.yml`, sorted YAML drop-ins in `yaml.d/`, `secrets.yml`,
-then environment overrides. Defaults include:
+The server loads built-in defaults, `server.yml`, sorted YAML drop-ins in
+`yaml.d/`, `secrets.yml`, and supported runtime environment overrides. Direct
+`DATABASE_URL` and `CACHE_URL` variables seed saved connection settings only on
+first run; explicit `${NAME}` and `${NAME:-default}` references in configuration
+values are resolved from the environment on each load. Defaults include:
 
 | Setting | Default |
 | --- | --- |
@@ -176,7 +179,9 @@ OpenAPI JSON is available at `/api/swagger` and
 `/api/graphql` and `/api/{version}/server/graphql`, with its interactive
 GraphiQL page at `/server/docs/graphql`. The current GraphQL schema exposes a
 limited anonymous read surface, including public image search and repository
-tag metadata; it does not yet mirror every public REST read.
+tag metadata. Visitor-personalized preference reads, preference-import GETs,
+the GraphQL transport itself, and redirect-only GETs are not GraphQL fields;
+other public REST reads still lack fields in the current schema.
 The interactive, locally hosted Swagger UI is at `/server/docs/swagger`; it
 loads the versioned OpenAPI document and provides a direct JSON link when
 JavaScript is disabled. The route-derived MCP service is available at `/mcp`
