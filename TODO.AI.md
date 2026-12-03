@@ -206,12 +206,12 @@ required verification are complete.
   The admin chrome now shows the count and usernames of currently logged-in
   administrators from active, unexpired sessions; it excludes IP, session
   duration, last activity, and device details. Verification remains open.
-  User/admin history pages, owner-scoped list/read/read-all/clear routes, and
-  authenticated header summaries are now implemented with separate user and
-  admin notification ownership; focused verification remains open. The
-  notification-preference APIs and authenticated WebSocket channels specified
-  in PART 18 remain incomplete, as do notification policy settings and event
-  coverage.
+  User/admin history pages, owner-scoped list/read/read-all/clear routes,
+  authenticated header summaries, per-user and per-admin notification
+  preference APIs/pages, and authenticated owner-scoped WebSocket channels are
+  implemented; focused verification remains open. Preference policy delivery,
+  integration of each event producer with its declared event/channel choice,
+  email delivery coverage, and complete event coverage remain incomplete.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
   content-addressed operations, rooted local filesystem access with symlink
   escape protection, and Linux validation of pre-mounted NFS exports are
@@ -494,9 +494,11 @@ required verification are complete.
 - [ ] Keep README, SPEC, API/page inventories, examples, support content, and
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB
-  resolution on every page, language settings, the preference API, and all
-  account/admin preference controls. Non-support server pages now render
-  resolved language and direction metadata; preference persistence and other
+  resolution on every page, language settings, and all account/admin
+  preference controls. User notification preferences now have dedicated
+  GET/PATCH API routes; admin notification preferences have a dedicated
+  session page and Bearer API. Non-support server pages now render resolved
+  language and direction metadata; preference persistence and other
   conformance remain. Public HTML now renders a configured,
   CSRF-protected consent banner and persists accept/decline/save choices in a
   server-readable cookie; category controls honor their enabled configuration.

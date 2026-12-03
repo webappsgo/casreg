@@ -377,6 +377,8 @@ signed-in administrator, whose username must match the path.
 | Method | Path | Access and behavior |
 |---|---|---|
 | GET, HEAD | `/api/{version}/users/notifications` | User Bearer token; own history, optionally filtered with `?unread=true` or `?unread=false` |
+| GET | `/api/{version}/users/notifications/preferences` | User Bearer token; read the caller's event and channel preferences |
+| PATCH | `/api/{version}/users/notifications/preferences` | User Bearer token; partially update the caller's event and channel preferences |
 | POST | `/api/{version}/users/notifications/{notification_id}/read` | User Bearer token; marks only the owner's notification read |
 | POST | `/api/{version}/users/notifications/read-all` | User Bearer token; marks only the owner's notifications read |
 | DELETE | `/api/{version}/users/notifications` | User Bearer token; clears only the owner's notification history |
@@ -384,18 +386,31 @@ signed-in administrator, whose username must match the path.
 | POST | `/api/{version}/server/{admin_path}/{admin_username}/notifications/{notification_id}/read` | Admin Bearer token; marks only the owner's notification read |
 | POST | `/api/{version}/server/{admin_path}/{admin_username}/notifications/read-all` | Admin Bearer token; marks only the owner's notifications read |
 | DELETE | `/api/{version}/server/{admin_path}/{admin_username}/notifications` | Admin Bearer token; clears only the owner's notification history |
+| GET | `/api/{version}/server/{admin_path}/{admin_username}/notifications/preferences` | Admin Bearer token; read the caller's event and channel preferences |
+| PATCH | `/api/{version}/server/{admin_path}/{admin_username}/notifications/preferences` | Admin Bearer token; partially update the caller's event and channel preferences |
+| GET | `/api/{version}/users/notifications/ws` | User Bearer token; owner-scoped live events and unread counts |
+| GET | `/api/{version}/server/{admin_path}/{admin_username}/notifications/ws` | Admin Bearer token; owner-scoped live events and unread counts |
 
 The browser centers use session authentication and CSRF-protected forms for
-mark-read, mark-all-read, and clear actions. Audit events remain available
-after clearing notification history. Preference APIs and live notification
-WebSocket channels are still in progress.
+mark-read, mark-all-read, clear, and preference changes. Required security
+events are always enabled and are not stored as user overrides. WebSocket
+browser routes use the same-origin session; API routes use Bearer tokens. Both
+channels send an initial unread count and owner-scoped changes, accept `read`,
+`read_all`, and `pong` messages, and enforce the documented connection and
+frame limits. The browser client reconnects with backoff and polls its
+server-rendered history page. Audit events remain available after clearing
+notification history.
 
 The browser forms work without JavaScript and require the normal CSRF token:
 `GET, HEAD, POST /users`, `/users/settings`, and
 `/users/settings/{privacy,appearance,notifications}`, plus
-`GET, HEAD /users/settings/email` and the email actions below. Browser POST
-actions redirect after successful saves. The profile supports profile text,
-visibility, and avatar upload/reset.
+`GET, HEAD /users/settings/email` and the email actions below. Notification
+email controls are hidden when SMTP is unavailable. Admin notification
+preferences use `GET, HEAD, POST
+/server/{admin_path}/{admin_username}/notifications/preferences`; the route is
+scoped to the signed-in admin and preserves hidden email choices when SMTP is
+unavailable. Browser POST actions redirect after successful saves. The profile
+supports profile text, visibility, and avatar upload/reset.
 
 | Method | Path | Behavior |
 |---|---|---|

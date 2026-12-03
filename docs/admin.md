@@ -162,5 +162,11 @@ CSRF-protected browser forms or the admin Bearer token.
 
 The header also shows the number and usernames of administrators with an
 active, unexpired browser session. It does not expose their IP addresses,
-session duration, last activity, or device details. Notification preference
-management and live notification WebSocket channels remain in progress.
+session duration, last activity, or device details. Each administrator can
+manage event-level WebUI and email delivery at
+`/server/{admin_path}/{admin_username}/notifications/preferences`; security
+events are locked on, and email controls are hidden when SMTP is unavailable.
+The corresponding Bearer API supports `GET` and partial `PATCH` at
+`/api/{version}/server/{admin_path}/{admin_username}/notifications/preferences`.
+The browser notification bell uses an owner-scoped WebSocket, reconnects with
+backoff, and polls the server-rendered history page while disconnected.

@@ -125,10 +125,10 @@ findings are fixed and committed.
   activation-link, and consent-banner templates now live in the embedded
   `.tmpl` bundle; the second-factor page carries the selected language and RTL
   direction. User and admin notification history pages, owner-scoped actions,
-  separate notification storage, header summaries, and admin online-session
-  usernames are implemented; their tests are unverified. Notification
-  preferences, notification WebSockets, and other page families' translation
-  coverage remain open.
+  separate notification storage, header summaries, admin online-session
+  usernames, per-account preference APIs/pages, and owner-scoped notification
+  WebSockets are implemented; their tests are unverified. Notification event
+  producer policy integration and broad translation coverage remain open.
   The shared i18n package now embeds six locale catalogs, validates
   key/placeholder/plural parity and non-empty strings, resolves request
   language, supplies template helpers, and serves locale JSON. Shared public
