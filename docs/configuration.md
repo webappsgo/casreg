@@ -87,8 +87,12 @@ learning and startup URL reporting are not implemented yet.
 `server.port` accepts one port or a quoted pair. In a pair, the first value is
 HTTP and the second is HTTPS. `PORT`, `CASREG_PORT`, and `--port` accept the
 same format. A single port of `443`, or `server.ssl.enabled: true`, runs HTTPS
-on the configured port. A pair opens both listeners. Port changes require a
-restart.
+on the configured port. A pair opens both listeners: the HTTP listener returns
+`308 Permanent Redirect` to the same path and query on HTTPS, preserving the
+request method and body. The redirect uses a configured domain or the resolved
+server hostname, so an untrusted `Host` value cannot set the redirect target.
+ACME HTTP-01 requests, requests from loopback peers, and Tor/I2P requests stay
+on HTTP. Port changes require a restart.
 
 HTTPS loads a matching, unexpired certificate and key. Explicit
 `server.ssl.cert` and `server.ssl.key` paths override automatic lookup. Without

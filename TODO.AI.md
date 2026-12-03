@@ -432,7 +432,10 @@ required verification are complete.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
   integrations required by AI.md. Single/dual HTTP and HTTPS listeners now use
-  validated certificates from the documented system/config lookup order; ACME
+  validated certificates from the documented system/config lookup order. The
+  dual-port HTTP listener now redirects with 308 to a validated HTTPS hostname
+  and serves ACME, loopback, Tor, and I2P exceptions over HTTP; it still needs
+  full integration and overlay verification. ACME
   HTTP-01, TLS-ALPN-01 and DNS-01 issuance, encrypted provider configuration,
   certificate storage, and scheduled renewal are implemented. The SSL admin page
   and redacted settings/renewal APIs now exist with all lego providers and
