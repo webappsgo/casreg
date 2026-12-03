@@ -146,7 +146,9 @@ required verification are complete.
   operator-token authentication, user browser sessions, and the `usr_`/`adm_`
   API login token contract with 2FA continuation. User profile and TOTP security
   pages now use authenticated browser sessions. The user active-session page
-  and owner-scoped list/revoke API are implemented. User API tokens now have an
+  and owner-scoped list/revoke API are implemented; the page uses the shared
+  public shell, localized session times, and CSRF-protected no-JavaScript
+  revocation forms. User API tokens now have an
   authenticated browser management page and owner-scoped list/detail/create/
   rotate/revoke API routes; raw tokens are shown once and hashes stay private.
   Server-admin token list/revoke/rotate APIs now enforce per-admin ownership,
@@ -257,17 +259,22 @@ required verification are complete.
   revoke/rotate actions. The admin profile token API reads and rotates the
   caller's Bearer token, but first-token issuance from the browser profile
   remains incomplete because AI.md does not define browser-session token
-  delivery. The shared login now establishes browser sessions for
-  users, server admins, and post-setup operator-token authentication. The user
+  delivery. The shared login now establishes browser sessions for users,
+  server admins, and post-setup operator-token authentication. Its page uses
+  the shared public shell, translated fields/errors, active login navigation,
+  and CSRF-protected no-JavaScript forms. The user
   profile and both user/admin TOTP security pages are implemented. User token
-  issuance/reveal/rotation/revocation now has a page and API. Admin invite/reset
+  issuance/reveal/rotation/revocation now has a page and API; the token page
+  uses the shared public shell, translated content and locale-aware timestamps
+  in the account timezone (UTC on Tor). Admin invite/reset
   flows, browser profile-token issuance, and other admin profile/security
   actions remain incomplete.
   Full configurable privacy/terms content and shared page-shell/header
   conformance across all registered page families remain incomplete. Admin
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
   and Statistics now use the shared admin layout with translated page content.
-  The central public template, user profiles, and organization profiles use
+  Login and user token management use the shared public layout. The central public
+  template, user profiles, and organization profiles use
   `layout/public.tmpl` with the required head, scripts, and public
   header/nav/footer partials. Admin logs use `layout/admin.tmpl`; all other
   page families still need the required shared layouts. Signed-out multi-user public navigation
@@ -282,8 +289,11 @@ required verification are complete.
   migration and translation coverage are open. A shared `src/common/i18n`
   registry, six embedded locale catalogs, placeholder/plural/key validation,
   request language resolution, template translation helpers, and the locale
-  JSON endpoint now exist. Shared public/admin shells translate their
-  navigation and accessibility labels, display the active language link, and
+  JSON endpoint now exist. Locale-specific date, time, datetime, AM/PM, and
+  digit patterns are present for all six locales; token-page timestamps use
+  those patterns with the account timezone and Tor's UTC rule. Project-wide
+  timestamp/number formatting remains incomplete. Shared public/admin shells
+  translate their navigation and accessibility labels, display the active language link, and
   use catalog-backed error messages in JSON responses. The preference and
   second-factor/activation/consent templates use the catalog, and the guest
   language selector can return to automatic detection. The English catalog is

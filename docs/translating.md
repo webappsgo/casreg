@@ -49,6 +49,17 @@ translation contribution.
   measurements, and identifiers stays data, while its surrounding labels are
   translated.
 
+## Date and time formatting
+
+Each locale defines `format.date`, `format.time`, and `format.datetime` as Go
+reference-time layouts. Optional `format.am` and `format.pm` values localize
+day periods, and `format.digits` provides the ten display digits for locales
+that use a non-Latin numeral system. The server applies these values through
+the shared i18n formatter. The user token page passes the account timezone,
+and Tor requests render its timestamps in UTC; other timestamp displays still
+need to adopt the formatter. Keep layout tokens valid Go time layouts and
+preserve the ten-digit order from zero through nine.
+
 ## Contribution process
 
 AI-generated translations are welcome when the author can produce reliable,

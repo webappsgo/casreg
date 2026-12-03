@@ -67,3 +67,9 @@ storing report contents in the audit log. The project GPG keypair,
 researcher-key encryption, encrypted notification delivery, and retention job
 remain incomplete.
 `/.well-known/llms.txt` and `/llms.txt` publish a plain-text service summary.
+Let's Encrypt HTTP-01 validation uses
+`/.well-known/acme-challenge/{token}`; only an active challenge token returns
+its text response, and missing or expired tokens return `404`. The application
+also serves `/.well-known/change-password`, `/.well-known/security.txt`,
+`/.well-known/llms.txt`, and the `/llms.txt` alias. Other unimplemented
+`/.well-known/*` paths return `404`; the namespace has no directory listing.

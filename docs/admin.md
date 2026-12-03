@@ -114,7 +114,7 @@ confirmation form; its CSRF-protected POST applies the change so mail scanners
 cannot consume the token. The profile page has CSRF-protected
 forms for profile details and password changes. Password changes follow the
 configured policy and history, preserve the current browser session, and sign
-out other sessions. Billing, audit, and full system-management features remain
+out other sessions. Audit and full system-management features remain
 unfinished.
 
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
@@ -133,7 +133,7 @@ review. Tor and I2P controls depend on the runtime and configuration and do
 not make either network available by themselves. The current pages cover only
 the operations implemented by their corresponding handlers; they are not a
 complete interface for every setting or feature described in AI.md. In
-particular, broad system configuration, audit, billing, and several advanced
+particular, broad system configuration, audit, and several advanced
 management workflows remain incomplete.
 
 The administrator API-token page at

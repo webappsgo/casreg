@@ -175,9 +175,12 @@ findings are fixed and committed.
 - [ ] IDEA.md's mandatory OCI, Incus, simplestreams, discovery, scanning,
   replication, SSO, analytics, Tor/I2P, and related product behavior is
   incomplete.
-- [ ] PART 16 PWA contract is absent: there is no `/manifest.json`, `/sw.js`,
-  install metadata, or safe public-only offline response/cache behavior.
-  `TODO.AI.md` tracks the implementation and browser verification.
+- [ ] PART 16 PWA implementation now includes `/manifest.json`, `/sw.js`,
+  install metadata, and public-only offline response/cache behavior. Browser
+  coverage verifies installation, handover messaging, offline navigation,
+  quota trimming, stale-entry expiry, and build-stamp behavior. A real updated
+  worker install/handover and full server-restart backoff behavior still need
+  browser verification.
 
 ## Pass 6: Code Flow Trace
 
