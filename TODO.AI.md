@@ -88,6 +88,13 @@ required verification are complete.
   last-good file retention, read-only migration behavior, and broader
   precedence coverage for conflicting or partially read-only area files.
   Remaining path consumers and security/reload contracts also need completion.
+  Logging configuration validation now rejects path-bearing filenames,
+  unsupported per-kind formats or levels, missing custom format strings, and
+  malformed rotation/retention policies before startup; documented policies
+  and unsafe-input cases are covered by focused tests. Sensitive-field log
+  redaction now uses explicit replacement groups so recovery keys and other
+  configured secret assignments are actually masked, verified with direct
+  regression tests for recovery keys, private-key blocks, and payment cards.
 - [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
   and `users.db` ownership model; implement remote table prefixes, supported
   cluster/mixed database modes, and migrations. The current single SQLite file
@@ -95,7 +102,15 @@ required verification are complete.
   PostgreSQL/MySQL/SQL Server URL schemes now select their configured drivers,
   and MySQL/MariaDB URLs are converted to the driver DSN; libSQL, split
   ownership, table prefixes, cluster modes, and end-to-end remote database
-  verification remain incomplete.
+  verification remain incomplete. Implementation order: (1) classify every
+  model by the AI.md server/user tables and SPEC.md row ownership; (2) define
+  separate server/user handles and remote `srv_`/`usr_` naming; (3) route
+  migrations, initialization, metrics, secrets, handlers and shutdown through
+  the correct handle; (4) implement restartable verified migration of existing
+  SQLite user-owned rows while preserving the source; (5) update queries and
+  enforce cross-store relationships in application logic; (6) cover fresh,
+  upgraded, failure/restart, remote-prefix, auth/session and backup behavior;
+  (7) update operator and developer documentation.
 - [ ] Finish full setup route parity and complete the wizard/API contracts with
   paired route coverage. Step 5 now validates and persists manual HTTPS
   certificate paths or automatic detection and Let’s Encrypt settings; listener
@@ -155,7 +170,11 @@ required verification are complete.
   route, and `/.well-known/change-password` redirect are implemented. User
   profile GET/PATCH APIs, account settings pages, and separate privacy,
   appearance, and notification pages now persist profile, privacy, appearance,
-  and declared notification-event preferences. User raster-avatar upload,
+  and declared notification-event preferences. Profile and account settings
+  pages no longer expose a language selector; UI language changes only on
+  `/server/preferences`, while the conflicting account-language schema/API
+  remains as specified in PARTS 9 and 22 and is logged in TODO.SERVER.md.
+  User raster-avatar upload,
   variant storage, visibility-protected serving, and Gravatar reset are
   implemented. Public filtered user profile API and server-rendered profile
   pages now hide private profiles from non-owners, honor email opt-in, list
@@ -210,12 +229,21 @@ required verification are complete.
   config-restart/maintenance managers, and the dynamic dataset/dependency-check
   registry. Request counts persist in the database with 30-second and shutdown
   flushes, restore on startup, retain rolling hourly buckets, exclude health/
-  metrics scrapes, count in-flight requests, and report configured mode.
+  metrics scrapes, count in-flight requests, and report configured mode. The
+  health statistics collector now provides ordered, validated project-counter
+  registration; health HTML, text, JSON, the admin overview, and admin
+  statistics render the fixed core followed by the same cached counters.
+  Registries and repositories are refreshed every 60 seconds; user and
+  organization counters are registered only when their features are enabled,
+  and support-ticket counts only when support is enabled. Counter labels are
+  translated in all six locales. Broader dataset/dependency checks and
+  additional feature counters still remain open.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
   Admin Email page now provides CSRF-protected SMTP settings and test-message
-  forms, while its Bearer API supports redacted reads, validated partial
+  forms through the shared admin layout, with translated page content in all
+  six locales; its Bearer API supports redacted reads, validated partial
   updates, write-only password persistence, and queued test delivery. The
   documented admin email-template CRUD/preview/reset APIs, configurable
   embedded templates, live reload, SMTP detection/reachability checks, and
@@ -236,7 +264,35 @@ required verification are complete.
   flows, browser profile-token issuance, and other admin profile/security
   actions remain incomplete.
   Full configurable privacy/terms content and shared page-shell/header
-  conformance across all registered page families remain incomplete. The
+  conformance across all registered page families remain incomplete. Admin
+  Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
+  and Statistics now use the shared admin layout with translated page content.
+  The central public template, user profiles, and organization profiles use
+  `layout/public.tmpl` with the required head, scripts, and public
+  header/nav/footer partials. Admin logs use `layout/admin.tmpl`; all other
+  page families still need the required shared layouts. Signed-out multi-user public navigation
+  now exposes Login and, only in open-registration mode, Register. The
+  preferences-sync page moved from inline Go HTML into a `.tmpl` file and now
+  renders the selected language and RTL direction. Support draft autosave was
+  consolidated into the required `static/js/app.js`; the separate draft and
+  API explorer initializer files and their references were removed. The
+  public guest-preferences, second-factor, activation-link, and consent-banner
+  templates have also moved into the embedded `.tmpl` bundle; the second-factor
+  page now renders language and RTL metadata. Remaining page-family shell
+  migration and translation coverage are open. A shared `src/common/i18n`
+  registry, six embedded locale catalogs, placeholder/plural/key validation,
+  request language resolution, template translation helpers, and the locale
+  JSON endpoint now exist. Shared public/admin shells translate their
+  navigation and accessibility labels, display the active language link, and
+  use catalog-backed error messages in JSON responses. The preference and
+  second-factor/activation/consent templates use the catalog, and the guest
+  language selector can return to automatic detection. The English catalog is
+  not complete, and application-wide translation, CLI/agent integration, all
+  page/API/email/OpenAPI/GraphQL strings, detailed error messages, and locale
+  rendering coverage remain unfinished. Public user and organization profiles
+  now render through the shared public layout and translate their navigation,
+  profile labels, member counts, and language metadata; other standalone page
+  families remain open.
   browser crawl now applies shared HTML structure, skip-link, inline-code,
   image-alt, form-label/CSRF, and table checks to linked public and authenticated
   admin pages with JavaScript disabled; error-shell checks cover common 4xx and

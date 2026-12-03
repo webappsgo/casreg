@@ -115,7 +115,26 @@ findings are fixed and committed.
   not define how that session receives the one-time secret. Moderation actions
   and API/page parity remain incomplete. No app-level test compares mounted
   routes with the AI.md
-  inventories.
+  inventories. Admin logs use `layout/admin.tmpl`, and the central public
+  template plus user and organization profiles use `layout/public.tmpl`; the
+  other standalone user, public, and admin pages still need the required
+  `layout/` and `partial/` templates. Guest public navigation now links to Login and
+  conditionally Register; the preferences-sync page is a `.tmpl` with language
+  and RTL support, and support draft/API explorer initializers are consolidated
+  into `static/js/app.js`. Guest preferences, second-factor verification,
+  activation-link, and consent-banner templates now live in the embedded
+  `.tmpl` bundle; the second-factor page carries the selected language and RTL
+  direction. Other page families and full translation coverage remain open.
+  The shared i18n package now embeds six locale catalogs, validates
+  key/placeholder/plural parity and non-empty strings, resolves request
+  language, supplies template helpers, and serves locale JSON. Shared public
+  and admin shells now localize their navigation and accessibility labels, and
+  JSON errors use translated status messages. This is foundational only: the
+  English message catalog is not complete, CLI/agent and most page/API/email/
+  schema output still bypass it, and application-wide translated rendering
+  remains unverified. User and organization profile pages now use the shared
+  public shell and translated profile labels/member counts; the other page
+  families remain open.
 - [ ] Preferences: administrator font-size and reduced-motion choices apply
   on admin pages, public consent choices use a CSRF-protected banner and
   compliance audit event, and user token create, reveal, rotate, and revoke actions now

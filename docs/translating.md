@@ -1,10 +1,10 @@
 # Translating casreg
 
 This guide describes the translation format and contribution process required
-by AI.md PART 31. The application locale catalog is not currently present in
-the source tree, so casreg does not yet advertise a shipped application
-translation. Once the catalog is added, locale files, registry entries, and
-runtime language support must ship together; a partial locale is not supported.
+by AI.md PART 31. The embedded message catalog currently contains six locale
+files, but application-wide translation coverage is still in progress. Do not
+describe the whole application as translated until every user-facing string
+uses the shared catalog.
 
 ## Required language baseline
 
@@ -20,10 +20,12 @@ may add more complete locales, but must not ship fewer than this baseline.
 | `de` | German | `ltr` | one, other |
 | `it` | Italian | `ltr` | one, many, other |
 
-The supported-language registry, embedded locale files, runtime defaults, and
-language selector must contain the same set. Every locale must have the same
-message keys as English and all plural categories required by its language.
-The language count in project documentation must match the locale files.
+The shared registry, embedded locale files, runtime defaults, and language
+selector must contain the same set. Every locale must have the same message
+keys as English and all plural categories required by its language. The
+catalog currently contains six locales; documentation counts must match the
+embedded files. See [configuration](configuration.md#languages) for request
+language precedence and server settings.
 
 ## File format and messages
 
@@ -63,10 +65,12 @@ locales in mirrored layout. Long translations should not clip or overflow; for
 scripts that may not be covered by the system font stack, add an appropriate
 font stack and verify long unspaced text wraps.
 
-Locale validation is part of the Go test suite and runs in the project's
-Docker toolchain. It checks key parity, empty messages, interpolation
-placeholders, and plural categories. Rebuild all binaries after adding a
-locale because translations are embedded.
+Locale validation is part of `make test` and runs in the project's Docker
+toolchain. `TestKeyConsistency` checks key parity, empty messages,
+interpolation placeholders, metadata, and plural categories;
+`TestLocalesFS` checks that registered locale files are embedded and valid
+JSON. Rebuild all binaries after adding a locale because translations are
+embedded.
 
 ## Glossary
 

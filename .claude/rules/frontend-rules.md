@@ -13,6 +13,11 @@
 
 - Render pages on the server with Go templates; use mobile-first accessible
   layouts, dark/light/auto themes, and 44px touch targets.
+- Compose pages from `layout/public.tmpl` or `layout/admin.tmpl` and the
+  required shared head, scripts, public, and admin partials. Keep page content
+  in one `.tmpl` file per route; do not embed HTML templates in Go source.
+- Put project JavaScript in `static/js/app.js`; only the service worker and
+  vendored API explorer assets use separate script files.
 - Make every user-facing API action available in a matching page/form.
 - Protect form mutations with CSRF and preserve no-JavaScript operation.
 - Implement the complete isolated Server Admin area and first-run wizard.

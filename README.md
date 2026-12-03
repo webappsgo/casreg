@@ -46,6 +46,9 @@ The official project site is the [casreg GitHub repository](https://github.com/w
   public pages; authenticated pages and API traffic remain online-only.
 - OCI layout and Incus image operations, remote copy/tag/delete, shell
   integration, and an interactive terminal interface in the CLI.
+- The embedded translation catalog contains six locales: English, Spanish,
+  French, Arabic, German, and Italian. Full application translation coverage
+  remains in progress; see [Translating](docs/translating.md).
 
 Incus REST and simplestreams routes are present, while full protocol
 compatibility, pull-through caching, replication, and complete vulnerability

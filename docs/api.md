@@ -6,6 +6,8 @@ contracts. Authenticated API routes require the documented account or bearer
 credentials. Authentication and public documentation routes do not require
 one. Server administration browser pages require an admin session. The
 separate server administration API requires a server-admin bearer token.
+JSON error messages follow the request language resolved from `?lang=`, the
+`lang` cookie, `Accept-Language`, and the configured default.
 
 ## Health and documentation
 
@@ -20,6 +22,7 @@ separate server administration API requires a server-admin bearer token.
 | GET | `/api/{version}/server/healthz.txt` | Public plain-text health status |
 | HEAD | `/api/{version}/server/healthz.txt` | Header-only text health status |
 | GET | `/server/docs/graphql` | Themed GraphiQL explorer in the shared public page shell |
+| GET | `/locales/{lang}.json` | Embedded translation catalog for a supported language; immutable cache response |
 | GET, POST | `/api/{version}/server/graphql` | Anonymous, read-only GraphQL queries; GET accepts `query`, optional `variables`, and `operationName` |
 | GET, POST | `/api/graphql` | Direct alias to the current versioned GraphQL query handler |
 | GET | `/server/docs` and `/server/docs/{id}` | Documentation page |

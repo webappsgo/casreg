@@ -291,6 +291,27 @@ prior password hashes. Expired or temporary passwords require a change at the
 next login. Registration, password reset, activation, and password changes
 enforce the configured policy.
 
+## Languages
+
+The server embeds the same six complete locale catalogs as the other
+application binaries: English (`en`), Spanish (`es`), French (`fr`), Arabic
+(`ar`), German (`de`), and Italian (`it`). The optional server settings are:
+
+```yaml
+server:
+  i18n:
+    default_language: en
+    available_languages: [en, es, fr, ar, de, it]
+```
+
+`default_language` is used when no request preference matches. The language
+resolution order is `?lang=`, the `lang` cookie, the best supported
+`Accept-Language` match, `default_language`, then English. A query selection is
+saved in the `lang` cookie only when the visitor has accepted preference
+cookies. The guest language selector is on `/server/preferences`; its
+Automatic option clears the language cookie. Browser clients can load the
+embedded catalog from `/locales/{lang}.json`.
+
 ## Cookie consent
 
 The public server-rendered HTML pages show a no-JavaScript consent banner until
