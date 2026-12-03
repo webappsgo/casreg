@@ -203,6 +203,9 @@ required verification are complete.
   Admin invite/reset flows, password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
   listed lifecycle paths remain incomplete.
+  The admin chrome does not yet show the AI.md-required count and usernames of
+  currently logged-in administrators; only usernames and online state may be
+  shown, with no IP, session duration, last activity, or device details.
   The user/admin notification centers, bell dropdowns, owner-scoped history and
   mutation routes, notification-preference APIs, and authenticated WebSocket
   channels specified in PART 18 are not implemented; the existing notification
