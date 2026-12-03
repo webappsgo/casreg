@@ -114,7 +114,8 @@ confirmation form; its CSRF-protected POST applies the change so mail scanners
 cannot consume the token. The profile page has CSRF-protected
 forms for profile details and password changes. Password changes follow the
 configured policy and history, preserve the current browser session, and sign
-out other sessions. Audit and full system-management features remain
+out other sessions. The Logs page provides read-only audit viewing and export;
+broader audit management and full system-management features remain
 unfinished.
 
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
@@ -125,16 +126,18 @@ Each mutation uses a CSRF-protected form and returns to the task detail page.
 Other implemented administration pages include server settings, SSL/TLS,
 administrator security and authentication policy, user accounts and
 moderation, organizations, registry listings, system statistics, security
-report triage, and the Tor and I2P overlay status pages. The overlay pages are
-available only when their corresponding runtime is enabled. Security report
+report triage, and overlay status. The I2P page is mounted; the Tor page is
+mounted only when the selected runtime provides Tor administration. Overlay
+actions depend on the corresponding runtime and configuration. Security report
 operators can review and update report status, severity, researcher comments,
 and disclosure dates; report contents are decrypted only for authorized
 review. Tor and I2P controls depend on the runtime and configuration and do
 not make either network available by themselves. The current pages cover only
 the operations implemented by their corresponding handlers; they are not a
 complete interface for every setting or feature described in AI.md. In
-particular, broad system configuration, audit, and several advanced
-management workflows remain incomplete.
+particular, configuration beyond the exposed settings and audit management
+beyond read-only viewing and export remain incomplete, along with several
+advanced management workflows.
 
 The administrator API-token page at
 `/server/{admin_path}/security/tokens` lists only the signed-in admin's safe
@@ -143,12 +146,9 @@ active token without JavaScript. Rotation redirects back to the page and
 shows the replacement once; the encrypted reveal is consumed from that admin
 session. Owner-scoped API routes list, revoke, and rotate admin tokens, with
 the rotated plaintext returned only in the rotation response. New named admin
-tokens are not created from this page. AI.md also specifies a current-token
-issue/regenerate action on the admin profile. The profile token API returns
-metadata for the Bearer token used by the caller and can rotate that token
-once. The browser profile action that issues a first token is not yet
-available; the browser-session regeneration behavior needs clarification
-because the page has no current Bearer token.
+tokens are not created from this page. The current profile-token API returns
+metadata for and can rotate the Bearer token used by the caller. The profile
+page currently has no browser form for issuing or adopting an API token.
 
 ## Notification center and online sessions
 

@@ -17,9 +17,9 @@ the complete syntax supported by the built binary.
 | `pull --type incus casreg:ALIAS DIRECTORY` | Download Incus metadata and rootfs files into a directory. |
 | `copy SOURCE DESTINATION` | Copy an image between remote references. |
 | `tag SOURCE DESTINATION` | Add a remote tag for an image. |
-| `rm IMAGE` | Delete an image manifest by tag. |
+| `rm IMAGE` | Delete an OCI manifest or Incus image after confirmation. |
 | `get /api/v1/path` | Send an authenticated GET to an absolute API path. |
-| `login [--token TOKEN]` | Save a token to the private client configuration. Without a token, the client prompts securely. |
+| `login [--token TOKEN]` | Save a token to the private client configuration. Without a token, an interactive terminal prompts securely; otherwise the client reads standard input. |
 | `logout` | Remove the saved token. |
 
 An unrecognized first argument is treated as a public image search. Use `--`
@@ -44,10 +44,13 @@ tag/remove actions.
 There is no compiled server URL. Set `server.primary` in the profile,
 `CASREG_SERVER_PRIMARY` or `CASREG_SERVER`, or pass `--server`. Authentication can use `--token`, a private
 `--token-file`, `CASREG_TOKEN`, or the token saved by `login` in the user's
-configuration directory (`webappsgo/casreg/token`). The command line token
-option is convenient for automation but can be visible to local process
-inspection; prefer a protected token file or environment injection where
-appropriate.
+configuration directory (`webappsgo/casreg/token`). Token lookup order is
+`--token`, `--token-file`, `CASREG_TOKEN`, the profile's `auth.token`, the
+profile's `auth.token_file`, then the default private token file. When a
+command uses `--token` and the selected profile has no saved token, the client
+also writes it to that profile. The command-line value can be visible to local
+process inspection; prefer a protected token file or environment injection
+for automation.
 
 `--config FILE` selects a YAML client profile. Relative profile names resolve
 under the client configuration directory. Output can be selected with
@@ -82,8 +85,10 @@ plus `--mode`, `--config`, `--data`, `--cache`, `--log`, `--backup`, `--pid`,
 `casreg --help` for defaults and `casreg --service --help` for the supported
 service manager actions.
 
-The server parser also accepts `--maintenance` and `--update`, but their
-backup, restore, and other maintenance workflows are still incomplete. The
+The server parser accepts several `--maintenance` actions, but only
+`setup-token` is currently implemented; other maintenance actions, including
+secret rotation and backup/restore, return a not-implemented error. The
+`--maintenance update` alias is implemented as described below. The
 server update command supports `--update check`, `--update yes`, and
 `--update branch {stable|beta|devel}`. The no-argument form performs `yes`,
 and `--maintenance update [command]` is an alias. `branch` writes the selected

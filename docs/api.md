@@ -544,7 +544,8 @@ The default server administration prefix is
   material are never returned or accepted by this API; manage DNS credentials
   through the CSRF-protected `/server/{admin_path}/ssl` form. The form validates
   the provider configuration without changing DNS records and stores
-  credentials encrypted in `secrets.yml`.
+  credentials encrypted in `secrets.yml`. The current server does not yet mount
+  the separate `/ssl/dns-credentials` JSON resource.
 - `POST /ssl/renew` requests renewal only for an application-managed
   certificate. It returns `409` when the active certificate is not managed by
   the application and `503` when certificate management is unavailable.

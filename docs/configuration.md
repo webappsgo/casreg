@@ -27,14 +27,17 @@ health degraded. An unreadable credential already in `secrets.yml` causes
 configuration loading to fail. Keep the generated `server.yml.bak` when
 reviewing or recovering a migration.
 
-After the database has initialized and schema migrations have run, legacy
-`server.security.installation_secret`, `installation_secret_previous`,
-`installation_secret_previous_expires`, `encryption_key_previous`, and
-`encryption_key_previous_expires` values are imported into missing `app_secrets`
-rows. The `*_previous_expires` names become the corresponding
-`*_previous_until` row names. Existing database rows win. Source values are
-removed only after the database import succeeds; if import fails, startup
-returns an error and leaves them in configuration. This migration covers
+After the database has opened and its schema migrations have run, the server
+imports legacy `server.security.installation_secret`,
+`installation_secret_previous`, `installation_secret_previous_expires`,
+`encryption_key_previous`, and `encryption_key_previous_expires` values into
+missing `app_secrets` rows in one transaction. The `*_previous_expires` names
+become the corresponding `*_previous_until` row names. Existing database rows
+win. Source values are removed only after that transaction commits, with an
+atomic file rewrite and backup. If a crash happens between the commit and the
+rewrite, the next startup sees the existing rows and removes the source values;
+file values never replace existing database rows. If import fails, startup
+returns an error and leaves the values in configuration. This migration covers
 these legacy secret rows only; it does not mean the broader configuration,
 database, or secrets migration requirements are complete.
 
