@@ -174,8 +174,9 @@ required verification are complete.
   appearance, and notification pages now persist profile, privacy, appearance,
   and declared notification-event preferences. Profile and account settings
   pages no longer expose a language selector; UI language changes only on
-  `/server/preferences`, while the conflicting account-language schema/API
-  remains as specified in PARTS 9 and 22 and is logged in TODO.SERVER.md.
+  `/server/preferences`. User profile and account-settings APIs no longer
+  expose or accept an account language field; remove the legacy database
+  column through a verified migration that preserves a recoverable backup.
   User raster-avatar upload,
   variant storage, visibility-protected serving, and Gravatar reset are
   implemented. Public filtered user profile API and server-rendered profile
@@ -202,6 +203,10 @@ required verification are complete.
   Admin invite/reset flows, password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
   listed lifecycle paths remain incomplete.
+  The user/admin notification centers, bell dropdowns, owner-scoped history and
+  mutation routes, notification-preference APIs, and authenticated WebSocket
+  channels specified in PART 18 are not implemented; the existing notification
+  model and user preference form do not satisfy those contracts.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
   content-addressed operations, rooted local filesystem access with symlink
   escape protection, and Linux validation of pre-mounted NFS exports are

@@ -14,11 +14,10 @@ under implementation.
 
 ## About
 
-casreg is a self-hosted registry for OCI and Incus images. It is being built
-as a public-first alternative to hosted registries, with anonymous public-image
-browsing and a server-rendered interface, management API, and native CLI. The
-full product described in [IDEA.md](IDEA.md) remains under implementation.
-
+casreg is a self-hosted image registry for OCI and Incus images. It provides a
+server-rendered web interface, management API, and command-line client. The
+complete replacement platform described in [IDEA.md](IDEA.md) remains under
+implementation.
 
 ## Official Site
 
@@ -58,20 +57,14 @@ scope.
 
 ## Production
 
-This project does not yet publish a verified release binary or container
-image. Build the server image from a checkout with `make docker`, then start
-the supplied Compose configuration with
-`docker compose -f docker/docker-compose.yml up -d --pull never`. The Compose
-file sets `pull_policy: always`; `--pull never` makes the application use the
-locally built image instead of attempting to pull the unpublished image.
-Review its ports,
-volumes, and settings before deployment. See
-[Installation](docs/installation.md) for details.
-
 No GitHub release or published deployment image is available yet. Until the
 release workflow publishes verified artifacts, build and run casreg from the
 repository using the Docker instructions below. The configured binary matrix
 covers Linux, macOS, Windows, and FreeBSD on `amd64` and `arm64`.
+
+The release workflow defines the planned binary matrix for Linux, macOS,
+Windows, and FreeBSD on `amd64` and `arm64`. See
+[Installation](docs/installation.md) for configuration and deployment details.
 
 ### Linux
 
@@ -80,23 +73,12 @@ covers Linux, macOS, Windows, and FreeBSD on `amd64` and `arm64`.
 | x86-64 | `casreg-linux-amd64` | `casreg-cli-linux-amd64` |
 | ARM64 | `casreg-linux-arm64` | `casreg-cli-linux-arm64` |
 
-The release workflow uses these asset names when releases are published:
-
-```bash
-casreg-linux-amd64
-casreg-cli-linux-amd64
-```
-
-Use the `arm64` assets for ARM systems.
-
 ### macOS
 
 | Architecture | Server binary | CLI binary |
 | --- | --- | --- |
 | Intel | `casreg-darwin-amd64` | `casreg-cli-darwin-amd64` |
 | Apple Silicon | `casreg-darwin-arm64` | `casreg-cli-darwin-arm64` |
-
-macOS builds use the `darwin` asset names in the table below.
 
 ### Windows
 
@@ -105,8 +87,6 @@ macOS builds use the `darwin` asset names in the table below.
 | x86-64 | `casreg-windows-amd64.exe` | `casreg-cli-windows-amd64.exe` |
 | ARM64 | `casreg-windows-arm64.exe` | `casreg-cli-windows-arm64.exe` |
 
-Windows builds use the `.exe` asset names in the table below.
-
 ### FreeBSD
 
 | Architecture | Server binary | CLI binary |
@@ -114,13 +94,9 @@ Windows builds use the `.exe` asset names in the table below.
 | x86-64 | `casreg-freebsd-amd64` | `casreg-cli-freebsd-amd64` |
 | ARM64 | `casreg-freebsd-arm64` | `casreg-cli-freebsd-arm64` |
 
-FreeBSD builds use the asset names in the table below.
+### Docker
 
----
-
-The Compose file references `ghcr.io/webappsgo/casreg:latest`, but a published
-image is not available yet. Build the image from a casreg checkout, then start
-the Compose stack locally:
+Build and start the local Compose deployment:
 
 ```bash
 make docker
@@ -240,18 +216,8 @@ temporary directory. `tests/e2e.sh` runs the standalone browser suite, and
 [Development](docs/development.md) for the current workflow, including the
 `make test E2E=1`, `make test INCUS=1`, and `make test DOCS=1` options.
 
-### Docker build
-
-Build and load the host-platform image locally with:
-
-```bash
-make docker
-```
-
-The local image is tagged with the repository version and `latest`. CI builds
-the multi-architecture release images.
-
----
+The local image is tagged with the repository version and `latest`; CI builds
+the multi-architecture images.
 
 ## Disclaimer
 
