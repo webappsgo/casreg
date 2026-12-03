@@ -281,8 +281,9 @@ required verification are complete.
   Login and user token management use the shared public layout. The central public
   template, user profiles, and organization profiles use
   `layout/public.tmpl` with the required head, scripts, and public
-  header/nav/footer partials. Admin logs use `layout/admin.tmpl`; all other
-  page families still need the required shared layouts. Signed-out multi-user public navigation
+  header/nav/footer partials. Every page template now references the shared
+  public or admin layout; direct-render conformance still needs verification.
+  Signed-out multi-user public navigation
   now exposes Login and, only in open-registration mode, Register. The
   preferences-sync page moved from inline Go HTML into a `.tmpl` file and now
   renders the selected language and RTL direction. Support draft autosave was
@@ -290,8 +291,8 @@ required verification are complete.
   API explorer initializer files and their references were removed. The
   public guest-preferences, second-factor, activation-link, and consent-banner
   templates have also moved into the embedded `.tmpl` bundle; the second-factor
-  page now renders language and RTL metadata. Remaining page-family shell
-  migration and translation coverage are open. A shared `src/common/i18n`
+  page now renders language and RTL metadata. Page-family translation coverage
+  remains open. A shared `src/common/i18n`
   registry, six embedded locale catalogs, placeholder/plural/key validation,
   request language resolution, template translation helpers, and the locale
   JSON endpoint now exist. Locale-specific date, time, datetime, AM/PM, and
