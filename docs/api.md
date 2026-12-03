@@ -540,12 +540,19 @@ The default server administration prefix is
   `status`, `severity`, `researcher_comment`, and `disclosure_date`.
 - `GET, PATCH /ssl` reads or updates SSL and ACME settings. `PATCH` accepts
   `enabled`, `domains`, and the `letsencrypt` fields `enabled`, `email`,
-  `challenge`, `provider`, and `staging`. DNS credentials and certificate
-  material are never returned or accepted by this API; manage DNS credentials
-  through the CSRF-protected `/server/{admin_path}/ssl` form. The form validates
-  the provider configuration without changing DNS records and stores
-  credentials encrypted in `secrets.yml`. The current server does not yet mount
-  the separate `/ssl/dns-credentials` JSON resource.
+  `challenge`, `dns_provider`, and `staging`. DNS credentials and certificate
+  material are never returned or accepted by this API. The CSRF-protected
+  `/server/{admin_path}/ssl` form and the write-only credential resource below
+  store provider credentials encrypted in `secrets.yml`.
+- `GET /ssl/dns-credentials` returns the configured provider, credential
+  variable names and set flags, and `validated_at`; it never returns values.
+  `PATCH /ssl/dns-credentials` requires `current_password` and accepts a
+  `credentials` object, where omitted variables stay unchanged, `null` removes
+  one, and `clear: true` removes all. Variable names match
+  `^[A-Z][A-Z0-9_]{0,63}$`; values are at most 4096 characters. The response
+  contains changed variable names and validation warnings only. Credentials
+  are validated by constructing the provider without changing DNS records;
+  provider changes or credential updates clear `validated_at`.
 - `POST /ssl/renew` requests renewal only for an application-managed
   certificate. It returns `409` when the active certificate is not managed by
   the application and `503` when certificate management is unavailable.

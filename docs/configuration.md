@@ -354,6 +354,24 @@ the preferences page renders its CCPA opt-out. `POST /server/consent` is
 CSRF-protected and records the consent choice; the preferences form can save
 granular choices alongside local theme and language settings.
 
+## In-App Notifications
+
+Toast placement and dismissal times are configured under
+`server.notifications.webui` in `server.yml`:
+
+```yaml
+server:
+  notifications:
+    webui:
+      position: top-right
+      duration: 3
+      warning_duration: 5
+```
+
+Positions are `top-right`, `top-left`, `bottom-right`, or `bottom-left`.
+Success and info toasts use `duration`; warnings use `warning_duration`. Set a
+duration to `0` for manual dismissal. Errors are always dismissed manually.
+
 ## SMTP and Redis
 
 SMTP settings use `server.notifications.email.smtp.*` and sender settings use

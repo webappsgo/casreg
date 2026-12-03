@@ -372,6 +372,13 @@ required verification are complete.
 
 ## High (P1)
 
+- [ ] Complete the Toast Notifications section of PART 16: the shared page
+  shells now expose configured auto-dismiss durations, position, and a
+  config-hashed runtime stylesheet, and generated CSS is fetched network-first
+  by the service worker. Implement server-rendered one-use flash feedback for
+  non-AJAX POST redirects, make it auto-fade without JavaScript, and verify
+  keyboard, timer, and no-JavaScript behavior.
+
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,
   install/update controls, translated offline fallback text, public-page
