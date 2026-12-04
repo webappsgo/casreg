@@ -119,9 +119,11 @@ required verification are complete.
   reload of repaired secrets/database URLs, retry exhaustion persistent audit
   and notification, and maintenance retries for later startup initialization
   failures remain unfinished.
-  Remaining config gaps include required section ordering, reload watchers with
-  last-good file retention, read-only migration behavior, and broader
-  precedence coverage for conflicting or partially read-only area files.
+  Read-only symlinked drop-ins are now read without changing target contents or
+  permissions; writes to supplied settings and legacy migrations are refused
+  or kept in memory. Remaining config gaps include required section ordering,
+  reload watchers with last-good file retention, and broader precedence
+  coverage for conflicting or partially read-only area files.
   Remaining path consumers and security/reload contracts also need completion.
   Logging configuration validation now rejects path-bearing filenames,
   unsupported per-kind formats or levels, missing custom format strings, and
@@ -563,12 +565,16 @@ required verification are complete.
   the AI.md/IDEA.md route drift test remain incomplete.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
-  `make test` run stops at API route drift: the router is missing the AI.md
-  network, auth/invite, nodes, replication, security, storage, update and
-  related admin endpoints, while two organization registry routes are not in
-  the AI.md/IDEA.md inventory. The last known passing test/build/lint results
-  predate that route check and do not establish current verification. Provider
-  CI checks remain after the remaining implementation and required push.
+  Docker `make DOCS=1 E2E=1 test` run passes staticcheck, golangci-lint,
+  govulncheck, and all package tests, but fails the required aggregate coverage
+  gate at 51% (minimum 60%). It therefore has not reached binary checks,
+  `tests/run_tests.sh`, browser E2E, or strict MkDocs. Focused config/app tests
+  and config/app lint pass after the latest changes. A previous run reported
+  API route drift (missing AI.md network, auth/invite, node, replication,
+  security, storage, update, and related admin endpoints, plus two organization
+  registry routes absent from the AI.md/IDEA.md inventory); rerun that check
+  after implementation. Provider CI checks remain after the remaining work and
+  required push.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
