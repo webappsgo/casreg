@@ -1,7 +1,7 @@
 # HTTP API
 
 The default API prefix is `/api/v1`; change the version with
-`CASREG_API_VERSION`. AI.md and IDEA.md define the route and behavior
+`server.api_version`. AI.md and IDEA.md define the route and behavior
 contracts. Authenticated API routes require the documented account or bearer
 credentials. Authentication and public documentation routes do not require
 one. Server administration browser pages require an admin session. The
@@ -168,7 +168,7 @@ Blocklist and GeoIP manager checks are published when those datasets are
 active. Live cluster heartbeat, overlay, restart and cache-fallback manager
 states remain unfinished.
 The direct `/healthz` alias is disabled by default and can be enabled with
-`CASREG_HEALTHZ_ROOT_ENABLED=true`; it maps to the same handler without a
+`server.healthz.root.enabled: true`; it maps to the same handler without a
 redirect.
 
 Administrator display preferences are stored per account and applied by the
@@ -253,7 +253,7 @@ Password recovery accepts `{ "email": "…" }` at
 `POST /api/{version}/server/auth/password/forgot` and always returns `202` with
 the same generic message. When SMTP is enabled, a verified active user match
 receives a one-hour reset link (configurable with
-`CASREG_PASSWORD_RESET_TTL`). `POST
+`server.auth.password_reset_ttl`). `POST
 /api/{version}/server/auth/password/reset` accepts `{ "token": "…",
 "password": "…" }`, consumes the token atomically, changes the password, and
 revokes existing sessions and API tokens after checking configured password
@@ -276,7 +276,7 @@ route. The link GET validates and renders without consuming the token, so link
 preview scanners cannot verify an address. Invalid, expired, malformed, and
 replayed API tokens return `400 INVALID_VERIFICATION_TOKEN`. Verification
 tokens are stored as SHA-256 hashes and expire after
-`CASREG_EMAIL_VERIFY_TTL` (default `48h`).
+`server.auth.email_verify_ttl` (default `48h`).
 
 ## Account TOTP management
 
@@ -329,7 +329,7 @@ browser actions use CSRF-protected forms on the same profile security page.
 ## Account and tokens
 
 Organization pages, API routes, OpenAPI operations, and GraphQL fields are
-mounted only when both `CASREG_USERS_ENABLED` and `CASREG_ORGS_ENABLED` are
+mounted only when both `server.users.enabled` and `server.orgs.enabled` are
 true. The organization setting defaults to enabled; disabling either setting
 removes the organization route family.
 
@@ -734,7 +734,7 @@ full`; JSON is newline-delimited, and exports apply the audit masking rules.
 The browser dashboard remains a limited server-rendered surface; see
 [Administration](admin.md) for the available pages and controls.
 
-Replace `administration` with `CASREG_ADMIN_PATH` when customized.
+Replace `administration` with the configured `server.admin_path` when customized.
 
 ## OCI Distribution V2
 

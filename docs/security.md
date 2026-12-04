@@ -53,8 +53,8 @@ configured, a fresh TOTP or passkey proof bound to the current session.
 
 ## Network settings
 
-Configure `CASREG_CORS_ALLOWED_ORIGINS` with the intended browser origins and
-`CASREG_TRUSTED_IPS` only for trusted proxy/client addresses. Do not trust
+Configure `web.cors` with the intended browser origins and
+`server.trusted_proxies` only for trusted proxy addresses. Do not trust
 forwarded headers from arbitrary clients. The server binds to `0.0.0.0` by
 default; firewall or proxy it as appropriate.
 

@@ -135,17 +135,18 @@ casreg-cli --shell init [SHELL]
 `push` and `pull` exchange OCI image layouts; `copy`, `tag`, and `rm` operate on
 remote image references; and `get` sends an authenticated GET request to an
 absolute `/api/` path. `login` saves an API token in the private client config
-and `logout` removes it. Configure the server with `--server`, `CASREG_SERVER`,
-`CASREG_SERVER_PRIMARY`, or the client profile; there is no built-in server
-origin. Tokens can come from `--token`, a
-private `--token-file`, `CASREG_TOKEN`, or the user's config directory. The
+and `logout` removes it. Configure the server with `--server` or the client
+profile; there is no built-in server origin. Tokens can come from `--token`, a
+private `--token-file`, or the user's config directory. The
 server and client provide shell completion generators. See the
 [CLI reference](docs/cli.md) for OCI and Incus client operations.
 
 ## Configuration
 
 The server loads built-in defaults, `server.yml`, sorted YAML drop-ins in
-`yaml.d/`, `secrets.yml`, and supported runtime environment overrides. Direct
+`server.d/`, `secrets.yml`, the documented every-start environment variables,
+and command-line flags. Init-only environment variables seed configuration on
+the first run only. Direct
 `DATABASE_URL` and `CACHE_URL` variables seed saved connection settings only on
 first run; explicit `${NAME}` and `${NAME:-default}` references in configuration
 values are resolved from the environment on each load. Defaults include:

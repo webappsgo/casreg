@@ -23,8 +23,8 @@ admins can only log out, refresh CSRF state, or use
 `/server/auth/password/change-required` until they choose a password that
 meets the configured policy and history requirements.
 
-The default admin page prefix is `/server/administration`; set
-`CASREG_ADMIN_PATH` to change the final path component.
+The default admin page prefix is `/server/administration`; configure
+`server.admin_path` to change the final path component.
 
 The Server Info page at `/server/{admin_path}/info` shows the application
 version and commit, build date, runtime platform, server mode, and configured

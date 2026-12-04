@@ -66,7 +66,7 @@ required verification are complete.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
-  overrides now resolve; `server.port`, `PORT`, `CASREG_PORT`, and `--port`
+  overrides now resolve; `server.port`, `PORT`, and `--port`
   accept the documented HTTP,HTTPS pair. The startup legacy-key migration now
   preserves canonical values, backs up `server.yml`, and covers selected
   logging, database, HTTPS-port, security, branding/content, SEO, web, and
@@ -78,10 +78,12 @@ required verification are complete.
   rotation rows now import idempotently into `app_secrets` after database
   migrations and are removed from their config source only after the database
   transaction succeeds; legacy expiry fields map to `_previous_until`, and
-  source values are backed up before removal. Startup now splits shared values
-  from `server.yml` into the PART 5 owning files, writes unknown sections to
-  `app.yml`, retains node-local settings, and leaves overridden drop-in values
-  in place. The migration verifies the effective merged config, secures or
+  source values are backed up before removal. Startup no longer splits
+  ordinary values out of `server.yml` or creates area files; the loader uses
+  `server.yml` as the base and existing `server.d/` files as ordered overrides.
+  Configuration writes now target the effective source file, default values
+  go to `server.yml`, and credentials go to `secrets.yml`; cluster-file writes
+  and full shared-key database routing remain unfinished. The loader secures or
   refuses unsafe source files and private directories, preserves the last
   good secrets snapshot when malformed YAML is reloaded, and logs ordered
   drop-ins plus winning
@@ -104,7 +106,7 @@ required verification are complete.
   recorded as a maintenance condition instead of aborting config loading.
   Maintenance state and HTTP response handling are implemented, and
   `server.maintenance.self_healing.retry_interval` / `max_attempts` load from
-  `yaml.d/maintenance.yml`. Listener startup during database failures,
+  configuration sources. Listener startup during database failures,
   connection/migration retries, retry limits, and switching to normal service
   after successful recovery are now implemented, pending verification. Hot
   reload of repaired secrets/database URLs, retry exhaustion persistent audit

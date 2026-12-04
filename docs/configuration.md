@@ -1,77 +1,156 @@
-# Configuration
+## Files
 
-Configuration starts with built-in defaults, applies `server.yml`, then each
-eligible `.yml` or `.yaml` file in `yaml.d/` in lexicographic filename order,
-then applies `secrets.yml`, and finally applies supported runtime environment
-overrides. Later layers win for the same setting; `server.yml` is not always
-the effective value. Direct `DATABASE_URL` and `CACHE_URL` variables are
-first-run inputs for their saved connection settings and are not recurring
-overrides. `secrets.yml` is private and intended for credentials.
-Explicit nulls in YAML reset recognized settings to defaults at that point in
-the merge. Environment overrides are per-setting, not a general YAML overlay;
-see the variable names listed below. Explicit `${NAME}` and
-`${NAME:-default}` references inside configuration values are interpolated
-from the environment on every load. Full file-watch hot reload is not yet
-implemented, so ordinary file edits currently require a restart. During
-startup database maintenance retries, the saved database configuration is
-reloaded so a corrected connection can recover without a restart. Values below
-describe the current loader, including settings whose integrations remain
-incomplete.
+`{config_dir}` depends on the operating system and installation account:
 
-The process migrates legacy configuration on startup. It rewrites recognized
-legacy keys, moves settings into their designated area files, and moves
-credentials into `secrets.yml`. DNS-01 credentials are stored there as
-AES-256-GCM `enc:v1:` values; plaintext credentials found in configuration
-files are encrypted before the source values are removed. Existing encrypted
-legacy DNS credentials are decrypted in memory and imported into the canonical
-flat `dns_credentials` map. Conflicting provider aliases and failed legacy DNS
-credential conversions preserve the source values and mark configuration
-health degraded. An unreadable credential already in `secrets.yml` causes
-configuration loading to fail. Keep the generated `server.yml.bak` when
-reviewing or recovering a migration.
+| Installation | Directory |
+|---|---|
+| Linux system | `/etc/webappsgo/casreg/` |
+| Linux user | `~/.config/webappsgo/casreg/` |
+| FreeBSD/OpenBSD/NetBSD system | `/usr/local/etc/webappsgo/casreg/` |
+| BSD user | `~/.config/webappsgo/casreg/` |
+| macOS system | `/Library/Application Support/webappsgo/casreg/` |
+| macOS user | `~/Library/Application Support/webappsgo/casreg/` |
+| Windows system | `%ProgramData%\webappsgo\casreg\` |
+| Windows user | `%AppData%\webappsgo\casreg\` |
+| Container | `/config/casreg/` |
 
-After the database has opened and its schema migrations have run, the server
-imports legacy `server.security.installation_secret`,
-`installation_secret_previous`, `installation_secret_previous_expires`,
-`encryption_key_previous`, and `encryption_key_previous_expires` values into
-missing `app_secrets` rows in one transaction. The `*_previous_expires` names
-become the corresponding `*_previous_until` row names. Existing database rows
-win. Source values are removed only after that transaction commits, with an
-atomic file rewrite and backup. If a crash happens between the commit and the
-rewrite, the next startup sees the existing rows and removes the source values;
-file values never replace existing database rows. If import fails, startup
-returns an error and leaves the values in configuration. This migration covers
-these legacy secret rows only; it does not mean the broader configuration,
-database, or secrets migration requirements are complete.
+| File | Purpose |
+|---|---|
+| `server.yml` | Base configuration, created on first run. |
+| `server.d/*.yml` and `server.d/*.yaml` | Optional operator-created overrides. |
+| `secrets.yml` | Credentials only. |
+
+Only regular YAML files in `server.d/` count. Names are sorted byte-wise;
+hidden files, backups, other extensions, and subdirectories are ignored.
+Symlinks are accepted only when their target stays inside `server.d/`.
+`server.d/` has mode `0700`; configuration files have mode `0600`. The server
+creates no drop-in except generated `server.d/cluster.yml` in Cluster Mode.
+
+## Precedence (lowest to highest)
+
+Built-in defaults → `server.yml` → sorted `server.d/` drop-ins → generated
+`server.d/cluster.yml` in Cluster Mode → `secrets.yml` → every-start
+environment variables → command-line flags. Maps merge recursively. Lists
+replace the lower list except LDAP, OIDC, and SAML providers, which merge by
+provider name.
+
+For example, if `server.yml` sets `server.port: 8080`,
+`server.d/20-site.yml` sets it to `8443`, and `server.d/90-ops.yml` sets it to
+`9443`, the effective value is `9443`.
+
+## Missing, empty and invalid values
+
+Missing and `null` values fall through to the next lower layer. Empty strings,
+lists, and maps do too, unless the setting defines an empty value. Here,
+`web.cors: ""` disables CORS, an empty `web.security.keyservers` list
+publishes nowhere, an empty `server.ssl.letsencrypt.domains` list uses the
+resolved FQDN and `DOMAIN` entries, and empty
+`server.update.cli_min_version` or `server.update.agent_min_version` enforces
+no minimum version.
+
+Wrong types, out-of-range values, failed validation, and duplicate scalar keys
+are ignored with one warning naming the file, line, and key; the next lower
+value applies. A malformed file contributes no values at startup. On reload,
+the last good values remain active. Invalid values do not stop startup, except
+for a malformed `server.token` and unusable `server.yml` or `secrets.yml`.
+
+## Where changes are saved
+
+The admin panel, CLI, setup flow, and API write a change to the file that
+currently supplies that key. A built-in default is written to `server.yml`;
+credentials are written to `secrets.yml`. In Cluster Mode, shared keys are
+written to the database. A write changes only that key and preserves the
+file's other values, key order, and comments. Files are replaced atomically
+with mode `0600`. If the supplying file is read-only, the change is refused
+with an error naming that file. Environment- and flag-supplied values are
+read-only and show their source.
+
+The server never moves ordinary settings between files. A credential found
+outside `secrets.yml` is moved there at startup; this is the only exception.
+
+## Environment variables
+
+Only documented variables are read; there is no generic `CASREG_*` setting
+override. Init-only variables are read on the first run only. Later environment
+changes do not replace saved values.
+
+### Every start
+
+| Variable | Purpose |
+|---|---|
+| `NO_COLOR` | Disable ANSI color when non-empty. |
+| `TERM` | Terminal type; `dumb` disables ANSI color and emojis. |
+| `DOMAIN` | Comma-separated hostnames; first valid name is primary. |
+| `PORT` | Listen port or HTTP,HTTPS pair; `--port` takes precedence. |
+| `LISTEN` | Listen address; `--address` takes precedence. |
+| `MODE` | `production`, `development`, or `debug`. |
+| `DEBUG` | A truthy value enables debug mode; `--debug` takes precedence. |
+| `PID_FILE` | PID file path; `--pid` takes precedence. |
+| `TZ` | Server timezone; default `America/New_York`. |
+
+Directory variables read at every start are `CONFIG_DIR`, `DATA_DIR`,
+`LOG_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, and `CACHE_DIR`; flags override them
+where a corresponding flag exists.
+
+### Command-scoped variables
+
+| Variable | Read by | Purpose |
+|---|---|---|
+| `CASREG_BACKUP_PASSWORD` | `--maintenance restore` and `--maintenance backup test` | Archive password. |
+| `CASREG_BACKUP_PASSWORD_NEW` | `--maintenance restore` | New password for an encrypted restore. |
+| `CASREG_OUTPUT_COLOR` | CLI output | Color preference. |
+| `CASREG_OUTPUT_EMOJI` | CLI output | Emoji preference. |
+
+These are the only command-scoped variables. They are not read by the running
+server or written to configuration files.
+
+### Init-only variables (first run only)
+
+| Variable | Setting |
+|---|---|
+| `APPLICATION_NAME`, `APPLICATION_TAGLINE` | `server.branding.title`, `server.branding.tagline` |
+| `DATABASE_DRIVER`, `DATABASE_URL` | `server.database.driver`, `server.database.url` |
+| `CACHE_URL` | `server.cache.url` |
+| `I2P_ENABLED` | `server.i2p.enabled` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `server.notifications.email.smtp.*` |
+| `SMTP_PASSWORD` | `server.notifications.email.smtp.password` in `secrets.yml` |
+| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | `server.notifications.email.from.*` |
+
+Credential-bearing connection URLs are stored in `secrets.yml`; other seeded
+settings go in `server.yml`.
+
+`${NAME}` and `${NAME:-default}` references in string values are expanded from
+the environment after file layers are merged and are never written back. An
+unset name without a default becomes empty. These references are resolved on
+every load, separately from the listed configuration variables.
+
+## Cluster Mode
+
+`server.yml`, hand-written `server.d/` drop-ins, and `secrets.yml` remain
+node-local. Shared settings live in the database and are copied to each node's
+generated `server.d/cluster.yml`, which overrides local values. A local edit of
+a shared key has no effect. When the database is unavailable, the last
+generated file supplies shared settings in read-only/degraded mode.
+
+## Upgrading
+
+When `server.d/` is absent and legacy `yaml.d/` exists, startup renames it once.
+If both exist, `server.d/` is used and `yaml.d/` is ignored with one warning.
+If a read-only configuration mount prevents the rename, `yaml.d/` is read as
+`server.d/` with one warning. Legacy keys are renamed in place in their file
+after a byte-for-byte `.bak` copy is made beside it.
+
+## Reference
+
+The sections below document settings by area. Restart-required settings are
+marked in their section. OIDC, LDAP, and SAML provider settings are described
+in [Security](security.md). This project defines no `/.well-known/` settings;
+public health toggles are covered in [Metrics](#metrics).
 
 ## Server
 
-| Variable | Default | Purpose |
-|---|---:|---|
-| `CASREG_CONFIG_DIR` | OS-dependent | Configuration directory path. |
-| `CASREG_API_VERSION` | `v1` | Version segment used for versioned API routes. |
-| `CASREG_ADMIN_PATH` | `administration` | Path segment for server administration pages and API. |
-| `CASREG_HOST` | `0.0.0.0` | Listen host. |
-| `CASREG_PORT` | Random available port in 64000–64999 outside application containers; `80` in application containers | One listen port or an `HTTP,HTTPS` pair such as `80,443`. |
-| `CASREG_BASE_URL` | `/` | URL path prefix used in generated links and accepted request routes. Trusted `X-Forwarded-Prefix`, `X-Forwarded-Path`, or `X-Script-Name` values take precedence for generated links per request. The configured prefix is stripped before route matching; unprefixed routes remain available. |
-| `MODE` | `production` | Application mode: `production`, `development`, or `debug`; shown by public health status. |
-| `CASREG_HEALTHZ_ROOT_ENABLED` | `false` | Mount `/healthz` directly to the same public health handler. |
-| `PUBLIC_ORIGIN` | unset | HTTPS origin used for account activation links (`server.public_origin`). Without it, a valid `DOMAIN` entry is required before an admin can create an account. |
-| `CASREG_FQDN` | unset | Configured hostname used to select a TLS certificate when `server.public_origin` is unset. |
-| `CASREG_SSL_ENABLED` | `false` | Enable HTTPS on a single configured port. |
-| `CASREG_LETSENCRYPT_ENABLED` | `false` | Enable automatic Let's Encrypt issuance and renewal. |
-| `CASREG_LETSENCRYPT_EMAIL` | unset | Contact email for the ACME account; required when Let's Encrypt is enabled. |
-| `CASREG_LETSENCRYPT_CHALLENGE` | `http-01` | ACME challenge: `http-01`, `tls-alpn-01`, or `dns-01`. |
-| `CASREG_LETSENCRYPT_STAGING` | `false` | Use the Let's Encrypt staging endpoint. |
-| `CASREG_LETSENCRYPT_DNS_PROVIDER` | unset | Lego DNS provider name for `dns-01`. |
-| `CASREG_LETSENCRYPT_DOMAINS` | `DOMAIN` | Comma-separated certificate domains. |
-| `CASREG_DEBUG` | `false` | Debug mode. |
-| `CASREG_MAX_REQUEST_SIZE` | `104857600` | Maximum request size in bytes (100 MiB). |
-| `CASREG_REQUEST_TIMEOUT` | `30s` | Request timeout. |
-| `CASREG_LOG_LEVEL` | `info` | Log level. |
-| `CASREG_USERS_ENABLED` | `true` | Enable multi-user features. |
-| `CASREG_ORGS_ENABLED` | `true` | Enable organization features; they are inactive when multi-user mode is disabled. |
-| `CASREG_ORGS_CREATION_MODE` | `open` | Organization creation policy: `open`, `invite`, `admin_only`, or `disabled`. |
+The server settings below are stored under their canonical `server.*` or `web.*`
+paths. Use the layer precedence above; every setting has a built-in default.
 
 `DOMAIN` is a comma-separated list of public hostnames; the first valid entry
 is the fallback host. For each request, host and scheme headers are honored
@@ -88,7 +167,7 @@ learning and startup URL reporting are not implemented yet.
 ## HTTP and HTTPS listeners
 
 `server.port` accepts one port or a quoted pair. In a pair, the first value is
-HTTP and the second is HTTPS. `PORT`, `CASREG_PORT`, and `--port` accept the
+HTTP and the second is HTTPS. `PORT` and `--port` accept the
 same format. A single port of `443`, or `server.ssl.enabled: true`, runs HTTPS
 on the configured port. A pair opens both listeners: the HTTP listener returns
 `308 Permanent Redirect` to the same path and query on HTTPS, preserving the
@@ -106,7 +185,7 @@ those paths, lookup order is:
 3. `{config_dir}/ssl/letsencrypt/{fqdn}/{fullchain.pem,privkey.pem}`
 4. `{config_dir}/ssl/local/{fqdn}/{cert.pem,key.pem}`
 
-The FQDN comes from `server.public_origin`, `server.fqdn`, `CASREG_FQDN`, or
+The FQDN comes from `server.public_origin`, `server.fqdn`, or
 `DOMAIN`. The certificate hostname must match it. TLS defaults to version 1.2;
 `server.ssl.min_version` can select TLS 1.3.
 
@@ -148,9 +227,9 @@ server:
 
 | Setting | Default | Purpose |
 |---|---:|---|
-| `server.branding.title` | `casreg` | Display name used by page titles, headers, email, footer, and API documentation. Store in `yaml.d/branding.yml`. |
-| `server.branding.tagline` | empty | Short slogan used in the homepage and metadata. Store in `yaml.d/branding.yml`. |
-| `server.branding.description` | empty | Longer SEO and About page description. Store in `yaml.d/branding.yml`. |
+| `server.branding.title` | `casreg` | Display name used by page titles, headers, email, footer, and API documentation. Store it in the file that supplies the key. |
+| `server.branding.tagline` | empty | Short slogan used in the homepage and metadata. Store it in the file that supplies the key. |
+| `server.branding.description` | empty | Longer SEO and About page description. Store it in the file that supplies the key. |
 
 ```yaml
 server:
@@ -175,11 +254,11 @@ accepted from query parameters.
 
 | Setting | Default | Purpose |
 |---|---:|---|
-| `server.metrics.enabled` / `CASREG_METRICS_ENABLED` | `true` | Mount internal monitoring endpoints. |
-| `server.metrics.root.enabled` / `CASREG_METRICS_ROOT_ENABLED` | `true` | Mount `/metrics[/{service}]` aliases. |
-| `server.metrics.include_system` / `CASREG_METRICS_INCLUDE_SYSTEM` | `true` | Export system CPU, memory, and configured data-directory disk metrics. |
-| `server.metrics.include_runtime` / `CASREG_METRICS_INCLUDE_RUNTIME` | `true` | Export Go runtime and garbage-collection metrics. |
-| `server.metrics.auth.allow_unauthenticated` / `CASREG_METRICS_ALLOW_UNAUTHENTICATED` | `false` | Skip bearer-token checks on a firewalled internal network only. |
+| `server.metrics.enabled` / `server.metrics.enabled` | `true` | Mount internal monitoring endpoints. |
+| `server.metrics.root.enabled` / `server.metrics.root.enabled` | `true` | Mount `/metrics[/{service}]` aliases. |
+| `server.metrics.include_system` / `server.metrics.include.system` | `true` | Export system CPU, memory, and configured data-directory disk metrics. |
+| `server.metrics.include_runtime` / `server.metrics.include.runtime` | `true` | Export Go runtime and garbage-collection metrics. |
+| `server.metrics.auth.allow_unauthenticated` / `server.metrics.allow.unauthenticated` | `false` | Skip bearer-token checks on a firewalled internal network only. |
 | `server.metrics.auth.tokens.prometheus` | Generated | Prometheus exposition token in `secrets.yml`. |
 | `server.metrics.auth.tokens.grafana` | Generated | Grafana dashboard token in `secrets.yml`. |
 | `server.metrics.auth.tokens.loki` | Generated | Loki delivery-status token in `secrets.yml`. |
@@ -220,14 +299,14 @@ table ownership split remain unfinished.
 |---|---:|
 | `DATABASE_DRIVER` | First-run input; `sqlite` by default |
 | `DATABASE_URL` | Empty; first-run input, stored in `server.yml` or `secrets.yml` when it contains credentials |
-| `CASREG_DATABASE_HOST` | empty |
-| `CASREG_DATABASE_PORT` | `5432` |
-| `CASREG_DATABASE_NAME` | `casreg` |
-| `CASREG_DATABASE_USER` | empty |
-| `CASREG_DATABASE_PASSWORD` | empty |
-| `CASREG_DATABASE_SSL_MODE` | `disable` |
-| `CASREG_DATABASE_POOL_SIZE` | `25` |
-| `CASREG_DATABASE_MIGRATIONS` | `true` |
+| `server.database.host` | empty |
+| `server.database.port` | `5432` |
+| `server.database.name` | `casreg` |
+| `server.database.user` | empty |
+| `server.database.password` | empty |
+| `server.database.sslmode` | `disable` |
+| `server.database.pool_size` | `25` |
+| `server.database.migrations` | `true` |
 
 `DATABASE_URL` and `DATABASE_DRIVER` are first-run inputs and are persisted;
 later environment changes do not replace saved values. Credential-bearing URLs
@@ -243,26 +322,25 @@ of PostgreSQL, MySQL, and SQL Server remain unfinished.
 
 | Variable | Default |
 |---|---:|
-| `CASREG_STORAGE_BACKEND` | `local` |
-| `CASREG_STORAGE_PATH` | `{data_dir}/storage` (Docker: `/data/casreg/storage`) |
-| `CASREG_STORAGE_S3_ENDPOINT` | empty |
-| `CASREG_STORAGE_S3_BUCKET` | empty |
-| `CASREG_STORAGE_S3_REGION` | `us-east-1` |
-| `CASREG_STORAGE_S3_ACCESS_KEY` | empty |
-| `CASREG_STORAGE_S3_SECRET_KEY` | empty |
-| `CASREG_STORAGE_S3_USE_SSL` | `true` |
-| `CASREG_STORAGE_NFS_SERVER` | empty |
-| `CASREG_STORAGE_NFS_PATH` | empty |
+| `server.storage.backend` | `local` |
+| `server.storage.path` | `{data_dir}/storage` (Docker: `/data/casreg/storage`) |
+| `server.storage.s3.endpoint` | empty |
+| `server.storage.s3.bucket` | empty |
+| `server.storage.s3.region` | `us-east-1` |
+| `server.storage.s3_access_key` | empty |
+| `server.storage.s3_secret_key` | empty |
+| `server.storage.s3_use_ssl` | `true` |
+| `server.storage.nfs.server` | empty |
+| `server.storage.nfs.path` | empty |
 
 Local and S3-compatible storage are available. Local paths are resolved through
 a filesystem root that prevents symlink escapes. S3 requires an existing bucket
 and static access credentials. The endpoint may be a bare hostname or an
 `http://` or `https://` origin; endpoint paths are not accepted. Credentials
-belong in `secrets.yml` or the corresponding environment variables, never in
-tracked files.
+belong in `secrets.yml`, never in tracked files.
 
-On Linux, NFS uses an export already mounted at `CASREG_STORAGE_NFS_PATH`; the
-server verifies that the mount source matches `CASREG_STORAGE_NFS_SERVER` and
+On Linux, NFS uses an export already mounted at `server.storage.nfs.path`; the
+server verifies that the mount source matches `server.storage.nfs.server` and
 does not mount or modify host filesystems itself. NFS mount verification is
 currently unsupported on other operating systems.
 
@@ -275,33 +353,31 @@ server:
     s3_region: us-east-1
 ```
 
-Set `CASREG_STORAGE_S3_ACCESS_KEY` and `CASREG_STORAGE_S3_SECRET_KEY` in the
-process environment or place their values in the private `secrets.yml` file.
+Store S3 access credentials in the private `secrets.yml` file.
 
 ## Security and CORS
 
 | Variable | Default |
 |---|---:|
-| `CASREG_JWT_EXPIRATION` | `24h` |
-| `CASREG_TRUSTED_IPS` | empty list |
-| `CASREG_CORS_ALLOWED_ORIGINS` | empty list |
-| `CASREG_PASSKEYS_ENABLED` | `true` |
+| `server.security.jwt_expiration` | `24h` |
+| `server.security.trusted_ips` | empty list |
+| `server.security.allowed_origins` | empty list |
+| `server.security.passkeys.enabled` | `true` |
 
 Session signing and CSRF secrets are generated and persisted in the database
 during startup. Do not configure or expose raw signing secrets in logs.
 
-Password settings are read from `server.security.password` and can be
-overridden with these environment variables:
+Password settings are read from `server.security.password` and can be changed in the file that supplies each key:
 
-| Setting | Environment variable | Default |
-|---|---|---:|
-| `min_length` | `CASREG_PASSWORD_MIN_LENGTH` | `8` |
-| `require_uppercase` | `CASREG_PASSWORD_REQUIRE_UPPERCASE` | `false` |
-| `require_lowercase` | `CASREG_PASSWORD_REQUIRE_LOWERCASE` | `false` |
-| `require_number` | `CASREG_PASSWORD_REQUIRE_NUMBER` | `false` |
-| `require_special` | `CASREG_PASSWORD_REQUIRE_SPECIAL` | `false` |
-| `max_age_days` | `CASREG_PASSWORD_MAX_AGE_DAYS` | `0` (never expires) |
-| `history_count` | `CASREG_PASSWORD_HISTORY_COUNT` | `0` (no history check) |
+| Setting | Default |
+|---|---:|
+| `server.security.password.min_length` | `8` |
+| `server.security.password.require_uppercase` | `false` |
+| `server.security.password.require_lowercase` | `false` |
+| `server.security.password.require_number` | `false` |
+| `server.security.password.require_special` | `false` |
+| `server.security.password.max_age_days` | `0` (never expires) |
+| `server.security.password.history_count` | `0` (no history check) |
 
 Enabling HIPAA, SOC 2, or PCI DSS raises the minimum length to at least 12,
 requires all four character classes, sets a 90-day maximum age, and retains 12
@@ -403,17 +479,17 @@ ports. The SMTP password belongs in `secrets.yml`.
 | `SMTP_TLS` | `auto` |
 | `SMTP_FROM_NAME` | application title |
 | `SMTP_FROM_EMAIL` | `no-reply@{fqdn}` |
-| `CASREG_REDIS_ENABLED` | `false` |
-| `CASREG_REDIS_HOST` | `localhost` |
-| `CASREG_REDIS_PORT` | `6379` |
-| `CASREG_REDIS_PASSWORD` | empty |
-| `CASREG_REDIS_DATABASE` | `0` |
-| `CASREG_REDIS_SSL` | `false` |
-| `CASREG_REDIS_POOL_SIZE` | `10` |
+| `server.cache.enabled` | `false` |
+| `server.cache.host` | `localhost` |
+| `server.cache.port` | `6379` |
+| `server.cache.password` | empty |
+| `server.cache.database` | `0` |
+| `server.cache.ssl` | `false` |
+| `server.cache.pool.size` | `10` |
 
 `CACHE_URL` seeds `server.cache.url` only on first run. Credential-bearing URLs
 are stored in `secrets.yml`; saved cache URLs take precedence over later
-environment changes and the separate cache fields.
+environment changes do not replace the saved URL or override its fields.
 
 Enabling a setting does not guarantee its associated integration is complete.
 
@@ -421,29 +497,29 @@ Enabling a setting does not guarantee its associated integration is complete.
 
 | Variable | Default |
 |---|---:|
-| `CASREG_SEARCH_ENABLED` | `true` |
-| `CASREG_QUOTAS_ENABLED` | `true` |
-| `CASREG_NOTIFICATIONS_ENABLED` | `true` |
-| `CASREG_SCANNING_ENABLED` | `true` |
-| `CASREG_SIGNATURE_VERIFICATION` | `true` |
-| `CASREG_ALLOW_PUBLIC_REGISTRIES` | `true` |
-| `CASREG_ALLOW_GUEST_ACCESS` | `true` |
-| `CASREG_USERS_ENABLED` | `true` (PART 34 is enabled by IDEA/SPEC) |
-| `CASREG_USERS_REGISTRATION_MODE` | `open` (`open` or `private`) |
-| `CASREG_USERS_REGISTRATION_REQUIRE_EMAIL_VERIFICATION` | `true`; effective only when SMTP is enabled and delivery succeeds |
-| `CASREG_USERS_REGISTRATION_ALLOWED_DOMAINS` | empty list; all domains are allowed |
-| `CASREG_USERS_REGISTRATION_BLOCKED_DOMAINS` | empty list |
-| `CASREG_EMAIL_VERIFY_TTL` | `48h` |
-| `CASREG_PASSWORD_RESET_TTL` | `1h` |
-| `CASREG_RATE_LIMIT_ENABLED` | `true` |
-| `CASREG_RATE_LIMIT_REQUESTS` | `1000` |
-| `CASREG_RATE_LIMIT_WINDOW` | `1h` |
-| `CASREG_RATE_LIMIT_ANONYMOUS` | `100` |
-| `CASREG_DEFAULT_USER_QUOTA` | `0` (unlimited) |
-| `CASREG_DEFAULT_ORG_QUOTA` | `0` (unlimited) |
-| `CASREG_DEFAULT_REPO_QUOTA` | `0` (unlimited) |
-| `CASREG_QUOTA_GRACE_PERIOD` | `24h` |
-| `CASREG_QUOTA_CLEANUP_INTERVAL` | `1h` |
+| `features.search_enabled` | `true` |
+| `features.quotas_enabled` | `true` |
+| `features.notifications_enabled` | `true` |
+| `features.scanning_enabled` | `true` |
+| `features.signature_verification` | `true` |
+| `features.allow_public_registries` | `true` |
+| `features.allow_guest_access` | `true` |
+| `server.users.enabled` | `true` (PART 34 is enabled by IDEA/SPEC) |
+| `server.users.registration.mode` | `open` (`open` or `private`) |
+| `server.users.registration.require_email_verification` | `true`; effective only when SMTP is enabled and delivery succeeds |
+| `server.users.registration.allowed_domains` | empty list; all domains are allowed |
+| `server.users.registration.blocked_domains` | empty list |
+| `server.auth.email_verify_ttl` | `48h` |
+| `server.auth.password_reset_ttl` | `1h` |
+| `server.rate_limit.enabled` | `true` |
+| `server.rate_limit.requests` | `1000` |
+| `server.rate_limit.window` | `1h` |
+| `server.rate_limit.anonymous` | `100` |
+| `server.quota.default_user_quota` | `0` (unlimited) |
+| `server.quota.default_org_quota` | `0` (unlimited) |
+| `server.quota.default_repo_quota` | `0` (unlimited) |
+| `server.quota.grace_period` | `24h` |
+| `server.quota.cleanup_interval` | `1h` |
 
 Some flags describe planned or partial functions; see [current limits](index.md#current-implementation-limits).
 
@@ -458,7 +534,7 @@ allowlist. These restrictions apply to public self-registration.
 
 ## Server update channel
 
-The server reads update settings from `yaml.d/maintenance.yml`:
+The server reads update settings from the effective `server.update.*` values:
 
 ```yaml
 server:
@@ -487,7 +563,7 @@ dependent; the setting does not elevate a process.
 ## Startup maintenance retries
 
 The server exposes `server.maintenance.self_healing.retry_interval` and
-`server.maintenance.self_healing.max_attempts` in `yaml.d/maintenance.yml`.
+`server.maintenance.self_healing.max_attempts` in the file that supplies the setting.
 The retry interval defaults to `30s`; zero or a negative value is normalized
 back to that default. `max_attempts` defaults to `0`, which retries without a
 limit; a positive value stops automatic retries after that many failed

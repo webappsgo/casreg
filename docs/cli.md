@@ -45,16 +45,15 @@ screen readers; `casreg-cli --help` lists the available commands.
 
 ## Server and authentication
 
-There is no compiled server URL. Set `server.primary` in the profile,
-`CASREG_SERVER_PRIMARY` or `CASREG_SERVER`, or pass `--server`. Authentication can use `--token`, a private
-`--token-file`, `CASREG_TOKEN`, or the token saved by `login` in the user's
-configuration directory (`webappsgo/casreg/token`). Token lookup order is
-`--token`, `--token-file`, `CASREG_TOKEN`, the profile's `auth.token`, the
-profile's `auth.token_file`, then the default private token file. When a
+There is no compiled server URL. Set `server.primary` in the profile or pass
+`--server`. Authentication can use `--token`, a private `--token-file`, or the
+token saved by `login` in the user's configuration directory
+(`webappsgo/casreg/token`). Token lookup order is `--token`, `--token-file`,
+the profile's `auth.token`, the profile's `auth.token_file`, then the default
+private token file. When a
 command uses `--token` and the selected profile has no saved token, the client
 also writes it to that profile. The command-line value can be visible to local
-process inspection; prefer a protected token file or environment injection
-for automation.
+process inspection; prefer a protected token file for automation.
 
 `--config FILE` selects a YAML client profile. Relative profile names resolve
 under the client configuration directory. Output can be selected with
@@ -96,7 +95,8 @@ secret rotation and backup/restore, return a not-implemented error. The
 server update command supports `--update check`, `--update yes`, and
 `--update branch {stable|beta|devel}`. The no-argument form performs `yes`,
 and `--maintenance update [command]` is an alias. `branch` writes the selected
-channel to `yaml.d/maintenance.yml`; `check` queries GitHub without installing.
+channel to the file that supplies `server.update.branch`; `check` queries
+GitHub without installing.
 `yes` verifies the release checksum, replaces an eligible binary, and restarts
 it. A non-root invocation may update only a regular, non-symlink executable
 owned by that user in a writable install directory; system installs require
