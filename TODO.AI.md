@@ -278,7 +278,9 @@ required verification are complete.
   User/admin history pages, owner-scoped list/read/read-all/clear routes,
   authenticated header summaries, per-user and per-admin notification
   preference APIs/pages, and authenticated owner-scoped WebSocket channels are
-  implemented; focused verification remains open. Preference policy delivery,
+  implemented. A focused admin notification API test now verifies owner reads,
+  cross-admin denial, partial updates, immutable required events, and method
+  handling. Broader route and integration verification remains open. Preference policy delivery,
   integration of each event producer with its declared event/channel choice,
   email delivery coverage, and complete event coverage remain incomplete.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
@@ -594,9 +596,13 @@ required verification are complete.
   shfmt, and every package test, then failed the enforced aggregate coverage
   threshold at 55% (minimum 60%). A later full test run confirmed 55.0%; focused
   homepage and app entry tests pass. The gate did not reach binary checks,
-  `tests/run_tests.sh`, browser E2E, or strict MkDocs. A standalone strict
-  MkDocs build passed. The browser suite was not run because the test gate
-  rejected its standalone target before execution. The immediately preceding
+  `tests/run_tests.sh`, browser E2E, or strict MkDocs. Since then,
+  `tests/run_tests.sh` passed standalone, including server/CLI binary checks and
+  the health endpoint/content-negotiation checks. A new focused admin
+  notification API test also passes; the aggregate coverage has not yet been
+  recalculated with it. A standalone strict MkDocs build passed. The browser
+  suite was not run because the test gate rejected its standalone target before
+  execution. The immediately preceding
   2-CPU attempt timed out at 600 seconds; the 4-CPU run completed the suite.
   The latest run passes the API snapshot check, and focused homepage/app entry
   tests pass. Browser E2E, strict MkDocs, platform builds, provider CI, and the
