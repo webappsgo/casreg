@@ -113,8 +113,7 @@ creation, moderation actions, organization and registry listings, scheduler
 controls, owner-scoped admin token management, system statistics, and cleanup.
 See [API](api.md#server-administration-api) for paths.
 
-The current dashboard is a limited server-rendered surface. Administrator
-profile security is available at
+Administrator profile security is available at
 `/server/{admin_path}/{username}/profile/security` and through the matching API.
 The page and API expose only the signed-in
 administrator's account metadata and support username, account email, and
@@ -129,9 +128,8 @@ configured policy and history, preserve the current browser session, and sign
 out other sessions. The same security page lists active admin sessions with
 their last activity, IP address, and user agent; a CSRF-protected form revokes
 an individual session but never the current one. The Bearer API provides the
-same owner-scoped list and revoke operations. The Logs page provides read-only audit viewing and export;
-broader audit management and full system-management features remain
-unfinished.
+same owner-scoped list and revoke operations. The Logs page provides read-only
+audit viewing and export.
 
 The storage page at `/server/{admin_path}/storage` shows cataloged image bytes
 by registry, user, and organization, plus blobs with a zero reference count.
@@ -151,21 +149,47 @@ next and last run state. Each task detail page allows an admin to edit its
 schedule, run it immediately, and enable or disable it when the task permits.
 Each mutation uses a CSRF-protected form and returns to the task detail page.
 
-Other implemented administration pages include server settings, SSL/TLS,
-administrator security and authentication policy, user accounts and
-moderation, organizations, registry listings, system statistics, security
-report triage, and overlay status. The I2P page is mounted; the Tor page is
-mounted only when the selected runtime provides Tor administration. Overlay
-actions depend on the corresponding runtime and configuration. Security report
-operators can review and update report status, severity, researcher comments,
-and disclosure dates; report contents are decrypted only for authorized
-review. Tor and I2P controls depend on the runtime and configuration and do
-not make either network available by themselves. The current pages cover only
-the operations implemented by their corresponding handlers; they are not a
-complete interface for every setting or feature described in AI.md. In
-particular, configuration beyond the exposed settings and audit management
-beyond read-only viewing and export remain incomplete, along with several
-advanced management workflows.
+The Server Admin area is server-rendered. Its mounted pages include the
+dashboard and first-run wizard; administrator invites and account management;
+server settings, branding, privacy, notification policy, updates, compliance,
+SSL, email, web content, announcements, and footer; logs, storage, scheduler,
+and system statistics; authentication, password
+policy, rate limits, administrator tokens, security reports, blocked IPs,
+allowlist, and locked accounts; user management and moderation; organizations
+and registries; cluster nodes; GeoIP and blocklists; and per-administrator
+profile, security, appearance, and notification preferences. User and
+organization pages are available when those features are enabled. The I2P
+page is mounted; the Tor page is mounted only when the selected runtime
+provides Tor administration. Actions that depend on Tor, I2P, or a configured
+backend remain conditional on that runtime and configuration. Backup
+management and email-template management currently have admin API routes but
+no matching mounted Server Admin pages.
+
+Mounted page paths use `/server/{admin_path}` as their base: the dashboard,
+`/setup`, `/admins`, `/admins/invite`, `/users`, `/users/invites`, `/info`,
+`/settings`, `/branding`, `/privacy`, `/notifications`, `/updates`,
+`/compliance`, `/ssl`, `/email`, `/pages` and its `about`, `privacy`,
+`contact`, `help`, and `terms` editors, `/web`, `/web/robots`, `/web/security`,
+`/web/well-known`, `/footer`, `/announcements`, `/security`,
+`/security/settings`, `/security/ratelimit`, `/security/auth`,
+`/security/tokens`, `/security/reports` and report detail, `/security/blocked-ips`,
+`/security/allowlist`, `/security/locked-accounts`, `/logs` and log views,
+`/storage`, `/scheduler` and task detail, `/stats`, `/nodes` and its add,
+settings, remove, and detail pages, `/network/blocklists`, `/network/geoip`,
+`/network/i2p`, and `/network/tor` when Tor administration is available.
+Per-administrator pages are `/{username}/profile`, `/{username}/profile/security`,
+`/{username}/preferences`, `/{username}/notifications`, and
+`/{username}/notifications/preferences`. User invitations and organization
+pages are mounted only when their features are enabled. During active startup
+database recovery, `/maintenance` provides the read-only recovery view.
+
+The server pages expose the operations implemented by their handlers; they do
+not provide a UI for every API operation. Audit records are read-only in the
+viewer, and audit exports are supported. The `/security/auth` page covers
+authentication settings, but provider CRUD and test actions have no working
+admin API implementation: those API operations return
+`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`. Configured sign-in flows are
+separate.
 
 Network administration includes the read-only firewall overview, blocked-IP
 and allowlist management, GeoIP country policy and database updates, and
@@ -174,14 +198,14 @@ details, edit local identity settings, generate one-time join tokens, and apply
 encrypted bootstrap data when a node joins. Leaving a cluster remains
 unavailable: the Leave API requires the explicit `LEAVE` confirmation and
 returns `503` because standalone database creation and service
-reconfiguration are not implemented. Cluster heartbeat reporting is not yet
+reconfiguration are not implemented. Cluster heartbeat reporting is not
 implemented.
 
 During startup database recovery, `/server/{admin_path}/maintenance` shows the
 current retry state and operator guidance. Health endpoints expose the same
 maintenance state for monitoring. The page is available only while database
-initialization or migration is unavailable; normal authenticated maintenance
-controls remain part of the broader unfinished CLI and administration work.
+initialization or migration is unavailable; ordinary Server Admin pages are
+separate from this read-only recovery view.
 
 The administrator API-token page at
 `/server/{admin_path}/security/tokens` lists only the signed-in admin's safe

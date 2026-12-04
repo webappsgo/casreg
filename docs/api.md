@@ -661,8 +661,9 @@ The default server administration prefix is
   `GET /security/auth/{oidc|ldap|saml}/providers/{provider}` read configured
   provider metadata with secrets redacted. Provider `POST`, `PATCH`, `DELETE`,
   and live test actions return `503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`.
-  SAML metadata and certificate actions also return `503`. These APIs do not
-  implement external identity sign-in.
+  SAML metadata and certificate actions also return `503`. These are provider
+  administration APIs; sign-in uses the separate OIDC, LDAP, and SAML flows
+  under `/server/auth/*` and `/api/{version}/server/auth/*`.
 - `GET, POST /webhooks`, `PATCH /webhooks/{id}`, and
   `DELETE /webhooks/{id}` manage webhook configuration. Event delivery and
   retries are not implemented, so saved webhooks do not send events.
@@ -675,6 +676,54 @@ The default server administration prefix is
   and requests graceful shutdown so the service manager can restart the server.
 
 The routes above describe the currently registered server administration API.
+
+Additional registered routes include:
+
+| Methods | Relative path | Purpose |
+|---|---|---|
+| GET, PATCH | `/settings`, `/network` | Read or update server and network settings. |
+| GET, POST, PATCH, DELETE | `/roles[/{id}]` | Manage server roles. |
+| GET, POST | `/replication-rules` | List or create replication rules. |
+| PATCH, DELETE | `/replication-rules/{id}` | Update or remove a replication rule. |
+| POST | `/global-images/{image}/promotions` | Promote a verified image to the global registry. |
+| GET, DELETE | `/admins/invites[/{id}]` | List or revoke admin invitations. |
+| POST | `/admins/invite` | Create an admin invitation. |
+| GET, POST, DELETE | `/users/invites[/{id}]` | Manage user invitations when user accounts are enabled. |
+| DELETE | `/admins/{username}` | Delete an administrator account. |
+| POST | `/admins/{username}/disable`, `/admins/{username}/enable` | Change administrator account state. |
+| GET | `/nodes`, `/nodes/{node}` | List cluster nodes and read one node. |
+| GET, PATCH | `/nodes/settings` | Read or update local cluster identity settings. |
+| POST | `/nodes/tokens`, `/nodes/leave` | Create a join token or request cluster leave. Leave currently returns `503 CLUSTER_LEAVE_UNAVAILABLE`. |
+| PUT, DELETE | `/nodes/api-key` | Set or remove the local cluster API key. |
+| GET, POST | `/backup` | List backups or create one. |
+| GET, PATCH | `/backup/settings` | Read or update backup settings. |
+| GET, DELETE | `/backup/{id}` | Read or delete one backup. |
+| GET | `/backup/{id}/download` | Download one backup. |
+| POST | `/backup/test`, `/backup/restore` | Test backup configuration or restore an archive. |
+| GET | `/compliance` | Read compliance status. |
+| GET, PATCH | `/compliance/standards` | Read or update compliance standards. |
+| POST | `/compliance/report` | Generate a compliance report. |
+| GET | `/compliance/report/{report_id}`, `/compliance/audit` | Read a report or compliance audit entries. |
+| GET, POST | `/compliance/breaches` | List or create a breach record. |
+| GET, PATCH | `/compliance/breaches/{breach_id}` | Read or update a breach record. |
+| POST | `/compliance/breaches/{breach_id}/{investigate\|contain\|notify\|resolve}` | Apply a breach workflow action. |
+| GET | `/compliance/breaches/{breach_id}/{affected\|timeline\|report}` | Read affected accounts, timeline, or generated report. |
+| GET, POST | `/webhooks` | List or create server webhook configuration. |
+| PATCH, DELETE | `/webhooks/{id}` | Update or delete one server webhook. Delivery is not implemented. |
+| GET, PATCH | `/announcements`, `/footer`, `/web`, `/web/robots`, `/web/security`, `/web/well-known` | Read or update public web content and settings. |
+| GET | `/web/robots/preview`, `/web/security/preview`, `/web/well-known/preview/{name}` | Preview generated public metadata files. |
+| GET | `/email/templates`, `/email/templates/{name}` | Read email template names or one template. |
+| PUT | `/email/templates/{name}` | Update one email template. |
+| POST | `/email/templates/{name}/reset`, `/email/templates/{name}/preview`, `/email/templates/{name}/test` | Reset, preview, or test a template. |
+| GET, PATCH | `/security/settings`, `/security/ratelimit`, `/security/auth` | Read or update server security, rate-limit, and authentication settings. Authentication-provider mutation and live-test operations currently return `503`. |
+| GET, POST, PATCH, DELETE | `/moderation/orgs[/{slug}]`, `/moderation/orgs/invites[/{invite_id}]` | Manage organizations and organization-creation invitations when organizations are enabled. |
+| GET, PATCH | `/{username}/preferences` | Read or update the signed-in administrator's display preferences. |
+
+Backup and email-template APIs are mounted, but no matching browser pages are
+currently mounted. External-auth provider management writes and tests return
+`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`; the configured authentication
+flows remain separately available. The node API exposes read and join-token
+operations, but no heartbeat-ingest endpoint is currently mounted.
 
 ### Network security and cluster routes
 
