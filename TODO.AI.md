@@ -550,11 +550,12 @@ required verification are complete.
   available and supports an explicit `REQUIRE_OVERLAY=1` release check; the
   remaining container integration scripts still cover only a subset of the
   required contracts.
-  Browser E2E passes the SSR, setup, no-JavaScript search, full-browser crawl,
-  theme, responsive layout, and asset checks. It caught and fixed a registration
-  link shown while registration was disabled. The Incus systemd and OpenRC lifecycle suites
-  also pass and remain opt-in with `INCUS=1`; they still cover only a subset of
-  the required contracts.
+  The browser E2E suite has not completed in the current verification matrix;
+  its SSR, setup, no-JavaScript search, full-browser crawl, theme, responsive
+  layout, and asset checks remain to be verified. A registration link shown
+  while registration was disabled was fixed. Incus systemd and OpenRC
+  lifecycle checks remain opt-in with `INCUS=1` and cover only a subset of the
+  required contracts.
 - [ ] Complete required route parity, API contract, auth/security, browser,
   platform build, and coverage tests; preserve the 60% minimum gate. `src/app`
   now registers routes through a declarative adapter and derives active API
@@ -574,9 +575,9 @@ required verification are complete.
   matrix, push from `main`, and fix every real provider CI failure. The latest
   Docker `make DOCS=1 E2E=1 test` run passes staticcheck, golangci-lint,
   govulncheck, and all package tests, but fails the required aggregate coverage
-  gate at 51% (minimum 60%). It therefore has not reached binary checks,
-  `tests/run_tests.sh`, browser E2E, or strict MkDocs. Focused config/app tests
-  and config/app lint pass after the latest changes. A previous run reported
+  gate at 52% (minimum 60%). It therefore has not reached binary checks,
+  `tests/run_tests.sh`, browser E2E, or strict MkDocs. Focused LDAP/page tests
+  and full-project golangci-lint pass after the latest changes. A previous run reported
   API route drift (missing AI.md network, auth/invite, node, replication,
   security, storage, update, and related admin endpoints, plus two organization
   registry routes absent from the AI.md/IDEA.md inventory); rerun that check
