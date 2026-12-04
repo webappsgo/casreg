@@ -275,12 +275,20 @@ server:
 | `server.branding.description` | String | Empty | No | Longer SEO and About page description. |
 | `server.branding.logo` | String/file reference | Empty | No | Logo asset used by branded server pages. |
 | `server.branding.favicon` | String/file reference | Empty | No | Favicon asset used by the server and browser. |
-| `server.branding.content.footer` | Localized content map | Empty | No | Custom footer body and format. |
+| `server.branding.content.footer` | Localized HTML map | Empty | No | Sanitized custom block above the built-in footer, rendered only for nonblank content; supports the footer variables defined in AI.md. |
 | `server.branding.content.about` | Localized content map | Built-in About text | No | Custom About page content. |
 | `server.branding.content.privacy` | Localized content map | Built-in privacy text | No | Custom privacy page content. |
 | `server.branding.content.terms` | Localized content map | Built-in terms text | No | Custom terms page content. |
 | `web.ui.theme` | Enum string | `dark` | No | Default theme: `dark`, `light`, or `auto`. |
 | `web.ui.accent` | Hex color | Empty | No | Accent color; empty uses the built-in palette. |
+
+The footer body is HTML with a 256 KiB limit. A localized body map selects the
+resolved request language, then `default`; a plain string is used for every
+language. The body is sanitized before rendering and appears above the
+always-present built-in footer. Empty bodies render no custom block. Footer
+placeholders include `{current_year}`, `{project_name}`, `{project_org}`,
+`{project_version}`, `{build_datetime}`, `{onion_address}`, and
+`{i2p_address}`.
 
 ```yaml
 server:

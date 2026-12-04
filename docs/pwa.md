@@ -7,10 +7,10 @@ onion service. I2P eepsites use plain HTTP and do not support service workers.
 
 ## Install
 
-Supported browsers can show an **Install app** control at the end of the page.
-On iOS, use the control for instructions, then choose **Add to Home Screen**
-from the browser's Share menu. The manifest includes regular and maskable
-icons, a standalone display mode, and a Preferences shortcut.
+Browsers provide their own installation controls. The site does not advertise
+installation; `/server/help#install` documents browser-specific options. The
+manifest includes regular and maskable icons, a standalone display mode, and a
+Preferences shortcut.
 
 ## Offline access
 
@@ -27,10 +27,10 @@ choices form separate cache variants.
 
 Authenticated, administrative, token-bearing, and form pages are not stored.
 API, registry protocol, upload, and cross-origin requests bypass the worker.
-On navigation network failure, the worker retries once if time remains within
-the same 8-second network budget, then uses a fresh cached public page or a
-generated 503 page. The worker never queues a form submission or writes
-credentials to browser storage.
+After a navigation fetch fails, the worker retries once if time remains within
+the same 8-second network budget. A timeout is final and is never retried. The
+worker then uses a fresh cached public page or a generated 503 page. It never
+queues a form submission or writes credentials to browser storage.
 
 Every successful top-level HTML navigation sets a public build-stamp cookie.
 When the stamp changes, the response asks the browser to clear its HTTP and

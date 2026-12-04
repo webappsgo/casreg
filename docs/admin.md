@@ -197,6 +197,10 @@ Per-administrator pages are `/{username}/profile`, `/{username}/profile/security
 pages are mounted only when their features are enabled. During active startup
 database recovery, `/maintenance` provides the read-only recovery view.
 
+The Footer editor writes the HTML body to `server.branding.content.footer` in
+the effective configuration source. Its preview shows the sanitized fragment;
+the public footer displays a nonblank fragment above its built-in rows.
+
 The server pages expose the operations implemented by their handlers; they do
 not provide a UI for every API operation. Audit records are read-only in the
 viewer, and audit exports are supported. The `/security/auth` page covers
