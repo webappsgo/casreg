@@ -15,9 +15,17 @@ provide the header/navigation, main content, and footer for their page family.
 
 Page-specific content is defined as the `content` template. A page is parsed
 with its selected layout and the shell partials, then rendered through the
-`base` template. User account pages and organization audit pages use the
-account layout; public information pages use the public layout; administrative
-pages use the admin layout.
+`base` template. User account pages, public user and organization profiles,
+and organization audit pages use the account layout; other public information
+pages use the public layout; administrative pages use the admin layout.
+
+## Homepage
+
+The homepage uses the configured application name and tagline, a global image
+search form with image type, operating system, and architecture filters, and
+the Spotlight, Newest, and Most Pulled discovery sections. Discovery entries
+use stable IDs and the shared hub link components. Do not add statistics strips
+or blocks outside these sections.
 
 ## Security and accessibility
 

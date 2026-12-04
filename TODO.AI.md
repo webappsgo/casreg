@@ -426,11 +426,16 @@ required verification are complete.
   namespace copies, and client transfer commands now exist; registries carry an
   OCI/Incus type. Global OCI/Incus registries are seeded idempotently, admin
   Incus pushes default to the global Incus namespace, image pulls stream into
-  private files, and operation polling reads the task state. Route, seeding,
-  transfer, and lifecycle changes still require full verification. Upload
-  operation processing is synchronous, and OCI/Incus scans and supply-chain
-  integrations, pull-through, replication, SSO, analytics, and webhooks remain
-  incomplete. IDEA.md also lists replication rules and global-image promotion
+  private files, and operation polling reads the task state. The homepage now
+  renders configured branding, global search filters, and stable linked
+  Spotlight/Newest/Most Pulled sections using shared components. Most Pulled
+  excludes images pushed within seven days. Spotlight still lacks the
+  configured pull threshold, pinned overrides, critical-CVE filtering, and
+  daily ranking; IDEA.md does not define the threshold setting or default.
+  Route, seeding, transfer, and lifecycle changes still require full
+  verification. Upload operation processing is synchronous, and OCI/Incus
+  scans and supply-chain integrations, pull-through, replication, SSO, analytics,
+  and webhooks remain incomplete. IDEA.md also lists replication rules and global-image promotion
   APIs, but does not define rule execution/filter grammar, remote credentials,
   promotion source-to-target mapping, tag handling, or whether promotion covers
   OCI and Incus content. Implement these after the source of truth supplies
