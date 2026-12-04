@@ -46,20 +46,32 @@ screen readers; `casreg-cli --help` lists the available commands.
 ## Server and authentication
 
 There is no compiled server URL. Set `server.primary` in the profile or pass
-`--server`. Authentication can use `--token`, a private `--token-file`, or the
-token saved by `login` in the user's configuration directory
-(`webappsgo/casreg/token`). Token lookup order is `--token`, `--token-file`,
-the profile's `auth.token`, the profile's `auth.token_file`, then the default
-private token file. When a
-command uses `--token` and the selected profile has no saved token, the client
-also writes it to that profile. The command-line value can be visible to local
-process inspection; prefer a protected token file for automation.
+`--server`. Authentication can use `--token`, a private `--token-file`, an
+environment-provided token, or the token saved by `login` in the user's
+configuration directory (`webappsgo/casreg/token`). Token lookup order is
+`--token`, `--token-file`, `CASREG_TOKEN`, the profile's `auth.token`, the
+profile's `auth.token_file`, then the default private token file. Tokens
+supplied by `--token` or `CASREG_TOKEN` are not saved; use `login` to store a
+token. The command-line value can be visible to local process inspection;
+prefer a protected token file for automation.
 
 `--config FILE` selects a YAML client profile. Relative profile names resolve
 under the client configuration directory. Output can be selected with
 `--output json|table|plain`; `--limit`, `--user`, `--type`, `--os`, and
 `--architecture` filter supported list/search requests. `--debug`, `--color`,
 and `--lang` configure diagnostics and display.
+
+The client reads these environment variables, with command-line flags taking
+precedence where a flag exists:
+
+| Variable | Setting |
+|---|---|
+| `CASREG_SERVER_PRIMARY` | `server.primary`; not saved to the profile. |
+| `CASREG_SERVER_TIMEOUT` | `server.timeout`. |
+| `CASREG_TOKEN` | `auth.token`; never saved to the profile. |
+| `CASREG_OUTPUT_FORMAT` | `output.format`. |
+| `CASREG_OUTPUT_COLOR` | `output.color`. |
+| `CASREG_DEBUG` | `debug`. |
 
 ## Shell integration
 

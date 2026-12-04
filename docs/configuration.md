@@ -98,11 +98,13 @@ where a corresponding flag exists.
 |---|---|---|
 | `CASREG_BACKUP_PASSWORD` | `--maintenance restore` and `--maintenance backup test` | Archive password. |
 | `CASREG_BACKUP_PASSWORD_NEW` | `--maintenance restore` | New password for an encrypted restore. |
-| `CASREG_OUTPUT_COLOR` | CLI output | Color preference. |
-| `CASREG_OUTPUT_EMOJI` | CLI output | Emoji preference. |
+| `CASREG_OUTPUT_COLOR` | Server, CLI client, and agent | Color preference for that binary's terminal output. |
+| `CASREG_OUTPUT_EMOJI` | Server, CLI client, and agent | Emoji preference for that binary's terminal output. |
+| `CASREG_UPDATE_ATTEMPT` | Re-executed update candidate | Internal updater marker; not an operator setting. |
 
-These are the only command-scoped variables. They are not read by the running
-server or written to configuration files.
+These are the complete command-scoped variables. Output preferences are read
+independently by each binary. The update marker is set only by the elevated
+updater for its candidate binary. None is written to configuration files.
 
 ### Init-only variables (first run only)
 
@@ -115,6 +117,8 @@ server or written to configuration files.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `server.notifications.email.smtp.*` |
 | `SMTP_PASSWORD` | `server.notifications.email.smtp.password` in `secrets.yml` |
 | `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | `server.notifications.email.from.*` |
+| `CLUSTER_API_KEY` | Cluster bootstrap key; read on each start until the node joins, then ignored. |
+| `CLUSTER_API_SERVER` | Primary URL for automated join; read on each start until the node joins, then ignored. |
 
 Credential-bearing connection URLs are stored in `secrets.yml`; other seeded
 settings go in `server.yml`.
