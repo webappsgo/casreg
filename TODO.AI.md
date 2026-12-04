@@ -134,8 +134,10 @@ required verification are complete.
   regression tests for recovery keys, private-key blocks, and payment cards.
   SQLite database locations now resolve from paths or `file:` URLs to one
   absolute path, reject query/fragment options, and have tests proving file-URL
-  and path inputs open the same database. Running root maintenance/CLI commands
-  still need to drop to the service account before config/database access.
+  and path inputs open the same database. Root-started Unix CLI and maintenance
+  commands now prepare service-owned paths and drop privileges before config or
+  database access; the system binary updater retains root for replacement as
+  required by its specific privilege contract.
 - [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
   and `users.db` ownership model; implement remote table prefixes, supported
   cluster/mixed database modes, and migrations. The current single SQLite file
@@ -344,15 +346,15 @@ required verification are complete.
   in the account timezone (UTC on Tor). Admin invite/reset
   flows, browser profile-token issuance, and other admin profile/security
   actions remain incomplete.
-  Full configurable privacy/terms content and shared page-shell/header
-  conformance across all registered page families remain incomplete. Admin
+  Full configurable privacy/terms content remains incomplete. Admin
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
   and Statistics now use the shared admin layout with translated page content.
   Login and user token management use the shared public layout. The central public
   template, user profiles, and organization profiles use
   `layout/public.tmpl` with the required head, scripts, and public
   header/nav/footer partials. Every page template now references the shared
-  public or admin layout; direct-render conformance still needs verification.
+  public or admin layout. `TestRegisteredPageTemplatesConformToSharedShell`
+  directly parses and renders every shared-shell page template and passes.
   Signed-out multi-user public navigation
   now exposes Login and, only in open-registration mode, Register. The
   preferences-sync page moved from inline Go HTML into a `.tmpl` file and now
@@ -360,8 +362,9 @@ required verification are complete.
   consolidated into the required `static/js/app.js`; the separate draft and
   API explorer initializer files and their references were removed. The
   public guest-preferences, second-factor, activation-link, and consent-banner
-  templates have also moved into the embedded `.tmpl` bundle; the second-factor
-  page now renders language and RTL metadata. Page-family translation coverage
+  templates have also moved into the embedded `.tmpl` bundle; external username
+  and LDAP login now use the public shell, translated messages, and CSRF forms;
+  the second-factor page now renders language and RTL metadata. Page-family translation coverage
   remains open. A shared `src/common/i18n`
   registry, six embedded locale catalogs, placeholder/plural/key validation,
   request language resolution, template translation helpers, and the locale
@@ -382,9 +385,9 @@ required verification are complete.
   browser crawl now applies shared HTML structure, skip-link, inline-code,
   image-alt, form-label/CSRF, and table checks to linked public and authenticated
   admin pages with JavaScript disabled; error-shell checks cover common 4xx and
-  5xx statuses. Registry-wide direct rendering, header allow-list, breadcrumb
-  cardinality, accessibility/contrast, and the full responsive viewport matrix
-  still need coverage. The contact page now renders a chooser and type-specific forms,
+  5xx statuses. Header allow-list, breadcrumb cardinality,
+  accessibility/contrast, and the full responsive viewport matrix still need
+  coverage. The contact page now renders a chooser and type-specific forms,
   exposes a versioned GET descriptor, supports the two-step API/HTML review,
   simple/provider CAPTCHA verification, and derives security IDs and links from
   the installation secret. Security report body and contact data are now

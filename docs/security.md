@@ -73,7 +73,8 @@ researcher status link. The researcher status page and public acknowledgments
 page/API and the authenticated HTML and Bearer API operator triage routes are
 available. Status-link pages are non-cacheable, suppress referrers, and return
 a generic 404 for invalid tokens. Report detail decryption is audited without
-storing report contents in the audit log. The project GPG keypair,
+storing report contents in the audit log. Browser-report log entries include
+the full resolved client IP for investigation and abuse blocking. The project GPG keypair,
 researcher-key encryption, encrypted notification delivery, and retention job
 remain incomplete.
 `/.well-known/llms.txt` and `/llms.txt` publish a plain-text service summary.

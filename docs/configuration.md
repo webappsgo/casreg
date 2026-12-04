@@ -539,7 +539,6 @@ server:
 | `server.privacy.third_party.services[].purpose` | String | Required | No | Service purpose. |
 | `server.privacy.third_party.services[].data_sent` | String | Required | No | Data disclosed to the service. |
 | `server.privacy.third_party.services[].policy_url` | HTTPS URL | Required | No | Service privacy policy. |
-| `server.privacy.hash_report_ips` | Boolean | `true` | No | Hashes IP addresses in browser-report log events with a daily-rotating salt. |
 
 The `cookies.*.enabled` settings decide whether the category is offered. An
 accepted choice only enables categories that are offered. Essential cookies

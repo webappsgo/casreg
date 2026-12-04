@@ -114,6 +114,8 @@ When a CLI or `--maintenance` command starts as root on a supported Unix host,
 it prepares and repairs the system paths, then drops to the `casreg` service
 account before loading configuration or accessing the database. `setup-token`
 retains the fact that the caller was originally elevated for authorization.
+`--maintenance update yes` retains root so it can replace a system-installed
+binary.
 
 The server parser accepts several `--maintenance` actions, but only
 `setup-token` and `mode` are currently implemented; other maintenance actions,

@@ -27,8 +27,10 @@ choices form separate cache variants.
 
 Authenticated, administrative, token-bearing, and form pages are not stored.
 API, registry protocol, upload, and cross-origin requests bypass the worker.
-Offline navigation misses receive a generated 503 page. The worker never
-queues a form submission or writes credentials to browser storage.
+On navigation network failure, the worker retries once if time remains within
+the same 8-second network budget, then uses a fresh cached public page or a
+generated 503 page. The worker never queues a form submission or writes
+credentials to browser storage.
 
 Every successful top-level HTML navigation sets a public build-stamp cookie.
 When the stamp changes, the response asks the browser to clear its HTTP and
