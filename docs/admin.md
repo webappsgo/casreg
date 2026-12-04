@@ -170,10 +170,12 @@ advanced management workflows.
 Network administration includes the read-only firewall overview, blocked-IP
 and allowlist management, GeoIP country policy and database updates, and
 blocklist source/settings management. Cluster pages list nodes, show node
-details, edit local identity settings, and generate one-time join tokens.
-Cluster join and leave orchestration is not available yet; those API actions
-return `503` until bootstrap, heartbeat, and safe standalone reconfiguration
-are implemented.
+details, edit local identity settings, generate one-time join tokens, and apply
+encrypted bootstrap data when a node joins. Leaving a cluster remains
+unavailable: the Leave API requires the explicit `LEAVE` confirmation and
+returns `503` because standalone database creation and service
+reconfiguration are not implemented. Cluster heartbeat reporting is not yet
+implemented.
 
 During startup database recovery, `/server/{admin_path}/maintenance` shows the
 current retry state and operator guidance. Health endpoints expose the same

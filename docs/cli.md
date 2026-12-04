@@ -70,8 +70,15 @@ precedence where a flag exists:
 | `CASREG_SERVER_TIMEOUT` | `server.timeout`. |
 | `CASREG_TOKEN` | `auth.token`; never saved to the profile. |
 | `CASREG_OUTPUT_FORMAT` | `output.format`. |
-| `CASREG_OUTPUT_COLOR` | `output.color`. |
+| `CASREG_OUTPUT_COLOR` | `output.color`; applies only on a TTY, with `TERM=dumb` blocking configured color. |
+| `CASREG_OUTPUT_EMOJI` | `output.emoji`; applies only on a non-dumb TTY. |
 | `CASREG_DEBUG` | `debug`. |
+
+`NO_COLOR` disables automatic color and emoji output. Explicit `output.color`
+and `output.emoji` settings may override it on a non-dumb TTY. `TERM=dumb`
+blocks configured color and all emojis; a CLI `--color=yes` may override that
+for ANSI color only. Piped or redirected stdout never includes ANSI color or
+emojis.
 
 ## Shell integration
 

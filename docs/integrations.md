@@ -29,14 +29,16 @@ Redis-backed distributed deployment is not available.
 
 ## External services and protocols
 
-External identity sign-in and federation flows are not implemented. The
-server exposes public LDAP and SAML provider catalogs for login selection, and
-server-admin APIs can read configured OIDC, LDAP, and SAML provider metadata
-with secrets redacted. Provider creation, updates, deletion, live tests, SAML
-metadata, and certificate actions currently return
-`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`; these routes do not provide an
-identity integration. There is no OAuth/OIDC discovery metadata or native
-application association file.
+OIDC, LDAP, and SAML sign-in flows are available for configured, enabled
+providers, including account onboarding and provider-specific identity
+mapping. Public LDAP and SAML provider catalogs support login selection.
+Server-admin APIs can read configured provider metadata with secrets
+redacted, but provider creation, updates, deletion, live tests, SAML metadata,
+and certificate actions currently return
+`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`; configure providers in
+`server.yml` or a `server.d/` drop-in. Federation discovery is not enabled,
+and there is no OAuth/OIDC discovery metadata or native application
+association file.
 
 Server administrators can create, inspect, update, and delete webhook
 configuration through the API. Webhook delivery and retry processing are not

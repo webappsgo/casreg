@@ -714,11 +714,14 @@ authenticates with its one-use join token.
 | GET, HEAD | `/nodes/settings` | Read local cluster identity settings |
 | PATCH | `/nodes/settings` | Update local identity; node ID is mutable only before joining |
 | POST | `/nodes/tokens` | Create a hostname-bound, one-use join token; plaintext is returned once |
-| POST | `/nodes/join` | Join with the one-use token; currently returns `503 CLUSTER_BOOTSTRAP_UNAVAILABLE` |
+| POST | `/nodes/join` | Validate a one-use hostname-bound token and return encrypted bootstrap data over HTTPS |
 | POST | `/nodes/leave` | Leave a cluster; currently returns `503 CLUSTER_LEAVE_UNAVAILABLE` |
 
-Node bootstrap, encrypted secret transfer, heartbeat reporting, and safe
-standalone reconfiguration are not implemented yet.
+The admin web flow applies the encrypted bootstrap response to the joining
+node. The Leave API validates the explicit `LEAVE` confirmation but returns
+`503 CLUSTER_LEAVE_UNAVAILABLE` because standalone database creation and
+service reconfiguration are not implemented. Heartbeat reporting is not yet
+implemented.
 
 The Logs API provides `GET /logs` metadata, `GET /logs/{type}` with bounded
 newest-first entries and opaque pagination cursors, and
