@@ -11,9 +11,12 @@ Explicit nulls in YAML reset recognized settings to defaults at that point in
 the merge. Environment overrides are per-setting, not a general YAML overlay;
 see the variable names listed below. Explicit `${NAME}` and
 `${NAME:-default}` references inside configuration values are interpolated
-from the environment on every load. The process reads configuration at
-startup, so restart after editing files. Values below describe the current
-loader, including settings whose integrations remain incomplete.
+from the environment on every load. Full file-watch hot reload is not yet
+implemented, so ordinary file edits currently require a restart. During
+startup database maintenance retries, the saved database configuration is
+reloaded so a corrected connection can recover without a restart. Values below
+describe the current loader, including settings whose integrations remain
+incomplete.
 
 The process migrates legacy configuration on startup. It rewrites recognized
 legacy keys, moves settings into their designated area files, and moves
@@ -148,7 +151,6 @@ server:
 | `server.branding.title` | `casreg` | Display name used by page titles, headers, email, footer, and API documentation. Store in `yaml.d/branding.yml`. |
 | `server.branding.tagline` | empty | Short slogan used in the homepage and metadata. Store in `yaml.d/branding.yml`. |
 | `server.branding.description` | empty | Longer SEO and About page description. Store in `yaml.d/branding.yml`. |
-| `server.timezone` | `UTC` | IANA time zone used for server-local date and time presentation. Invalid values fall back to UTC. |
 
 ```yaml
 server:
@@ -157,6 +159,12 @@ server:
     tagline: ""
     description: ""
 ```
+
+The first-run setup wizard lets the operator choose the server timezone. Its
+default follows `TZ`, or `America/New_York` when `TZ` is unset or invalid. A
+valid signed-in user's timezone preference takes precedence; Tor requests
+always display timestamps in UTC. Administrators and visitors without a valid
+user timezone preference use the configured server timezone.
 
 ## Metrics
 
@@ -223,10 +231,13 @@ table ownership split remain unfinished.
 
 `DATABASE_URL` and `DATABASE_DRIVER` are first-run inputs and are persisted;
 later environment changes do not replace saved values. Credential-bearing URLs
-are stored in `secrets.yml`. PostgreSQL, MySQL/MariaDB, SQL Server, and SQLite
-URL schemes select the driver. libSQL and clustered database operation are
-not implemented; PostgreSQL, MySQL, and SQL Server still need full application
-verification.
+are stored in `secrets.yml`. PostgreSQL, MySQL/MariaDB, SQL Server, SQLite,
+and libSQL URL schemes select the driver. libSQL is supported for a single
+instance only; its token is stored separately as `server.database.token` in
+`secrets.yml`, and token query parameters are removed from the saved URL. Plain
+HTTP libSQL is accepted only for loopback or private-network hosts. libSQL is
+not a cluster database. Clustered operation and full application verification
+of PostgreSQL, MySQL, and SQL Server remain unfinished.
 
 ## Storage
 
@@ -463,3 +474,70 @@ The channel is `stable`, `beta`, or `devel` (`daily`, `rolling`, `dev`, and
 and applies to scheduled checks; manual checks and installs bypass the delay.
 `auto_install` is reserved for the scheduled updater and remains inactive until
 staged installation, readiness, and rollback handling are complete.
+
+## Startup maintenance retries
+
+The server exposes `server.maintenance.self_healing.retry_interval` and
+`server.maintenance.self_healing.max_attempts` in `yaml.d/maintenance.yml`.
+The retry interval defaults to `30s`; zero or a negative value is normalized
+back to that default. `max_attempts` defaults to `0`, which retries without a
+limit; a positive value stops automatic retries after that many failed
+attempts. Database initialization and migration failures enter startup
+maintenance mode, keep health endpoints available, and retry the saved
+connection configuration. The maintenance page reports status and operator
+guidance; it does not provide a mode toggle.
+
+## GeoIP policy
+
+GeoIP country and content rules use `server.geoip` and are editable from the
+administrator's GeoIP page. Defaults are permissive and no regulatory country
+list is bundled.
+
+```yaml
+server:
+  geoip:
+    deny_countries: []
+    allow_countries: []
+    unknown_behavior: allow
+    tor_behavior: allow
+    content_restrictions: {}
+    presets: {}
+```
+
+Country codes are uppercase ISO 3166-1 alpha-2 values. If both country lists
+are populated, `allow_countries` takes precedence. `unknown_behavior` and
+`tor_behavior` accept `allow` or `block`; lookup and database failures fail
+open. IP allowlist entries bypass GeoIP policy. Content restrictions use stable
+public resource IDs, with `UNKNOWN` and `TOR` available as explicit keys.
+Named presets are operator-defined and are never pre-populated. The GeoIP
+update schedule is managed by the scheduler; update attempts can also be
+requested from the administrator page or API.
+
+## IP and domain blocklists
+
+Blocklist settings use `server.security.blocklists` in the owning server
+configuration area and hot-reload after a valid change.
+
+```yaml
+server:
+  security:
+    blocklists:
+      enabled: true
+      auto_update: true
+      action: reject
+      reject_message: ""
+      log_blocked: true
+      extra_sources: []
+```
+
+Each extra source has an immutable lowercase `id`, `type` (`ip` or `domain`),
+HTTPS `url`, optional `format` (`auto`, `plain`, `cidr`, or `hosts`), and
+`enabled` flag. The built-in FireHOL level 1 IP source is active when the master
+feature is enabled and cannot be individually removed. Setting the master
+`enabled` value to false disables all sources and removes their status from
+health and source listings. The first usable copy is downloaded at startup
+and scheduled updates are controlled by `auto_update`; manual updates remain
+available. IP sources cannot block loopback, private, link-local, CGNAT, or
+trusted proxy ranges. Failed or invalid downloads keep the last known-good
+file. GeoIP and blocklist data status is visible on the network administration
+pages and in health checks.

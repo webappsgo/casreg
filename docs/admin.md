@@ -43,9 +43,12 @@ scheduled install preference, release delay, and minimum CLI/agent versions.
 Its JSON mirror supports `GET` and partial `PATCH` at
 `/api/{version}/server/{admin_path}/updates`. Minimum versions must match the
 selected channel's stable, beta, or devel format. Manual release checks and
-installs are available through `casreg --update check` and `casreg --update`;
-scheduled staging, readiness confirmation, rollback, and update notifications
-are still unfinished.
+installs are available through `casreg --update check` and `casreg --update`.
+The page can check for releases, stage a confirmed update, dismiss a version
+for the signed-in administrator, and request a confirmed restart. Dismissals
+are stored separately for each administrator. Scheduled staging, readiness
+confirmation, rollback, and update notifications remain distinct update
+lifecycle work.
 
 The Logs page at `/server/{admin_path}/logs` lists configured access, server,
 error, security, debug, and audit logs. A selected log view supports bounded
@@ -115,9 +118,19 @@ confirmation form; its CSRF-protected POST applies the change so mail scanners
 cannot consume the token. The profile page has CSRF-protected
 forms for profile details and password changes. Password changes follow the
 configured policy and history, preserve the current browser session, and sign
-out other sessions. The Logs page provides read-only audit viewing and export;
+out other sessions. The same security page lists active admin sessions with
+their last activity, IP address, and user agent; a CSRF-protected form revokes
+an individual session but never the current one. The Bearer API provides the
+same owner-scoped list and revoke operations. The Logs page provides read-only audit viewing and export;
 broader audit management and full system-management features remain
 unfinished.
+
+The storage page at `/server/{admin_path}/storage` shows cataloged image bytes
+by registry, user, and organization, plus blobs with a zero reference count.
+Its no-JavaScript cleanup form requires a fresh administrator password, the
+typed phrase `GARBAGE COLLECT`, and a TOTP code or one-time recovery key when
+TOTP is enabled. It queues a durable cleanup operation; the scheduled worker
+deletes eligible blobs and records the result for the page and the storage API.
 
 When `server.security.passkeys_enabled` is enabled, the profile security page
 supports passkey setup, registration, recovery-key acknowledgment, renaming,
@@ -145,6 +158,20 @@ complete interface for every setting or feature described in AI.md. In
 particular, configuration beyond the exposed settings and audit management
 beyond read-only viewing and export remain incomplete, along with several
 advanced management workflows.
+
+Network administration includes the read-only firewall overview, blocked-IP
+and allowlist management, GeoIP country policy and database updates, and
+blocklist source/settings management. Cluster pages list nodes, show node
+details, edit local identity settings, and generate one-time join tokens.
+Cluster join and leave orchestration is not available yet; those API actions
+return `503` until bootstrap, heartbeat, and safe standalone reconfiguration
+are implemented.
+
+During startup database recovery, `/server/{admin_path}/maintenance` shows the
+current retry state and operator guidance. Health endpoints expose the same
+maintenance state for monitoring. The page is available only while database
+initialization or migration is unavailable; normal authenticated maintenance
+controls remain part of the broader unfinished CLI and administration work.
 
 The administrator API-token page at
 `/server/{admin_path}/security/tokens` lists only the signed-in admin's safe

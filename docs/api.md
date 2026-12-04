@@ -14,7 +14,6 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | Method | Path | Access |
 |---|---|---|
 | GET | `/api/{version}` | Public discovery document; same envelope as `/api/autodiscover` |
-| GET | `/api/{version}/` | Permanent redirect to the canonical API root without a trailing slash |
 | GET | `/api/autodiscover` | Public client discovery metadata |
 | GET | `/server/healthz` | Public health page |
 | HEAD | `/server/healthz` | Header-only public health status |
@@ -22,7 +21,7 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | HEAD | `/api/healthz` | Header-only health alias |
 | GET | `/api/{version}/server/healthz` | Public JSON health status |
 | HEAD | `/api/{version}/server/healthz` | Header-only public health status |
-| GET, HEAD | `/api/{version}/server/healthz` | Public health status; `.txt` selects its plain-text representation |
+| GET, HEAD | `/api/{version}/server/healthz.txt` | Public plain-text health status |
 | GET | `/server/docs/graphql` | Themed GraphiQL explorer in the shared public page shell |
 | GET | `/locales/{lang}.json` | Embedded translation catalog for a supported language; immutable cache response |
 | GET, POST | `/api/{version}/server/graphql` | Anonymous, read-only GraphQL queries; GET accepts `query`, optional `variables`, and `operationName` |
@@ -63,7 +62,6 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | PUT | `/api/{version}/support/agents/me/status` | Set agent presence and profile |
 | PUT | `/api/{version}/support/agents/me/mode` | Toggle support mode |
 | GET | `/api/{version}/support/metrics` | Admin support queue metrics |
-| GET | `/api/autodiscover` | Public client discovery metadata; no configuration or secret values |
 | GET | `/server/metrics[/{service}]` | Internal; independent service bearer token |
 | GET | `/api/{version}/server/metrics[/{service}]` | Internal; same service handlers |
 | GET | `/api/metrics[/{service}]` | Internal; unversioned service alias |
@@ -164,8 +162,11 @@ totals, a rolling 24-hour count, and the number of in-flight requests. Health
 and metrics scrapes do not contribute to request totals. Totals are flushed to
 the database every 30 seconds and during graceful shutdown. Cached probes
 cover the database, configured Redis, disk write/free space, and scheduler
-heartbeat. Live cluster, overlay, dataset, restart, maintenance, and
-cache-fallback manager states remain unfinished.
+heartbeat. During startup database failures, health reports maintenance mode,
+recovery attempts and the retry schedule while initialization is retried.
+Blocklist and GeoIP manager checks are published when those datasets are
+active. Live cluster heartbeat, overlay, restart and cache-fallback manager
+states remain unfinished.
 The direct `/healthz` alias is disabled by default and can be enabled with
 `CASREG_HEALTHZ_ROOT_ENABLED=true`; it maps to the same handler without a
 redirect.
@@ -288,12 +289,12 @@ the recovery set.
 | Method | Path | Contract |
 |---|---|---|
 | GET | `/api/{version}/users/security/2fa` | TOTP enabled state and remaining recovery-key count |
-| POST | `/api/{version}/users/security/2fa/start` | JSON `{ "password": "…" }`; returns secret and `otpauth` QR payload |
+| POST | `/api/{version}/users/security/2fa/start` | JSON `{ "current_password": "…" }`; returns the secret and `otpauth` QR payload |
 | POST | `/api/{version}/users/security/2fa/verify` | JSON `{ "code": "123456" }`; returns recovery keys and `acknowledgement_id` once |
 | POST | `/api/{version}/users/security/recovery-keys/ack` | JSON acknowledgment; activates the pending factor |
-| POST | `/api/{version}/users/security/2fa/disable` | JSON `{ "code": "…" }`; accepts a TOTP code or recovery key |
+| POST | `/api/{version}/users/security/2fa/disable` | JSON `{ "current_password": "…", "totp_code": "…" }` or `{ "current_password": "…", "recovery_key": "…" }`; exactly one second factor is required |
 | GET | `/api/{version}/users/security/recovery` | TOTP status and remaining recovery-key count |
-| POST | `/api/{version}/users/security/recovery/regenerate` | JSON `{ "code": "…" }`; returns a replacement key set once |
+| POST | `/api/{version}/users/security/recovery/regenerate` | JSON `{ "current_password": "…", "totp_code": "…" }`; returns replacement recovery keys once |
 
 Server-admin equivalents are under
 `/api/{version}/server/{admin_path}/{admin_username}/profile/security`:
@@ -375,6 +376,11 @@ runtime reservation editor or fuzzy matching.
 | GET, HEAD, PATCH | `/api/{version}/users/settings` | Authenticated user; own preferences only |
 | GET, HEAD, POST, PATCH, DELETE | `/api/{version}/users/avatar` | Authenticated user; current user's avatar |
 | GET, POST, PATCH, DELETE | `/api/{version}/orgs/{slug}/avatar` | Organization member; mutations require owner/admin |
+| GET | `/api/{version}/orgs/{slug}/security/audit` | Organization owner/admin; paginated and filterable audit events |
+| GET | `/api/{version}/orgs/{slug}/security/audit/retention` | Organization owner/admin; current retention policy |
+| PATCH | `/api/{version}/orgs/{slug}/security/audit/retention` | Organization owner; `retention_days` must be at least 90 |
+| POST | `/api/{version}/orgs/{slug}/security/audit/export` | Organization owner/admin; queues one JSON, CSV, or PDF export |
+| GET | `/api/{version}/orgs/{slug}/security/audit/export/{export_id}` | Export requester or organization owner; ready, unexpired exports only |
 
 Avatar uploads use a single multipart `file` field and are limited to 2 MiB.
 PNG, JPEG, GIF, BMP, WebP, and ICO raster inputs are decoded and normalized
@@ -474,12 +480,32 @@ route families. Insufficient Bearer-token scope returns `403` with
 
 ## Organizations
 
-Authenticated management routes: `GET, POST /organizations`, `PUT, DELETE
-/organizations/{name}`, `POST /organizations/{name}/members`, and
-`DELETE /organizations/{name}/members/{username}`. Organization profile and
-member GETs use the filtered public/member-aware behavior documented above.
-New organizations default to public visibility; explicitly private
-organizations remain hidden from non-members.
+Organization routes are mounted only when Organizations are enabled. Public
+profile and member reads use `GET /orgs/{slug}` and
+`GET /orgs/{slug}/members`; private organization data is hidden from
+non-members. Authenticated management routes include `GET, POST /orgs`,
+`PATCH, DELETE /orgs/{slug}`, `GET, PATCH /orgs/{slug}/settings`, member
+management at `/orgs/{slug}/members`, and owner/admin invitations, tokens,
+email settings, and session management under their corresponding
+`/orgs/{slug}/...` paths.
+
+When Organizations is enabled, `POST /orgs/{slug}/transfer` accepts
+`member_id`, the current owner's `password`, and `confirm` equal to the exact
+organization slug. It transfers ownership only to an active existing member,
+atomically makes the former owner an organization admin, and records an audit
+event. The response contains the new owner's membership ID and username.
+
+The server-rendered `/orgs/{slug}/security/audit` page lists the same
+organization-scoped events without JavaScript and shows the active retention
+period. The list API accepts `page`, `per_page` (maximum 100), `from`, `to`,
+`event`, `actor`, `target`, and `search` filters. Retention defaults to 730
+days and cannot be lowered below 90 days. Export requests accept
+`{"format":"json|csv|pdf","from":"RFC 3339","to":"RFC 3339"}`; the
+range is optional and defaults to the retained audit window. The request
+returns `202` with a queued ID. Only one export may be queued or processing
+per organization. A ready file is available to its requester or an owner for
+seven days; the token cleanup task removes the artifact and its request row
+after expiry.
 
 ## Registries, repositories, tags, and scans
 
@@ -527,6 +553,18 @@ The default server administration prefix is
   The matching server-rendered page is `/server/{admin_path}/info`; both paths
   require server-admin authentication and omit secrets and host environment
   values.
+- `GET /storage` reports cataloged image bytes and blob counts by registry,
+  user, and organization. The `reclaimable` list contains only blobs whose
+  reference count is zero and accepts `after_id` and `limit` (1–100, default
+  50) for pagination. The response includes the latest ten garbage-collection
+  operations from the prior 30 days. Sizes come from image and blob metadata.
+- `POST /storage/garbage-collections` queues a cleanup and returns `202` with
+  an operation ID and `queued` status. The body requires the fresh
+  `current_password` and exact `confirm: "GARBAGE COLLECT"`. When TOTP is
+  enabled, provide exactly one of `totp_code` or `recovery_key`; a recovery key
+  is consumed. Optional `confirm_password` must match `current_password`.
+  The scheduled worker processes queued operations and records completion,
+  deleted blob count, and reclaimed bytes for the storage page and `GET /storage`.
 
 - Setup uses `GET /setup`, `POST /setup/verify`, and ordered `POST` actions
   `/setup/account`, `/setup/token`, `/setup/config`, `/setup/security`,
@@ -568,6 +606,10 @@ The default server administration prefix is
 - `GET /{username}/profile/security` reports TOTP status. Its `POST` routes
   `/totp/setup`, `/totp/verify`, `/recovery-keys/ack`, `/totp/disable`, and
   `/totp/recovery-keys` manage enrollment and recovery keys.
+- `GET /{admin_username}/profile/security/sessions` lists only the signed-in
+  administrator's active sessions, including last activity, IP, user agent,
+  and which session is current. `DELETE` on that path with `/{id}` revokes an
+  owned session except the current one and records an audit event.
 - `GET /moderation/users/{id}` and `POST /moderation/users/{id}` read and
   update moderation state. `POST` routes `/disable`, `/enable`, and
   `/sessions/revoke` control access and revoke sessions.
@@ -603,8 +645,59 @@ The default server administration prefix is
   administrator's notification email and then account email. A successfully
   queued message returns `202` with a masked recipient; invalid recipients
   return `422` and queue failures return a sanitized `502` response.
+- `POST /updates/check` runs a manual release check and stores only successful
+  results. `POST /updates/apply` requires `{ "confirm": "UPDATE" }` and stages
+  the latest checked release; it returns `409 NOT_ELEVATED` with the manual
+  command when the server was not started elevated. `POST /updates/dismiss`
+  accepts `{ "version": "…" }` and suppresses that version for the calling
+  administrator only. `POST /restart` requires `{ "confirm": "RESTART" }`
+  and requests graceful shutdown so the service manager can restart the server.
 
 The routes above describe the currently registered server administration API.
+
+### Network security and cluster routes
+
+These routes require an `adm_` bearer token, except the node join route, which
+authenticates with its one-use join token.
+
+| Method | Path | Contract |
+|---|---|---|
+| GET, HEAD | `/security/blocked-ips` | List active IP and CIDR blocks |
+| POST | `/security/blocked-ips` | Create a manual block with `ip`, optional `reason`, and optional bounded `duration` |
+| GET, HEAD | `/security/blocked-ips/{ip}` | Read a block; CIDR path values replace `/` with `_` |
+| PATCH | `/security/blocked-ips/{ip}` | Extend a block with `extend` or make it permanent with `permanent: true` |
+| DELETE | `/security/blocked-ips/{ip}` | Remove one active block |
+| POST | `/security/blocked-ips/bulk` | Unblock 1–500 addresses/CIDRs |
+| GET, HEAD | `/security/blocked-ips/export` | Download current blocks as CSV (default) or JSON |
+| DELETE | `/security/blocked-ips/expired` | Purge only expired blocks |
+| GET, HEAD | `/security/allowlist` | List normalized allowlist entries |
+| POST | `/security/allowlist` | Add an IP/CIDR and optional note; duplicate normalized entries return `409` |
+| GET, HEAD | `/security/allowlist/check/{ip}` | Check whether an address is allowlisted |
+| DELETE | `/security/allowlist/{id}` | Remove an entry by its unpadded base64url normalized-CIDR ID |
+| GET, HEAD | `/security/locked-accounts` | List locked account kind, ID and lock expiry |
+| DELETE | `/security/locked-accounts/{kind}/{id}` | Unlock one `user` or `admin` account |
+| GET, HEAD | `/network/blocklists` | Read policy and source summaries |
+| PATCH | `/network/blocklists` | Update shared blocklist settings |
+| POST | `/network/blocklists/sources` | Add a source with `id`, `type`, `url`, and optional `format` / `enabled` |
+| PATCH | `/network/blocklists/sources/{id}` | Update a source; its ID is immutable |
+| DELETE | `/network/blocklists/sources/{id}` | Remove a source |
+| POST | `/network/blocklists/update` | Refresh all sources; optional JSON `force` boolean |
+| POST | `/network/blocklists/update/{name}` | Refresh one source; optional JSON `force` boolean |
+| GET, HEAD | `/network/blocklists/stats` | Read rule and blocked-request counts |
+| GET, HEAD | `/network/blocklists/check/{ip}` | Check an IP against active blocklists |
+| GET, HEAD | `/network/geoip` | Read GeoIP policy and database status |
+| PATCH | `/network/geoip` | Update country, Tor, content restriction and preset settings |
+| POST | `/network/geoip/update` | Queue the GeoIP update task |
+| GET, HEAD | `/nodes` | List nodes without private IP addresses |
+| GET, HEAD | `/nodes/{node}` | Read the latest heartbeat details for one node |
+| GET, HEAD | `/nodes/settings` | Read local cluster identity settings |
+| PATCH | `/nodes/settings` | Update local identity; node ID is mutable only before joining |
+| POST | `/nodes/tokens` | Create a hostname-bound, one-use join token; plaintext is returned once |
+| POST | `/nodes/join` | Join with the one-use token; currently returns `503 CLUSTER_BOOTSTRAP_UNAVAILABLE` |
+| POST | `/nodes/leave` | Leave a cluster; currently returns `503 CLUSTER_LEAVE_UNAVAILABLE` |
+
+Node bootstrap, encrypted secret transfer, heartbeat reporting, and safe
+standalone reconfiguration are not implemented yet.
 
 The Logs API provides `GET /logs` metadata, `GET /logs/{type}` with bounded
 newest-first entries and opaque pagination cursors, and

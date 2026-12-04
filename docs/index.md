@@ -58,6 +58,11 @@ status responses. Rate-limit cache metrics and category-level Grafana panels
 are available; SQLite busy/write-wait metrics, metrics for any other
 application cache, and Loki delivery are not implemented.
 
+The administration UI includes GeoIP, blocklist, allowlist, blocked-IP, and
+partial cluster-node management pages. Startup database failures expose
+maintenance status and retry details. Cluster join/leave bootstrap, secret
+distribution, heartbeat reporting, and safe node removal are still incomplete.
+
 The public consent banner supports server-rendered accept, decline, and
 preferences choices, with CSRF protection and compliance audit events. OpenAPI
 JSON is available at `/api/swagger`, with the interactive Swagger UI at

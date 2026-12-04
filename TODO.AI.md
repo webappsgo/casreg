@@ -32,7 +32,12 @@ required verification are complete.
   replacement, enforce directory modes, and are removed only by their owner;
   lifecycle/status and directory-mode tests pass. The early PID peek/order,
   service-account PID-directory ownership, Windows SCM status reporting, and
-  the full status output/exit-code contract remain incomplete.
+  the full status output/exit-code contract remain incomplete. The Windows
+  update lifecycle also needs an SCM service host/installer for the
+  `{internal_name}` service and its `NT SERVICE\\{internal_name}` identity;
+  the current service manager only supports systemd and OpenRC, so the
+  required one-shot attempt consumption, stop-before-replacement, and
+  rollback cannot be completed safely until that host integration exists.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
@@ -69,8 +74,9 @@ required verification are complete.
   from `server.yml` into the PART 5 owning files, writes unknown sections to
   `app.yml`, retains node-local settings, and leaves overridden drop-in values
   in place. The migration verifies the effective merged config, secures or
-  refuses unsafe source files and private directories, ignores malformed
-  secrets YAML after logging it, and logs ordered drop-ins plus winning
+  refuses unsafe source files and private directories, preserves the last
+  good secrets snapshot when malformed YAML is reloaded, and logs ordered
+  drop-ins plus winning
   filenames without values. Explicit `${NAME}` and `${NAME:-default}` references
   now resolve on every load without writing expanded values to disk, and
   `DATABASE_URL` / `DATABASE_DRIVER` seed persisted first-run settings instead
@@ -84,6 +90,18 @@ required verification are complete.
   documented error or preferences exception. This parsing work is implemented,
   while the broader configuration schema, reload, migration, and precedence
   requirements below remain open.
+  Startup now preserves unreadable `secrets.yml`, leaves its credentials
+  unavailable, and marks health degraded; invalid operator tokens are preserved,
+  fail closed, and no longer stop config loading. Invalid database URLs are
+  recorded as a maintenance condition instead of aborting config loading.
+  Maintenance state and HTTP response handling are implemented, and
+  `server.maintenance.self_healing.retry_interval` / `max_attempts` load from
+  `yaml.d/maintenance.yml`. Listener startup during database failures,
+  connection/migration retries, retry limits, and switching to normal service
+  after successful recovery are now implemented, pending verification. Hot
+  reload of repaired secrets/database URLs, retry exhaustion persistent audit
+  and notification, and maintenance retries for later startup initialization
+  failures remain unfinished.
   Remaining config gaps include required section ordering, reload watchers with
   last-good file retention, read-only migration behavior, and broader
   precedence coverage for conflicting or partially read-only area files.
@@ -111,6 +129,13 @@ required verification are complete.
   enforce cross-store relationships in application logic; (6) cover fresh,
   upgraded, failure/restart, remote-prefix, auth/session and backup behavior;
   (7) update operator and developer documentation.
+- [ ] Complete PART 34 cluster node operations. The node list/detail/settings/
+  add pages and one-time token disclosure are mounted, but joining and leaving
+  currently return explicit unavailable responses and their forms remain
+  disabled. Remote database/cache bootstrap, encrypted shared-secret transfer,
+  local-data migration/restart orchestration, node registration/heartbeat
+  reporting, and safe standalone database/cache reconfiguration remain
+  unfinished.
 - [ ] Finish full setup route parity and complete the wizard/API contracts with
   paired route coverage. Step 5 now validates and persists manual HTTPS
   certificate paths or automatic detection and Let’s Encrypt settings; listener
@@ -200,11 +225,12 @@ required verification are complete.
   sessions, preserves the authenticating API token, and records an audit event.
   The server-rendered admin profile now also has a CSRF-protected password form
   that preserves the current browser session and revokes other browser sessions.
-  Admin invite/reset flows, password-change notifications, profile-token
+  Password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
-  listed lifecycle paths remain incomplete. AI.md's server/user invite
-  acceptance pages and OIDC, LDAP, SAML, and external-username browser flows
-  are not mounted; provider routes must mount when configured. User data-export,
+  listed lifecycle paths remain incomplete. AI.md's server/user invite APIs,
+  administration pages, and acceptance pages are implemented and mounted.
+  OIDC, LDAP, SAML, and external-username browser flows remain unimplemented;
+  provider routes must mount when configured. User data-export,
   request-status, consent-history, and consent-update pages/actions are also
   missing.
   The admin chrome now shows the count and usernames of currently logged-in
@@ -262,8 +288,11 @@ required verification are complete.
   six locales; its Bearer API supports redacted reads, validated partial
   updates, write-only password persistence, and queued test delivery. The
   documented admin email-template CRUD/preview/reset APIs, configurable
-  embedded templates, live reload, SMTP detection/reachability checks, and
-  server notification settings remain unimplemented.
+  embedded templates, and live reload remain unimplemented. Server notification
+  settings now have a localized page, CSRF-protected form, and Bearer GET/PATCH
+  API; only SSL renewal failure currently consumes its policy toggle. Backup,
+  SSL-expiry, security-alert, update-email delivery, SMTP detection, and
+  reachability checks remain unimplemented.
   Server Info page and its server-admin Bearer API mirror now expose sanitized
   build, runtime, platform, database, and storage identifiers. About, privacy,
   terms, and help pages now have server-rendered routes and versioned
@@ -493,13 +522,13 @@ required verification are complete.
   auth/request-response schemas, an embedded build-time OpenAPI artifact, and
   the AI.md/IDEA.md route drift test remain incomplete.
 - [ ] After the remaining implementation, rerun the full local verification
-  matrix, push from `main`, and fix every real provider CI failure. The current
-  full `make test` gate passes lint, vulnerability scanning, unit tests, the
-  60% aggregate coverage threshold, build, binary checks, and Docker contract
-  checks, browser E2E, strict MkDocs, and the systemd/OpenRC Incus lifecycle
-  suite. The release matrix builds all configured OS/architecture binaries,
-  and both SHA-256 and SHA-512 manifests verify. Provider CI checks remain
-  after the remaining implementation and required push.
+  matrix, push from `main`, and fix every real provider CI failure. The latest
+  `make test` run stops at API route drift: the router is missing the AI.md
+  network, auth/invite, nodes, replication, security, storage, update and
+  related admin endpoints, while two organization registry routes are not in
+  the AI.md/IDEA.md inventory. The last known passing test/build/lint results
+  predate that route check and do not establish current verification. Provider
+  CI checks remain after the remaining implementation and required push.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
