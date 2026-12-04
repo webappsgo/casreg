@@ -361,7 +361,7 @@ Store S3 access credentials in the private `secrets.yml` file.
 |---|---:|
 | `server.security.jwt_expiration` | `24h` |
 | `server.security.trusted_ips` | empty list |
-| `server.security.allowed_origins` | empty list |
+| `web.cors` | `*` (DOMAIN and trusted proxy hosts narrow the default) |
 | `server.security.passkeys.enabled` | `true` |
 
 Session signing and CSRF secrets are generated and persisted in the database
