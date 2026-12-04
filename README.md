@@ -19,10 +19,6 @@ server-rendered web interface, management API, and command-line client. The
 complete replacement platform described in [IDEA.md](IDEA.md) remains under
 implementation.
 
-## Official Site
-
-The official project site is the [casreg GitHub repository](https://github.com/webappsgo/casreg).
-
 ## Features
 
 - Public landing, search, image detail, documentation, health, and security

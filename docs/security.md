@@ -41,6 +41,16 @@ no-store` and `Referrer-Policy: no-referrer`. Invalid or replayed links return
 a generic 404, and the token is not included in the response body or canonical
 URL.
 
+Passkeys are available when `server.security.passkeys_enabled` is enabled. A user or
+administrator can register multiple WebAuthn credentials, name them, and
+revoke them individually from the account security page. Registration returns
+a fresh recovery-key set once; the credential stays unusable for login until
+the owner acknowledges that set. A passkey can be a primary login method or a
+second factor after password login. Assertion challenges are short-lived and
+single-use, and are checked against the resolved request origin and relying
+party ID. Sensitive user data operations require a fresh password and, when
+configured, a fresh TOTP or passkey proof bound to the current session.
+
 ## Network settings
 
 Configure `CASREG_CORS_ALLOWED_ORIGINS` with the intended browser origins and
@@ -73,3 +83,15 @@ its text response, and missing or expired tokens return `404`. The application
 also serves `/.well-known/change-password`, `/.well-known/security.txt`,
 `/.well-known/llms.txt`, and the `/llms.txt` alias. Other unimplemented
 `/.well-known/*` paths return `404`; the namespace has no directory listing.
+# Account data requests
+
+Data export files are encrypted with the instance encryption key and stored
+with owner-only permissions. A download is available only to the requesting
+account and expires seven days after readiness. Deletion requires recent
+identity verification, explicit confirmation, and a 24-hour cooling-off
+period. The account can cancel while the request remains queued. Organization
+ownership must be transferred before deletion can be requested.
+
+The deletion status capability is a one-time random token. Only its SHA-256
+hash is stored, and the token is never placed in a URL or log. Consent history
+is bound to the account and records decisions as append-only events.

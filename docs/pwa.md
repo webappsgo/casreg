@@ -38,7 +38,9 @@ purge.
 
 ## Updates
 
-The worker cache name includes the running version and short commit. A newly
-installed worker waits for the user to choose **Update now**; the page reloads
-after the worker takes control, with a five-second fallback reload if takeover
-does not arrive. First installation activates without a prompt.
+The worker cache name includes the running version and short commit. In a
+regular browser tab, a waiting worker activates automatically and the page
+reloads after it takes control. An installed app shows a translated banner with
+**Update now** and **Later** controls. A dirty form is preserved until the user
+chooses whether to reload. First installation activates without an update
+prompt.

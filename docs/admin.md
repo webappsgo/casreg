@@ -102,9 +102,10 @@ creation, moderation actions, organization and registry listings, scheduler
 controls, owner-scoped admin token management, system statistics, and cleanup.
 See [API](api.md#server-administration-api) for paths.
 
-The current dashboard is a limited server-rendered surface. TOTP profile
-security is available at `/server/{admin_path}/{username}/profile/security`
-and through the matching API. The profile page and API expose only the signed-in
+The current dashboard is a limited server-rendered surface. Administrator
+profile security is available at
+`/server/{admin_path}/{username}/profile/security` and through the matching API.
+The page and API expose only the signed-in
 administrator's account metadata and support username, account email, and
 notification email changes. Email changes require the current password; account
 email changes also require TOTP or a recovery key when TOTP is enabled. When
@@ -117,6 +118,12 @@ configured policy and history, preserve the current browser session, and sign
 out other sessions. The Logs page provides read-only audit viewing and export;
 broader audit management and full system-management features remain
 unfinished.
+
+When `server.security.passkeys_enabled` is enabled, the profile security page
+supports passkey setup, registration, recovery-key acknowledgment, renaming,
+and password-confirmed revocation. A passkey cannot authenticate until its
+recovery keys are acknowledged. These actions use CSRF-protected forms and
+affect only the signed-in administrator's credentials.
 
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
 next and last run state. Each task detail page allows an admin to edit its
@@ -170,3 +177,10 @@ The corresponding Bearer API supports `GET` and partial `PATCH` at
 `/api/{version}/server/{admin_path}/{admin_username}/notifications/preferences`.
 The browser notification bell uses an owner-scoped WebSocket, reconnects with
 backoff, and polls the server-rendered history page while disconnected.
+# Privacy request operations
+
+The compliance dashboard includes pending export and deletion requests.
+Requests are processed by the `privacy_request_worker` scheduled task; expired
+exports and terminal request metadata are removed by `privacy_request_cleanup`.
+The worker retains only a stable error code for failed jobs, and export
+contents are never written to logs.

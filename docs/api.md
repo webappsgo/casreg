@@ -22,8 +22,7 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | HEAD | `/api/healthz` | Header-only health alias |
 | GET | `/api/{version}/server/healthz` | Public JSON health status |
 | HEAD | `/api/{version}/server/healthz` | Header-only public health status |
-| GET | `/api/{version}/server/healthz.txt` | Public plain-text health status |
-| HEAD | `/api/{version}/server/healthz.txt` | Header-only text health status |
+| GET, HEAD | `/api/{version}/server/healthz` | Public health status; `.txt` selects its plain-text representation |
 | GET | `/server/docs/graphql` | Themed GraphiQL explorer in the shared public page shell |
 | GET | `/locales/{lang}.json` | Embedded translation catalog for a supported language; immutable cache response |
 | GET, POST | `/api/{version}/server/graphql` | Anonymous, read-only GraphQL queries; GET accepts `query`, optional `variables`, and `operationName` |
@@ -187,6 +186,8 @@ Browser user sessions are available through the shared login flow.
 |---|---|---|
 | POST | `/api/{version}/server/auth/login` | Public |
 | POST | `/api/{version}/server/auth/2fa` | Public; requires a valid partial token |
+| POST | `/api/{version}/server/auth/passkey/challenge` | Public; starts discoverable login or a partial-session second-factor ceremony |
+| POST | `/api/{version}/server/auth/passkey/verify` | Public; consumes a one-time assertion challenge |
 | POST | `/api/{version}/server/auth/recovery/use` | Public; consumes a one-time recovery key and partial token |
 | POST | `/api/{version}/server/auth/password/forgot` | Public; sends a reset link when a verified account matches, with a generic response |
 | POST | `/api/{version}/server/auth/password/reset` | Public; consumes a one-time token and invalidates existing user sessions and API tokens |
@@ -212,6 +213,11 @@ also returns the number of unused recovery keys. The browser login uses
 `/server/auth/2fa` and `/server/auth/recovery/use` with the HttpOnly partial
 session cookie; successful verification creates the browser session and
 redirects to the account or admin landing page.
+Passkey sign-in is available at `/server/auth/passkey`; the browser ceremony
+uses `/server/auth/passkey/challenge` and `/server/auth/passkey/verify`. API
+clients use the versioned routes in the table. For a second-factor ceremony,
+the API request includes its partial token; primary login uses discoverable
+credentials. Challenges are short-lived and single-use.
 Browser user sessions open `/users`; server-admin sessions open the
 administration dashboard.
 
@@ -294,6 +300,30 @@ Server-admin equivalents are under
 `GET` the base status, `POST /totp/setup`, `/totp/verify`,
 `/recovery-keys/ack`, `/totp/disable`, and `/totp/recovery-keys`. The admin
 username must match the authenticated administrator.
+
+## Passkey management
+
+All user passkey routes require the authenticated user's own API token. A
+registration challenge must be completed within five minutes; successful
+registration returns a fresh recovery-key set and acknowledgment ID. The
+credential remains pending until the acknowledgment confirms the keys were
+saved. The browser page at `/users/security/passkeys` uses CSRF-protected
+forms for registration and revocation.
+
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/{version}/users/security/passkeys` | List the caller's passkeys |
+| POST | `/api/{version}/users/security/passkeys/registration/start` | Start registration |
+| POST | `/api/{version}/users/security/passkeys/registration/complete` | Complete registration and return one-time recovery keys |
+| DELETE | `/api/{version}/users/security/passkeys/{passkey_id}` | Revoke one of the caller's passkeys |
+| POST | `/api/{version}/users/reauthenticate/passkey/challenge` | Start a session-bound reauthentication assertion |
+| POST | `/api/{version}/users/reauthenticate` | Verify password and any required second factor for a fresh proof |
+
+Administrator equivalents are under
+`/api/{version}/server/{admin_path}/{admin_username}/profile/security`; the
+administrator username must match the authenticated account. The API supports
+status, setup, registration, acknowledgment, rename, and revocation. Admin
+browser actions use CSRF-protected forms on the same profile security page.
 
 ## Account and tokens
 
@@ -629,3 +659,30 @@ SimpleStreams discovery and file downloads are public and include public images
 only. These routes implement the listed operations; they do not establish full
 Incus REST or simplestreams protocol compatibility. See [Integrations](integrations.md)
 for related client and storage limitations.
+# Account data and consent
+
+Authenticated accounts can request a data export or account deletion through
+the versioned API. These operations require a recent password check and a
+second factor when one is enrolled. Export requests return `202` with a request
+ID and status URL; downloads are available only to the account that requested
+them and expire seven days after completion. Deletion requests have a 24-hour
+cooling-off period and can be cancelled while queued. An account that owns an
+organization receives `409 ORG_OWNERSHIP_TRANSFER_REQUIRED` with the affected
+organization slugs.
+
+Consent history is account-scoped and append-only. `PATCH` accepts optional
+`preferences` and `analytics` boolean values; `essential` is always enabled.
+The import endpoint records the caller's assertion about the current browser
+consent cookie and does not verify when that choice was made.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/{api_version}/users/data/export` | Queue a data export |
+| `GET` | `/api/{api_version}/users/data/export/{export_id}` | Download the caller's ready export |
+| `GET` | `/api/{api_version}/users/data/requests/{request_id}` | Read the caller's request state |
+| `POST` | `/api/{api_version}/users/data/delete` | Queue account deletion (`confirm: true`) |
+| `POST` | `/api/{api_version}/users/data/delete/{request_id}/cancel` | Cancel queued deletion |
+| `GET`, `HEAD`, `POST` | `/users/data/requests/{request_id}/status` | Render or consume a one-time deletion-status capability; `POST` requires CSRF |
+| `GET` | `/api/{api_version}/users/consents` | Read current consent and history |
+| `PATCH` | `/api/{api_version}/users/consents` | Append consent decisions |
+| `POST` | `/api/{api_version}/users/consents/import` | Import the current browser consent snapshot |

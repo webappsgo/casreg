@@ -39,6 +39,10 @@ both, or neither. The TUI includes registry/repository/tag browsing, account
 and health views, login/logout, API reads, and OCI and Incus push/pull/copy/
 tag/remove actions.
 
+The full-screen TUI redraws the terminal and is not the screen-reader path.
+Run a CLI command directly for plain, line-oriented output that works with
+screen readers; `casreg-cli --help` lists the available commands.
+
 ## Server and authentication
 
 There is no compiled server URL. Set `server.primary` in the profile,
