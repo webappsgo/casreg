@@ -303,6 +303,13 @@ required verification are complete.
   API; only SSL renewal failure currently consumes its policy toggle. Backup,
   SSL-expiry, security-alert, update-email delivery, SMTP detection, and
   reachability checks remain unimplemented.
+  User account settings now expose only the five AI.md account fields; privacy
+  and appearance have separate flat GET/PATCH resources, with focused contract
+  tests and API docs. Branding assets now migrate from the legacy config path
+  into `{data_dir}/assets/`, cluster bootstrap/seed use the data path, and
+  backup collection includes those files. Branding editor/API parity, complete
+  image serving/reload behavior, and the remaining PART 16–17 contracts are
+  still unfinished.
   Server Info page and its server-admin Bearer API mirror now expose sanitized
   build, runtime, platform, database, and storage identifiers. About, privacy,
   terms, and help pages now have server-rendered routes and versioned

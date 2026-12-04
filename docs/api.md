@@ -373,7 +373,10 @@ runtime reservation editor or fuzzy matching.
 |---|---|---|
 | GET, HEAD, PATCH | `/api/{version}/users` | Authenticated user; own profile only |
 | GET, HEAD | `/api/{version}/users/{username}` | Public filtered profile; private profiles return `404`; email requires user opt-in |
-| GET, HEAD, PATCH | `/api/{version}/users/settings` | Authenticated user; own preferences only |
+| GET, HEAD, PATCH | `/api/{version}/users/settings` | Authenticated user; flat account settings resource (`display_name`, `bio`, `location`, `website`, `timezone`) |
+| GET, PATCH | `/api/{version}/users/settings/privacy` | Authenticated user; flat privacy settings resource |
+| GET, PATCH | `/api/{version}/users/settings/appearance` | Authenticated user; flat appearance settings resource |
+| GET, PATCH | `/api/{version}/users/notifications/preferences` | Authenticated user; notification preferences |
 | GET, HEAD, POST, PATCH, DELETE | `/api/{version}/users/avatar` | Authenticated user; current user's avatar |
 | GET, POST, PATCH, DELETE | `/api/{version}/orgs/{slug}/avatar` | Organization member; mutations require owner/admin |
 | GET | `/api/{version}/orgs/{slug}/security/audit` | Organization owner/admin; paginated and filterable audit events |
@@ -455,6 +458,12 @@ preferences use `GET, HEAD, POST
 scoped to the signed-in admin and preserves hidden email choices when SMTP is
 unavailable. Browser POST actions redirect after successful saves. The profile
 supports profile text, visibility, and avatar upload/reset.
+
+Each settings API returns only the fields owned by that resource. PATCH bodies
+are partial flat objects; unknown fields return `400`, invalid values return
+`422`, and browser forms use the corresponding page route with CSRF protection
+and redirect after a successful save. The account timezone may be `null` to
+leave it unset; date and time formats belong to appearance settings.
 
 | Method | Path | Behavior |
 |---|---|---|
