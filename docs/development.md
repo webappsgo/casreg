@@ -10,8 +10,12 @@ maintainer runs and reports the required validation gates.
 ## Code layout
 
 - `src/main.go`: process startup and HTTP route registration.
-- `src/config/`: environment-based configuration.
+- `src/config/`: YAML configuration, secrets, environment seeding, and reload.
 - `src/handler/`: HTTP handlers and server-rendered pages.
+- `src/route/`: route registry and page/API classification.
+- `src/server/template/`: embedded Go HTML templates for public, account, and
+  admin pages.
+- `src/server/static/`: embedded stylesheets, scripts, and image assets.
 - `src/middleware/`: authentication, request, and security middleware.
 - `src/model/`: database models, initialization, and migrations.
 - `src/storage/`: storage backends.
@@ -32,6 +36,11 @@ browser suite, and `INCUS=1` to include full Incus lifecycle checks when Incus
 is available. Both options can be enabled together.
 Set `DOCS=1` to build the MkDocs site in the project-scoped temporary
 directory with strict warnings enabled.
+
+Server pages use the common base shell described in
+[Server-rendered pages](templates.md). Keep the public, account, and admin
+layouts, page content, and shell partials aligned with the corresponding
+contracts in `AI.md`.
 
 Run `make build` for debug binaries across the supported platforms. Outputs
 are placed in the project-scoped temporary directory outside the repository.

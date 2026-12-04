@@ -40,6 +40,7 @@ See [Installation](installation.md) for binary and service setup.
 - [Install and offline use](pwa.md)
 - [Integrations](integrations.md)
 - [Development](development.md)
+- [Server-rendered pages](templates.md)
 - [Translation](translating.md)
 
 ## Current implementation limits
