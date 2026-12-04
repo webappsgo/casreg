@@ -46,9 +46,17 @@ selected channel's stable, beta, or devel format. Manual release checks and
 installs are available through `casreg --update check` and `casreg --update`.
 The page can check for releases, stage a confirmed update, dismiss a version
 for the signed-in administrator, and request a confirmed restart. Dismissals
-are stored separately for each administrator. Scheduled staging, readiness
-confirmation, rollback, and update notifications remain distinct update
-lifecycle work.
+are stored separately for each administrator. The daily `update_check` task
+stores successful checks and sends availability notifications when an update
+is found. If `auto_install` is enabled, a root-started server on a supported
+non-Windows platform stages the release and requests a supervised restart;
+other processes only notify administrators. Startup verifies the staged file
+and rolls back if the new version does not pass readiness. Windows scheduled
+installation is disabled. See
+[Configuration](configuration.md#server-update-channel) for channel,
+release-delay, and privilege behavior. On Windows, a service that fails
+readiness requires recovery from an elevated administrator prompt outside the
+service.
 
 The Logs page at `/server/{admin_path}/logs` lists configured access, server,
 error, security, debug, and audit logs. A selected log view supports bounded

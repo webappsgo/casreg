@@ -471,9 +471,18 @@ server:
 The channel is `stable`, `beta`, or `devel` (`daily`, `rolling`, `dev`, and
 `development` are accepted by `--update branch` and stored as `devel`). Use
 `casreg --update branch beta` to change it. `defer_days` is limited to 0–365
-and applies to scheduled checks; manual checks and installs bypass the delay.
-`auto_install` is reserved for the scheduled updater and remains inactive until
-staged installation, readiness, and rollback handling are complete.
+and filters scheduled stable and beta checks; manual checks and installs bypass
+the delay, and the rolling `devel` channel ignores it. The daily `update_check`
+task persists successful results. With `auto_install: false` (the default), it
+notifies server administrators when a release is available. With
+`auto_install: true`, a root-started server on a supported non-Windows platform
+stages an eligible release and requests a supervised restart; a non-root server
+or Windows service only notifies administrators. Startup verifies and applies
+the staged binary and uses a 60-second readiness check with rollback on a later
+elevated start if the candidate fails readiness. On Windows, failed service
+readiness requires recovery from an elevated administrator prompt outside the
+service. Scheduled installation is therefore platform and privilege
+dependent; the setting does not elevate a process.
 
 ## Startup maintenance retries
 

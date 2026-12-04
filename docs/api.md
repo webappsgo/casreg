@@ -645,6 +645,18 @@ The default server administration prefix is
   administrator's notification email and then account email. A successfully
   queued message returns `202` with a masked recipient; invalid recipients
   return `422` and queue failures return a sanitized `502` response.
+- `GET /security/auth` returns password policy and redacted OIDC, LDAP, and
+  SAML provider summaries. `PATCH` currently returns
+  `503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`.
+- `GET /security/auth/{oidc|ldap|saml}/providers` and
+  `GET /security/auth/{oidc|ldap|saml}/providers/{provider}` read configured
+  provider metadata with secrets redacted. Provider `POST`, `PATCH`, `DELETE`,
+  and live test actions return `503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`.
+  SAML metadata and certificate actions also return `503`. These APIs do not
+  implement external identity sign-in.
+- `GET, POST /webhooks`, `PATCH /webhooks/{id}`, and
+  `DELETE /webhooks/{id}` manage webhook configuration. Event delivery and
+  retries are not implemented, so saved webhooks do not send events.
 - `POST /updates/check` runs a manual release check and stores only successful
   results. `POST /updates/apply` requires `{ "confirm": "UPDATE" }` and stages
   the latest checked release; it returns `409 NOT_ELEVATED` with the manual

@@ -39,6 +39,8 @@ implementation.
   already mounted export whose source the server verifies.
 - Installable PWA with build-stamped updates and offline fallbacks for eligible
   public pages; authenticated pages and API traffic remain online-only.
+- Scheduled server update checks with administrator notifications and optional
+  staged installation for eligible root-started deployments.
 - OCI layout and Incus image operations, remote copy/tag/delete, shell
   integration, and an interactive terminal interface in the CLI.
 - The embedded translation catalog contains six locales: English, Spanish,
@@ -58,9 +60,10 @@ release workflow publishes verified artifacts, build and run casreg from the
 repository using the Docker instructions below. The configured binary matrix
 covers Linux, macOS, Windows, and FreeBSD on `amd64` and `arm64`.
 
-The release workflow defines the planned binary matrix for Linux, macOS,
-Windows, and FreeBSD on `amd64` and `arm64`. See
-[Installation](docs/installation.md) for configuration and deployment details.
+See [Installation](docs/installation.md) for configuration and deployment
+details. After building a binary, install it as an operating-system service
+with `sudo casreg --service --install` (or use the per-user form when supported)
+and manage it with `casreg --service --help`.
 
 ### Linux
 

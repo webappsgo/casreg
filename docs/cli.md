@@ -97,6 +97,21 @@ server update command supports `--update check`, `--update yes`, and
 `--update branch {stable|beta|devel}`. The no-argument form performs `yes`,
 and `--maintenance update [command]` is an alias. `branch` writes the selected
 channel to `yaml.d/maintenance.yml`; `check` queries GitHub without installing.
-`yes` verifies the release checksum, replaces an eligible user-owned binary,
-and restarts it. Automatic staging, readiness confirmation, rollback, and
-scheduled update notifications are not implemented yet.
+`yes` verifies the release checksum, replaces an eligible binary, and restarts
+it. A non-root invocation may update only a regular, non-symlink executable
+owned by that user in a writable install directory; system installs require
+the appropriate elevated invocation.
+
+The daily `update_check` scheduler task checks the configured channel and
+stores the last successful result. With `auto_install: false` (the default),
+it notifies server administrators when an update is available. With
+`auto_install: true`, a server started as root on a supported non-Windows
+platform stages an eligible update and requests a supervised restart; other
+server processes notify administrators and leave installation for an
+operator. Startup verifies and applies the staged binary, then checks
+readiness and rolls back a failed start on a later elevated startup. Windows
+scheduled installation is disabled. If a Windows service update fails its
+readiness check, recovery must run from an elevated administrator prompt
+outside the service. See [Administration](admin.md) for the server update
+controls and [Configuration](configuration.md#server-update-channel) for the
+policy settings.

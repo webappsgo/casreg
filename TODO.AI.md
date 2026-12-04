@@ -33,10 +33,19 @@ required verification are complete.
   lifecycle/status and directory-mode tests pass. The early PID peek/order,
   service-account PID-directory ownership, Windows SCM status reporting, and
   the full status output/exit-code contract remain incomplete. Windows VSA
-  service hosting, installation, and SCM control now exist; the one-shot
-  pending-record consumption and rollback still need to be completed after
-  resolving the protected-install-directory ACL conflict tracked in
-  TODO.SERVER.md.
+  service hosting, installation, and SCM control now exist. Elevated manual
+  service updates now write the Administrator-owned pending record and
+  service-owned one-shot attempt marker, restart through SCM, wait for the
+  service readiness marker, and finalize or roll back with best-effort audit
+  and notification. Unix system-mode startup now provisions a fixed service
+  identity and its owned directories, binds configured listeners before the
+  privilege drop, verifies the UID/GID transition, and probes backup
+  writability as the service user. Config and database initialization still
+  precede the drop, privileged sockets are not prebound before the full config
+  load, and startup processes updates after database recovery instead of
+  AI.md step 7b's required early root phase. Root/user startup ordering,
+  audit-log group permissions, complete path ownership, and verification
+  remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
@@ -228,8 +237,10 @@ required verification are complete.
   browser issuance, complete auth activity coverage, passkeys, and the other
   listed lifecycle paths remain incomplete. AI.md's server/user invite APIs,
   administration pages, and acceptance pages are implemented and mounted.
-  OIDC, LDAP, SAML, and external-username browser flows remain unimplemented;
-  provider routes must mount when configured. User data-export,
+  OIDC, LDAP, SAML, and external-username browser/native-client flows now have
+  provider-gated routes, transaction validation, identity mapping, MFA
+  handoff, and SAML single logout; provider route conditions and protocol
+  security still require focused verification. User data-export,
   request-status, consent-history, and consent-update pages/actions are also
   missing.
   The admin chrome now shows the count and usernames of currently logged-in
@@ -403,7 +414,11 @@ required verification are complete.
   transfer, and lifecycle changes still require full verification. Upload
   operation processing is synchronous, and OCI/Incus scans and supply-chain
   integrations, pull-through, replication, SSO, analytics, and webhooks remain
-  incomplete.
+  incomplete. IDEA.md also lists replication rules and global-image promotion
+  APIs, but does not define rule execution/filter grammar, remote credentials,
+  promotion source-to-target mapping, tag handling, or whether promotion covers
+  OCI and Incus content. Implement these after the source of truth supplies
+  those semantics; do not add placeholder routes.
 
 ## High (P1)
 
@@ -454,16 +469,21 @@ required verification are complete.
   catch-up/retry behavior, and runtime health. Task completion history and state
   now persist atomically, and persistence failures are logged. Startup registers
   transactional cleanup jobs for expired user/admin sessions and tokens; their
-  tests pass. Startup now preserves each task's stored enabled state. The other
-  required built-ins, schedule configuration and admin controls, and
-  restart/catch-up behavior remain incomplete.
+  tests pass. Startup now preserves each task's stored enabled state. Cron,
+  timezone, catch-up/retry, shutdown, task locality, history, notification,
+  and security-retention cleanup behavior have implementations, but are not
+  yet verified together. Required task callbacks for scheduled backups,
+  keyserver retry, CVE refresh, public-IP refresh, health self-check, and
+  cluster heartbeat remain incomplete, as do admin controls and
+  restart/catch-up verification.
 - [ ] Complete required client TUI and commands, including auth/config, OCI and
-  Incus operations, search, push/pull/copy, and documented output modes. Incus
-  push/pull/copy/tag/remove dispatch and TUI entries now exist but need server
-  integration and verification. The TUI has a tested first-run discovery/token validation flow and profile-save
-  choices, and the multi-command parser now uses Cobra with regression coverage
-  for shared flags, flags after subcommands, bare search terms, and validation.
-  Its menu still lacks screens for the full command tree and all API operations.
+  Incus operations, search, push/pull/copy, and documented output modes. The
+  TUI now includes health, login/logout, list/search, push/pull/copy/tag/remove,
+  token-expiry re-login with private pending-action drafts, and OCI/Incus
+  selection. Nested repository paths are supported with traversal checks, and
+  unsupported OCI/Incus `--user` context is rejected pending a route contract.
+  Remaining command-tree/API parity, output-mode contracts, and verification
+  are incomplete.
 - [ ] Complete server TLS, GeoIP, metrics, backup/restore, update, privilege
   drop, service management, overlays, I18N, accessibility, and email/notification
   integrations required by AI.md. Single/dual HTTP and HTTPS listeners now use

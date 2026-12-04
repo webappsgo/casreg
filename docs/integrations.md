@@ -29,10 +29,20 @@ Redis-backed distributed deployment is not available.
 
 ## External services and protocols
 
-There is no enabled external identity provider, OAuth/OIDC discovery service,
-native application association file, webhook integration, or federation
-protocol. SMTP settings exist, but notification delivery should not be
-assumed operational.
+External identity sign-in and federation flows are not implemented. The
+server exposes public LDAP and SAML provider catalogs for login selection, and
+server-admin APIs can read configured OIDC, LDAP, and SAML provider metadata
+with secrets redacted. Provider creation, updates, deletion, live tests, SAML
+metadata, and certificate actions currently return
+`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`; these routes do not provide an
+identity integration. There is no OAuth/OIDC discovery metadata or native
+application association file.
+
+Server administrators can create, inspect, update, and delete webhook
+configuration through the API. Webhook delivery and retry processing are not
+implemented, so configured webhooks do not deliver events. SMTP settings and
+email test actions are available; configure and test SMTP before relying on
+notification delivery.
 
 The public `GET /api/autodiscover` endpoint and versioned `GET /api/{version}`
 root return the same discovery document with the application name and version,
@@ -43,6 +53,16 @@ canonical path. These endpoints do not return secrets or configuration.
 `/.well-known/change-password` directs browsers to the account password page
 or password recovery according to sign-in state. See [Security](security.md)
 for `/.well-known/security.txt` and the security reporting pages.
+
+The public provider catalogs are `GET /api/{version}/server/auth/ldap` and
+`GET /api/{version}/server/auth/saml`; they return only enabled provider names
+and display names. Server-admin provider metadata is available under
+`/api/{version}/server/{admin_path}/security/auth/{oidc|ldap|saml}/providers`.
+Listing and reading are supported; provider mutations and live provider actions
+return `503` because persistent provider management and sign-in flows are not
+implemented. Webhook configuration CRUD is available under
+`/api/{version}/server/{admin_path}/webhooks`, but it does not trigger event
+delivery.
 
 The route-derived MCP service is available at `/mcp`, `/api/mcp`, and
 `/api/{version}/server/mcp`; it requires a bearer token. The help page at
