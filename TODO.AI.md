@@ -32,12 +32,11 @@ required verification are complete.
   replacement, enforce directory modes, and are removed only by their owner;
   lifecycle/status and directory-mode tests pass. The early PID peek/order,
   service-account PID-directory ownership, Windows SCM status reporting, and
-  the full status output/exit-code contract remain incomplete. The Windows
-  update lifecycle also needs an SCM service host/installer for the
-  `{internal_name}` service and its `NT SERVICE\\{internal_name}` identity;
-  the current service manager only supports systemd and OpenRC, so the
-  required one-shot attempt consumption, stop-before-replacement, and
-  rollback cannot be completed safely until that host integration exists.
+  the full status output/exit-code contract remain incomplete. Windows VSA
+  service hosting, installation, and SCM control now exist; the one-shot
+  pending-record consumption and rollback still need to be completed after
+  resolving the protected-install-directory ACL conflict tracked in
+  TODO.SERVER.md.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
