@@ -80,7 +80,7 @@ changes do not replace saved values.
 
 | Variable | Purpose |
 |---|---|
-| `NO_COLOR` | Disable ANSI color when non-empty. |
+| `NO_COLOR` | Disable ANSI color and emojis when non-empty; no setting or flag overrides it. |
 | `TERM` | Terminal type; `dumb` disables ANSI color and emojis. |
 | `DOMAIN` | Comma-separated hostnames; first valid name is primary. |
 | `PORT` | Listen port or HTTP,HTTPS pair; `--port` takes precedence. |
@@ -172,8 +172,8 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.pidfile` | Boolean | `true` | Yes | Enables PID file creation and checking outside containers and Windows. |
 | `server.daemonize` | Boolean | `false` | Yes | Starts as a background daemon when requested. |
 | `server.timezone` | IANA timezone string | `TZ`, otherwise `America/New_York` | No | Timezone for server-rendered timestamps. |
-| `server.output.color` | `auto`, `yes`, or `no` | `auto` | No | ANSI preference for server command output; only applies to a TTY and respects `TERM=dumb` except for CLI `--color=yes`. |
-| `server.output.emoji` | Boolean | Automatic | No | Emoji preference for server command output; only applies to a non-dumb TTY. |
+| `server.output.color` | `auto` or any truthy/falsey value | `auto` | No | ANSI preference for server command output; only applies to a TTY. Non-empty `NO_COLOR` always disables it; otherwise `TERM=dumb` blocks configured color except for CLI `--color=on`. |
+| `server.output.emoji` | Boolean | Automatic | No | Emoji preference for server command output; only applies to a non-dumb TTY when `NO_COLOR` is unset or empty. |
 | `server.healthz.root.enabled` | Boolean | `false` | No | Mounts `/healthz` as an alias of `/server/healthz`. |
 | `server.trusted_proxies.additional` | String list | Empty | No | Trusted proxy IPs/CIDRs whose forwarded headers may be used. |
 | `server.trusted_proxies.client_ip_header` | String | `auto` | No | Trusted-proxy client IP header selection. |

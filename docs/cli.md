@@ -61,9 +61,9 @@ under the client configuration directory. Output can be selected with
 `--architecture` filter supported list/search requests. `--debug`, `--color`,
 and `--lang` configure diagnostics and display.
 
-`--color=no` always disables ANSI. On a TTY, only an explicit CLI
-`--color=yes` overrides `NO_COLOR` or `TERM=dumb`; configured color cannot
-override `TERM=dumb`.
+`--color=off` or any falsey value always disables ANSI. On a TTY, only an
+explicit CLI `--color=on` or another truthy value overrides `NO_COLOR` or
+`TERM=dumb`; configured color cannot override `TERM=dumb`.
 
 The client reads these environment variables, with command-line flags taking
 precedence where a flag exists:
@@ -74,15 +74,14 @@ precedence where a flag exists:
 | `CASREG_SERVER_TIMEOUT` | `server.timeout`. |
 | `CASREG_TOKEN` | `auth.token`; never saved to the profile. |
 | `CASREG_OUTPUT_FORMAT` | `output.format`. |
-| `CASREG_OUTPUT_COLOR` | `output.color`; applies only on a TTY, with `TERM=dumb` blocking configured color. |
-| `CASREG_OUTPUT_EMOJI` | `output.emoji`; applies only on a non-dumb TTY. |
+| `CASREG_OUTPUT_COLOR` | `output.color`; applies only on a TTY and never overrides non-empty `NO_COLOR`. |
+| `CASREG_OUTPUT_EMOJI` | `output.emoji`; applies only on a non-dumb TTY and never overrides `NO_COLOR`. |
 | `CASREG_DEBUG` | `debug`. |
 
-`NO_COLOR` disables automatic color and emoji output. Explicit `output.color`
-and `output.emoji` settings may override it on a non-dumb TTY. `TERM=dumb`
-blocks configured color and all emojis; a CLI `--color=yes` may override that
-for ANSI color only. Piped or redirected stdout never includes ANSI color or
-emojis.
+Any non-empty `NO_COLOR` disables color and emoji output, with no override.
+When `NO_COLOR` is unset, `TERM=dumb` blocks configured color and all emojis;
+an explicit CLI truthy `--color` value may override that for ANSI color only.
+Piped or redirected stdout never includes ANSI color or emojis.
 
 ## Shell integration
 

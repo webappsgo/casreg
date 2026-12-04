@@ -82,8 +82,15 @@ required verification are complete.
   ordinary values out of `server.yml` or creates area files; the loader uses
   `server.yml` as the base and existing `server.d/` files as ordered overrides.
   Configuration writes now target the effective source file, default values
-  go to `server.yml`, and credentials go to `secrets.yml`; cluster-file writes
-  and full shared-key database routing remain unfinished. The loader secures or
+  go to `server.yml`, and credentials go to `secrets.yml`. First-run `DB_*`
+  and `CACHE_*` inputs now seed separate connection fields and keep passwords
+  in `secrets.yml`; complete native-string, Unix-socket and precedence coverage
+  remains unfinished. Cluster-file writes and full shared-key database routing
+  remain unfinished. Cluster `srv_secrets` storage now encrypts, versions and
+  audits rows; startup seeds an empty table, join loads the shared snapshot, and
+  a five-second poll plus secrets-file watcher propagates edits with atomic
+  comment-preserving writes. Active in-process secret reload and manual key
+  rotation remain unfinished. The loader secures or
   refuses unsafe source files and private directories, preserves the last
   good secrets snapshot when malformed YAML is reloaded, and logs ordered
   drop-ins plus winning

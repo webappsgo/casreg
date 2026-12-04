@@ -38,6 +38,17 @@ API exposes redacted values at `GET /api/{version}/server/{admin_path}/email`
 and accepts partial updates with `PATCH`; SMTP passwords are write-only and
 stored in `secrets.yml`.
 
+Backup administration is available at `/server/{admin_path}/backup`. It
+supports archive creation, verification, restoration, retention and import
+limits, and encrypted scheduled-backup password management. Email templates
+are listed at `/server/{admin_path}/email/templates`; each editor supports
+saving, resetting, previewing unsaved content, and sending a test message.
+External identity providers are managed under
+`/server/{admin_path}/security/auth/{oidc|ldap|saml}` with provider-specific
+forms, diagnostics, typed removal, and SAML metadata and certificate actions.
+Mutations use admin-session CSRF-protected forms; their API counterparts use
+Bearer authentication.
+
 The Updates page at `/server/{admin_path}/updates` edits the release channel,
 scheduled install preference, release delay, and minimum CLI/agent versions.
 Its JSON mirror supports `GET` and partial `PATCH` at
@@ -51,8 +62,9 @@ stores successful checks and sends availability notifications when an update
 is found. If `auto_install` is enabled, a root-started server on a supported
 non-Windows platform stages the release and requests a supervised restart;
 other processes only notify administrators. Startup verifies the staged file
-and rolls back if the new version does not pass readiness. Windows scheduled
-installation is disabled. See
+and rolls back if the new version does not pass readiness. Windows service
+installs require an elevated `--update yes` process; user-mode installs use
+the unelevated readiness and recovery flow. See
 [Configuration](configuration.md#server-update-channel) for channel,
 release-delay, and privilege behavior. On Windows, a service that fails
 readiness requires recovery from an elevated administrator prompt outside the
@@ -162,8 +174,8 @@ organization pages are available when those features are enabled. The I2P
 page is mounted; the Tor page is mounted only when the selected runtime
 provides Tor administration. Actions that depend on Tor, I2P, or a configured
 backend remain conditional on that runtime and configuration. Backup
-management and email-template management currently have admin API routes but
-no matching mounted Server Admin pages.
+management, email-template editing, and external-auth provider management
+have matching mounted Server Admin pages.
 
 Mounted page paths use `/server/{admin_path}` as their base: the dashboard,
 `/setup`, `/admins`, `/admins/invite`, `/users`, `/users/invites`, `/info`,
@@ -172,6 +184,8 @@ Mounted page paths use `/server/{admin_path}` as their base: the dashboard,
 `contact`, `help`, and `terms` editors, `/web`, `/web/robots`, `/web/security`,
 `/web/well-known`, `/footer`, `/announcements`, `/security`,
 `/security/settings`, `/security/ratelimit`, `/security/auth`,
+`/security/auth/{oidc|ldap|saml}` with each kind's `new` and provider detail,
+`/backup`, `/email/templates` and its template editors,
 `/security/tokens`, `/security/reports` and report detail, `/security/blocked-ips`,
 `/security/allowlist`, `/security/locked-accounts`, `/logs` and log views,
 `/storage`, `/scheduler` and task detail, `/stats`, `/nodes` and its add,
@@ -186,20 +200,19 @@ database recovery, `/maintenance` provides the read-only recovery view.
 The server pages expose the operations implemented by their handlers; they do
 not provide a UI for every API operation. Audit records are read-only in the
 viewer, and audit exports are supported. The `/security/auth` page covers
-authentication settings, but provider CRUD and test actions have no working
-admin API implementation: those API operations return
-`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`. Configured sign-in flows are
-separate.
+authentication settings; its OIDC, LDAP, and SAML pages manage providers,
+connection diagnostics, and SAML service-provider certificates. Configured
+sign-in flows are separate from provider administration.
 
 Network administration includes the read-only firewall overview, blocked-IP
 and allowlist management, GeoIP country policy and database updates, and
 blocklist source/settings management. Cluster pages list nodes, show node
 details, edit local identity settings, generate one-time join tokens, and apply
-encrypted bootstrap data when a node joins. Leaving a cluster remains
-unavailable: the Leave API requires the explicit `LEAVE` confirmation and
+encrypted bootstrap data when a node joins. Nodes write heartbeats directly to
+the shared database, which drives health status and primary election. Leaving
+a cluster remains unavailable: the Leave API requires the explicit `LEAVE` confirmation and
 returns `503` because standalone database creation and service
-reconfiguration are not implemented. Cluster heartbeat reporting is not
-implemented.
+reconfiguration are not implemented.
 
 During startup database recovery, `/server/{admin_path}/maintenance` shows the
 current retry state and operator guidance. Health endpoints expose the same

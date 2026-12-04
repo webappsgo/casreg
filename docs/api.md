@@ -654,16 +654,23 @@ The default server administration prefix is
   administrator's notification email and then account email. A successfully
   queued message returns `202` with a masked recipient; invalid recipients
   return `422` and queue failures return a sanitized `502` response.
-- `GET /security/auth` returns password policy and redacted OIDC, LDAP, and
-  SAML provider summaries. `PATCH` currently returns
-  `503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`.
-- `GET /security/auth/{oidc|ldap|saml}/providers` and
-  `GET /security/auth/{oidc|ldap|saml}/providers/{provider}` read configured
-  provider metadata with secrets redacted. Provider `POST`, `PATCH`, `DELETE`,
-  and live test actions return `503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`.
-  SAML metadata and certificate actions also return `503`. These are provider
-  administration APIs; sign-in uses the separate OIDC, LDAP, and SAML flows
-  under `/server/auth/*` and `/api/{version}/server/auth/*`.
+- `GET, PATCH /security/auth` read or update the shared password policy and
+  return redacted OIDC, LDAP, and SAML provider summaries. Policy updates are
+  partial and retain the configured compliance floors.
+- `GET, POST /security/auth/{oidc|ldap|saml}/providers` list or create a
+  provider. `GET, PATCH, DELETE
+  /security/auth/{oidc|ldap|saml}/providers/{provider}` read, update, or remove
+  one provider; stored secrets are never returned and an empty secret update
+  keeps the current value. `POST .../{provider}/test` runs the provider's
+  connection and mapping diagnostics. Deleting a provider revokes its
+  source-scoped sessions when configured.
+- SAML additionally supports `GET
+  /security/auth/saml/providers/{provider}/metadata` and `POST
+  /security/auth/saml/providers/{provider}/certificate` to download SP
+  metadata or generate/upload a matching PEM certificate and private key.
+  Uploaded private keys are encrypted at rest. Sign-in uses the separate
+  OIDC, LDAP, and SAML flows under `/server/auth/*` and
+  `/api/{version}/server/auth/*`.
 - `GET, POST /webhooks`, `PATCH /webhooks/{id}`, and
   `DELETE /webhooks/{id}` manage webhook configuration. Event delivery and
   retries are not implemented, so saved webhooks do not send events.
@@ -719,11 +726,13 @@ Additional registered routes include:
 | GET, POST, PATCH, DELETE | `/moderation/orgs[/{slug}]`, `/moderation/orgs/invites[/{invite_id}]` | Manage organizations and organization-creation invitations when organizations are enabled. |
 | GET, PATCH | `/{username}/preferences` | Read or update the signed-in administrator's display preferences. |
 
-Backup and email-template APIs are mounted, but no matching browser pages are
-currently mounted. External-auth provider management writes and tests return
-`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`; the configured authentication
-flows remain separately available. The node API exposes read and join-token
-operations, but no heartbeat-ingest endpoint is currently mounted.
+Backup, email-template, and external-auth administration APIs are mounted.
+Their matching server-rendered pages are available under
+`/server/{admin_path}/backup`, `/server/{admin_path}/email/templates`, and
+`/server/{admin_path}/security/auth/{oidc|ldap|saml}`. These browser routes use
+the admin session and CSRF-protected forms; API routes use Bearer
+authentication. Cluster heartbeats are written directly to the shared
+database by each node, so there is no heartbeat-ingest HTTP endpoint.
 
 ### Network security and cluster routes
 
