@@ -110,10 +110,15 @@ plus `--mode`, `--config`, `--data`, `--cache`, `--log`, `--backup`, `--pid`,
 `casreg --help` for defaults and `casreg --service --help` for the supported
 service manager actions.
 
+When a CLI or `--maintenance` command starts as root on a supported Unix host,
+it prepares and repairs the system paths, then drops to the `casreg` service
+account before loading configuration or accessing the database. `setup-token`
+retains the fact that the caller was originally elevated for authorization.
+
 The server parser accepts several `--maintenance` actions, but only
-`setup-token` is currently implemented; other maintenance actions, including
-secret rotation and backup/restore, return a not-implemented error. The
-`--maintenance update` alias is implemented as described below. The
+`setup-token` and `mode` are currently implemented; other maintenance actions,
+including secret rotation and backup/restore, return a not-implemented error.
+The `--maintenance update` alias is implemented as described below. The
 server update command supports `--update check`, `--update yes`, and
 `--update branch {stable|beta|devel}`. The no-argument form performs `yes`,
 and `--maintenance update [command]` is an alias. `branch` writes the selected
