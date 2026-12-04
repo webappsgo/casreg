@@ -61,6 +61,10 @@ under the client configuration directory. Output can be selected with
 `--architecture` filter supported list/search requests. `--debug`, `--color`,
 and `--lang` configure diagnostics and display.
 
+`--color=no` always disables ANSI. On a TTY, only an explicit CLI
+`--color=yes` overrides `NO_COLOR` or `TERM=dumb`; configured color cannot
+override `TERM=dumb`.
+
 The client reads these environment variables, with command-line flags taking
 precedence where a flag exists:
 

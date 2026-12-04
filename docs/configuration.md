@@ -172,11 +172,13 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.pidfile` | Boolean | `true` | Yes | Enables PID file creation and checking outside containers and Windows. |
 | `server.daemonize` | Boolean | `false` | Yes | Starts as a background daemon when requested. |
 | `server.timezone` | IANA timezone string | `TZ`, otherwise `America/New_York` | No | Timezone for server-rendered timestamps. |
+| `server.output.color` | `auto`, `yes`, or `no` | `auto` | No | ANSI preference for server command output; only applies to a TTY and respects `TERM=dumb` except for CLI `--color=yes`. |
+| `server.output.emoji` | Boolean | Automatic | No | Emoji preference for server command output; only applies to a non-dumb TTY. |
 | `server.healthz.root.enabled` | Boolean | `false` | No | Mounts `/healthz` as an alias of `/server/healthz`. |
 | `server.trusted_proxies.additional` | String list | Empty | No | Trusted proxy IPs/CIDRs whose forwarded headers may be used. |
 | `server.trusted_proxies.client_ip_header` | String | `auto` | No | Trusted-proxy client IP header selection. |
 | `server.limits.max_body_size` | Size | `10MB` | No | Maximum accepted HTTP request body size. |
-| `server.limits.max_active_requests` | Integer requests | CPU-scaled | No | Maximum concurrent HTTP requests; omit for the CPU-based default. |
+| `server.limits.max_active_requests` | Integer requests | `max(32, min(4096, logical CPUs × 64))` | No | Maximum concurrent HTTP requests; omit to use the CPU-based default. |
 | `server.limits.read_timeout` | Duration | `30s` | Graceful reload | HTTP request read timeout. |
 | `server.limits.write_timeout` | Duration | `30s` | Graceful reload | HTTP response write timeout. |
 | `server.limits.idle_timeout` | Duration | `120s` | Graceful reload | Maximum idle keep-alive interval. |
@@ -593,7 +595,10 @@ ports. The SMTP password belongs in `secrets.yml`.
 Cache settings are under `server.cache`. The default `memory` cache supports a
 single instance; Cluster and Mixed Mode require Valkey or Redis. Set `url` to
 use a connection string, or use the individual connection fields. When `url`
-is set, the individual host, port, and password fields are ignored.
+is set, the individual host, port, and password fields are ignored. Supported
+schemes include `redis://`, `rediss://`, `valkey://`, `valkeys://`, and
+`unix:///absolute/socket/path`; Unix socket URLs can include `db` and an
+optional password, and cannot use TLS.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
@@ -605,7 +610,7 @@ is set, the individual host, port, and password fields are ignored.
 | `server.cache.password` | Secret string | Empty | No | Cache password, stored in `secrets.yml`. |
 | `server.cache.db` | Integer | `0` | No | Redis logical database. |
 | `server.cache.tls` | Boolean | `false` | No | Enables TLS for the cache connection. |
-| `server.cache.tls_skip_verify` | Boolean | `true` | No | Allows certificates that fail verification. |
+| `server.cache.tls_skip_verify` | Boolean | `true` | No | Allows certificates that fail verification; setting `tls_ca` opts into certificate and hostname verification. |
 | `server.cache.tls_ca` | File name | Empty | No | Private CA file under `{config_dir}/ssl/`. |
 | `server.cache.tls_cert` | File name | Empty | No | Client certificate under `{config_dir}/ssl/`. |
 | `server.cache.tls_key` | File name | Empty | No | Client private key under `{config_dir}/ssl/`. |
