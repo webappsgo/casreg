@@ -278,9 +278,10 @@ required verification are complete.
   User/admin history pages, owner-scoped list/read/read-all/clear routes,
   authenticated header summaries, per-user and per-admin notification
   preference APIs/pages, and authenticated owner-scoped WebSocket channels are
-  implemented. A focused admin notification API test now verifies owner reads,
-  cross-admin denial, partial updates, immutable required events, and method
-  handling. Broader route and integration verification remains open. Preference policy delivery,
+  implemented. Focused admin notification API and server-page tests now verify
+  owner reads, cross-admin denial, partial updates, immutable required events,
+  method handling, rendered form controls, and form persistence. Broader route
+  and integration verification remains open. Preference policy delivery,
   integration of each event producer with its declared event/channel choice,
   email delivery coverage, and complete event coverage remain incomplete.
 - [ ] Complete and verify storage backends required by IDEA. S3-compatible
