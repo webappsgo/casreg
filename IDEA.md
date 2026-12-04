@@ -74,6 +74,29 @@ resource_label_plural: images
 - Scheduled task visibility: UI panel and API endpoint showing last-run time and next scheduled run for all background tasks — daily Spotlight recalculation, GC sweep, scan DB update, replication sync, simplestreams index rebuild; operators use this for operational confidence without needing log access
 - Per-user dark/light/auto theme preference (dark is default; auto follows system preference) — as already defined in AI.md; unauthenticated visitors see dark by default
 
+### Homepage
+
+- Title: `app_name` (`casreg`)
+- Description: `server.branding.tagline`, falling back to a concise description
+  of public image browsing and pulling
+- Actions: none
+- Sections, in order:
+  - `search` — Public image search component with query, image type, operating
+    system, and architecture filters; it works as a server-rendered GET form
+    without JavaScript.
+  - `spotlight` — Public images with a description, no critical CVEs, and pull
+    count above the configured threshold; administrator-pinned images qualify
+    regardless of those metrics. Ranking is recalculated daily.
+  - `newest` — Images pushed in the last seven days that are not in Spotlight.
+  - `most-pulled` — Top images by rolling 30-day pull count that are older than
+    seven days and are not in Spotlight.
+
+### UI components
+
+| Name | Block and elements | Variants | States |
+|------|-------------------|----------|--------|
+| Public image search | `.section-card`, `.form-group`, `.form-group-label`, `.input`, `.btn` | Query, image type, operating system, and architecture filters | Empty query, filtered results, no results, invalid input |
+
 ### Page routes
 
 These project-defined pages and form actions supplement the template page and

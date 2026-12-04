@@ -70,11 +70,14 @@ findings are fixed and committed.
   operator and service auth; other operations keep empty `Auth` metadata and
   inherit global bearer security, including public routes. The registry
   carries primary/message/binary metadata, but no application route declares
-  it. `PageRegistry.ValidatePageRoutes` checks that declared pages have a
-  mounted GET PAGE route, but does not require rendered GET PAGE routes to
-  have metadata. No route-drift test reads the AI.md and IDEA.md inventories,
-  so missing/extra API, page, and action routes are not compared with the
-  required inventory legs.
+  it. `PageRegistry.ValidatePageRoutes` checks declared page completeness,
+  unique paths/orders, enable predicates, and mounted GET handlers. Every
+  active GET `/server/` page route now requires a metadata declaration, but
+  the registry still cannot identify unregistered non-server-rendered routes.
+  No route-drift test reads the AI.md and IDEA.md inventories, so missing/extra
+  API, page, and action routes are not compared with the required inventory
+  legs. The debug-only `/debug/components` route and its state/size/theme/
+  direction gallery are also not implemented.
 - [ ] Password lifecycle: PART 11 lines 19158-19184 requires configurable
   policy/history, expiry, temporary passwords, and restricted forced-change
   sessions. Configured policy and history checks, expiry handling, restricted
@@ -188,7 +191,9 @@ findings are fixed and committed.
 
 ## Pass 6: Code Flow Trace
 
-- [ ] Health reports cached database, Redis, disk, and scheduler probes, but
-  cluster, overlay, data-set, restart, maintenance, and actual cache-fallback
-  state are not connected to runtime managers. Verify the emitted health
-  contract and status precedence across HTML, text, and JSON against PART 13.
+- [ ] Health reports cached database, Redis, disk, scheduler, Tor, and I2P
+  probes, but cluster, dynamic data-set, config-restart, and maintenance
+  managers are not fully connected. Redis fallback state does not observe
+  whether the in-process limiter actually serves requests. Verify the emitted
+  health contract and status precedence across HTML, text, and JSON against
+  PART 13.

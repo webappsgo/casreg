@@ -388,6 +388,12 @@ HTTP libSQL is accepted only for loopback or private-network hosts. libSQL is
 not a cluster database. Clustered operation and full application verification
 of PostgreSQL, MySQL, and SQL Server remain unfinished.
 
+Remote migrations use 64-bit `BIGINT` columns for integer and Unix-second
+values. Timestamp columns use PostgreSQL `TIMESTAMPTZ`, MySQL/MariaDB `DATETIME`,
+and SQL Server `DATETIME2`; MySQL `TIMESTAMP` is not used because it ends in
+2038. MySQL 8.0.28+ and MariaDB 11.5+ support `UNIX_TIMESTAMP()` values beyond
+2038; on older releases the application supplies the current time.
+
 ## Storage
 
 | Dotted path | Type | Default | Restart | Meaning |
@@ -611,14 +617,17 @@ single instance; Cluster and Mixed Mode require Valkey or Redis. Set `url` to
 use a connection string, or use the individual connection fields. When `url`
 is set, the individual host, port, and password fields are ignored. Supported
 schemes include `redis://`, `rediss://`, `valkey://`, `valkeys://`, and
-`unix:///absolute/socket/path`; Unix socket URLs can include `db` and an
-optional password, and cannot use TLS.
+`unix:///absolute/socket/path`. A Unix socket supplied through
+`CACHE_HOST` is saved as `server.cache.host`, not `server.cache.url`; the
+separate username, password, and database fields still apply, while the port
+is unused. A Unix socket supplied as `server.cache.url` may include a database
+and optional password in the URL, but cannot use TLS.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
 | `server.cache.type` | String | `memory` | No | Cache backend: `none`, `memory`, `valkey`, or `redis`. |
 | `server.cache.url` | URL string | Empty | No | Connection URL; overrides host, port, and password. |
-| `server.cache.host` | String | `localhost` | No | Cache host when URL is empty. |
+| `server.cache.host` | String | `localhost` | No | Cache host when URL is empty; may be an absolute `unix:///` socket path. |
 | `server.cache.port` | Integer | `6379` | No | Cache port when URL is empty. |
 | `server.cache.username` | String | Empty | No | Cache ACL username. |
 | `server.cache.password` | Secret string | Empty | No | Cache password, stored in `secrets.yml`. |

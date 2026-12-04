@@ -84,8 +84,11 @@ required verification are complete.
   Configuration writes now target the effective source file, default values
   go to `server.yml`, and credentials go to `secrets.yml`. First-run `DB_*`
   and `CACHE_*` inputs now seed separate connection fields and keep passwords
-  in `secrets.yml`; complete native-string, Unix-socket and precedence coverage
-  remains unfinished. Cluster-file writes and full shared-key database routing
+  in `secrets.yml`. Unix `CACHE_HOST` sockets now persist as
+  `server.cache.host`, retain separate ACL/password/database settings, and
+  ignore the port; focused first-run and resolver tests pass. Database socket
+  handling, complete native-string inputs, and broader precedence coverage
+  remain unfinished. Cluster-file writes and full shared-key database routing
   remain unfinished. Cluster `srv_secrets` storage now encrypts, versions and
   audits rows; startup seeds an empty table, join loads the shared snapshot, and
   a five-second poll plus secrets-file watcher propagates edits with atomic
@@ -144,8 +147,11 @@ required verification are complete.
   has moved out of the working directory but still contains every model.
   PostgreSQL/MySQL/SQL Server URL schemes now select their configured drivers,
   and MySQL/MariaDB URLs are converted to the driver DSN; libSQL, split
-  ownership, table prefixes, cluster modes, and end-to-end remote database
-  verification remain incomplete. Implementation order: (1) classify every
+  ownership, table prefixes, cluster modes, and full end-to-end remote database
+  verification remain incomplete. The migration regression now round-trips
+  2040 and year-9999 epoch/timestamp values on SQLite, PostgreSQL, MySQL, and
+  SQL Server; libSQL migration verification remains open. Implementation
+  order: (1) classify every
   model by the AI.md server/user tables and SPEC.md row ownership; (2) define
   separate server/user handles and remote `srv_`/`usr_` naming; (3) route
   migrations, initialization, metrics, secrets, handlers and shutdown through
@@ -155,12 +161,18 @@ required verification are complete.
   upgraded, failure/restart, remote-prefix, auth/session and backup behavior;
   (7) update operator and developer documentation.
 - [ ] Complete PART 34 cluster node operations. The node list/detail/settings/
-  add pages and one-time token disclosure are mounted, but joining and leaving
-  currently return explicit unavailable responses and their forms remain
-  disabled. Remote database/cache bootstrap, encrypted shared-secret transfer,
-  local-data migration/restart orchestration, node registration/heartbeat
-  reporting, and safe standalone database/cache reconfiguration remain
-  unfinished.
+  add/remove pages and one-time token disclosure are mounted. Token-bound
+  joins now validate release and hostname, encrypt bootstrap fields with
+  token-derived AEAD, apply shared config/secrets/assets/TLS files, and
+  register the joining node atomically with token attribution. The join page
+  validates the primary URL and local identity before applying the bootstrap,
+  then enters maintenance and restarts. Leave still returns
+  `CLUSTER_LEAVE_UNAVAILABLE`; safe standalone database/cache reconfiguration
+  and fresh local databases are not implemented. Existing-node token
+  consumption currently occurs after bootstrap payload construction, and
+  complete handling of consumed-token retries, join-failure recovery,
+  first-node remote migration, automated-join prerequisites, and the full
+  cluster contract verification remain unfinished.
 - [ ] Finish full setup route parity and complete the wizard/API contracts with
   paired route coverage. Step 5 now validates and persists manual HTTPS
   certificate paths or automatic detection and Let’s Encrypt settings; listener
@@ -438,7 +450,8 @@ required verification are complete.
   private files, and operation polling reads the task state. The homepage now
   renders configured branding, global search filters, and stable linked
   Spotlight/Newest/Most Pulled sections using shared components. Most Pulled
-  excludes images pushed within seven days. Spotlight still lacks the
+  excludes images pushed within seven days. The homepage data now declares its
+  search section first as the IDEA-named functional component. Spotlight still lacks the
   configured pull threshold, pinned overrides, critical-CVE filtering, and
   daily ranking; IDEA.md does not define the threshold setting or default.
   Route, seeding, transfer, and lifecycle changes still require full
@@ -570,19 +583,24 @@ required verification are complete.
   identify unregistered non-server rendered routes. Every active GET `/server/`
   page route now requires a metadata declaration. Explicit API
   auth/request-response schemas, an embedded build-time OpenAPI artifact, and
-  the AI.md/IDEA.md route drift test remain incomplete.
+  the AI.md/IDEA.md route drift test remain incomplete. The debug-only,
+  operator-authenticated `/debug/components` gallery is also not mounted; the
+  required component state/size/theme/direction matrix has not been rendered
+  or browser-checked.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
-  Docker `make DOCS=1 E2E=1 test` run passes staticcheck, golangci-lint,
-  govulncheck, and all package tests, but fails the required aggregate coverage
-  gate at 52% (minimum 60%). It therefore has not reached binary checks,
-  `tests/run_tests.sh`, browser E2E, or strict MkDocs. Focused LDAP/page tests
-  and full-project golangci-lint pass after the latest changes. A previous run reported
-  API route drift (missing AI.md network, auth/invite, node, replication,
-  security, storage, update, and related admin endpoints, plus two organization
-  registry routes absent from the AI.md/IDEA.md inventory); rerun that check
-  after implementation. Provider CI checks remain after the remaining work and
-  required push.
+  `make DOCS=1 E2E=1 DOCKER_CPUS=4 DOCKER_TIMEOUT=600 test` run passed the API
+  snapshot, `go vet`, staticcheck, golangci-lint, govulncheck, ShellCheck,
+  shfmt, and every package test, then failed the enforced aggregate coverage
+  threshold at 55% (minimum 60%). A later full test run confirmed 55.0%; focused
+  homepage and app entry tests pass. The gate did not reach binary checks,
+  `tests/run_tests.sh`, browser E2E, or strict MkDocs. A standalone strict
+  MkDocs build passed. The browser suite was not run because the test gate
+  rejected its standalone target before execution. The immediately preceding
+  2-CPU attempt timed out at 600 seconds; the 4-CPU run completed the suite.
+  The latest run passes the API snapshot check, and focused homepage/app entry
+  tests pass. Browser E2E, strict MkDocs, platform builds, provider CI, and the
+  outstanding route/endpoint coverage work remain after implementation.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.

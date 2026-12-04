@@ -37,6 +37,14 @@ is available. Both options can be enabled together.
 Set `DOCS=1` to build the MkDocs site in the project-scoped temporary
 directory with strict warnings enabled.
 
+The model migration suite always checks SQLite year-2038 timestamp round trips.
+To run the remote migration cases, provide dedicated disposable database
+services through `CASREG_TEST_POSTGRES_DSN`, `CASREG_TEST_MYSQL_DSN`, and
+`CASREG_TEST_SQLSERVER_DSN`. The test creates a uniquely named table, writes
+and reads 2040 and year-9999 epoch/timestamp values, then drops only that table.
+Use test databases without production data; the DSNs are used only by the
+test process and are not written to logs.
+
 Server pages use the common base shell described in
 [Server-rendered pages](templates.md). Keep the public, account, and admin
 layouts, page content, and shell partials aligned with the corresponding
