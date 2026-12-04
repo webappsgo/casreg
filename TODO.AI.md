@@ -132,6 +132,10 @@ required verification are complete.
   redaction now uses explicit replacement groups so recovery keys and other
   configured secret assignments are actually masked, verified with direct
   regression tests for recovery keys, private-key blocks, and payment cards.
+  SQLite database locations now resolve from paths or `file:` URLs to one
+  absolute path, reject query/fragment options, and have tests proving file-URL
+  and path inputs open the same database. Running root maintenance/CLI commands
+  still need to drop to the service account before config/database access.
 - [ ] Split the current `{DATABASE_DIR}/server.db` into the required `server.db`
   and `users.db` ownership model; implement remote table prefixes, supported
   cluster/mixed database modes, and migrations. The current single SQLite file

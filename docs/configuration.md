@@ -363,6 +363,13 @@ table ownership split remain unfinished.
 | `server.database.pool_size` | Integer | `25` | Yes | Maximum database connection pool size. |
 | `server.database.migrations` | Boolean | `true` | Yes | Applies pending database schema migrations at startup. |
 
+For SQLite, `server.database.url` accepts a filesystem path or a `file:` URL.
+The path is resolved to one absolute filename before the driver opens it;
+relative paths are resolved under `{DATABASE_DIR}` and percent-escapes in file
+URLs are decoded. SQLite file URLs with query parameters or fragments are
+rejected because connection pragmas and transaction behavior are controlled by
+the application.
+
 `DATABASE_URL` and `DATABASE_DRIVER` are first-run inputs and are persisted;
 later environment changes do not replace saved values. Credential-bearing URLs
 are stored in `secrets.yml`. PostgreSQL, MySQL/MariaDB, SQL Server, SQLite,
