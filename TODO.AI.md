@@ -468,13 +468,6 @@ required verification are complete.
 
 ## High (P1)
 
-- [ ] Implement the PART 16 `web.ui.accent` runtime CSS contract. Configuration
-  accepts and validates the accent value, but `RuntimeCSSHandler` currently
-  emits only toast variables. Derive a contrast-safe primary color for dark and
-  light themes, emit the configured tint and the system-light `theme-auto`
-  variant in generated `runtime.css`, and cover invalid values, ETag inputs, and
-  contrast requirements with tests.
-
 - [ ] Complete the Toast Notifications section of PART 16: the shared page
   shells now expose configured auto-dismiss durations, position, and a
   config-hashed runtime stylesheet, and generated CSS is fetched network-first
@@ -594,27 +587,20 @@ required verification are complete.
   page route now requires a metadata declaration. Explicit API
   auth/request-response schemas, an embedded build-time OpenAPI artifact, and
   the AI.md/IDEA.md route drift test remain incomplete. The debug-only,
-  operator-authenticated `/debug/components` gallery is also not mounted; the
-  required component state/size/theme/direction matrix has not been rendered
-  or browser-checked.
+  operator-authenticated `/debug/components` route is mounted behind the debug
+  flag and operator token. Its server-rendered gallery includes the shared
+  component state/size matrix in dark/light and LTR/RTL frames, and page
+  conformance tests render those frames; browser visual/layout review remains.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
-  `make DOCS=1 E2E=1 DOCKER_CPUS=4 DOCKER_TIMEOUT=600 test` run passed the API
-  snapshot, `go vet`, staticcheck, golangci-lint, govulncheck, ShellCheck,
-  shfmt, and every package test, then failed the enforced aggregate coverage
-  threshold at 55% (minimum 60%). A later full test run confirmed 55.0%; focused
-  homepage and app entry tests pass. The gate did not reach binary checks,
-  `tests/run_tests.sh`, browser E2E, or strict MkDocs. Since then,
-  `tests/run_tests.sh` passed standalone, including server/CLI binary checks and
-  the health endpoint/content-negotiation checks. A new focused admin
-  notification API test also passes; the aggregate coverage has not yet been
-  recalculated with it. A standalone strict MkDocs build passed. The browser
-  suite was not run because the test gate rejected its standalone target before
-  execution. The immediately preceding
-  2-CPU attempt timed out at 600 seconds; the 4-CPU run completed the suite.
-  The latest run passes the API snapshot check, and focused homepage/app entry
-  tests pass. Browser E2E, strict MkDocs, platform builds, provider CI, and the
-  outstanding route/endpoint coverage work remain after implementation.
+  full `make test` run passed the API snapshot, `go vet`, staticcheck,
+  golangci-lint, govulncheck, ShellCheck, shfmt, and every package test, then
+  failed the aggregate coverage threshold at 56% (minimum 60%). The gate stopped
+  before binary checks, `tests/run_tests.sh`, browser E2E, and strict MkDocs.
+  `tests/run_tests.sh` passed standalone in an earlier run, including server and
+  CLI binary checks plus health endpoint/content negotiation. A standalone
+  strict MkDocs build also passed. Browser E2E, platform builds, provider CI,
+  and remaining route/endpoint coverage work are still open.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
