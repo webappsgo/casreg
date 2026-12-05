@@ -39,31 +39,59 @@ both, or neither. The TUI includes registry/repository/tag browsing, account
 and health views, login/logout, API reads, and OCI and Incus push/pull/copy/
 tag/remove actions.
 
+The TUI requires interactive stdin and stdout and a terminal other than
+`dumb`. Without those, run a command directly; starting without a command
+returns a usage error. The current client is a TUI and command-line program;
+it does not provide the native GUI described as a required client mode in
+`AI.md` PART 33. The built client's help output is the authoritative list of
+commands currently available.
+
+When the TUI starts, the client prints its shared responsive startup banner
+with the actual executable name, version, selected server, and signed-in user
+when one is selected. One-shot commands print only their command result.
+
 The full-screen TUI redraws the terminal and is not the screen-reader path.
 Run a CLI command directly for plain, line-oriented output that works with
 screen readers; `casreg-cli --help` lists the available commands.
 
 ## Server and authentication
 
-There is no compiled server URL. Set `server.primary` in the profile or pass
-`--server`. Authentication can use `--token`, a private `--token-file`, an
+Every server candidate is checked with `GET /api/autodiscover`; the response
+must identify this project before the client uses the URL. The order is
+`--server`, `CASREG_SERVER_PRIMARY`, `DOMAIN` (with `PORT` when set),
+`server.primary`, configured cluster nodes, and the embedded `OfficialSite`.
+An explicit flag or environment candidate that fails discovery is an error;
+invalid configured or default candidates are skipped. Cluster fallback is
+silent. If no candidate passes, noninteractive commands report the URLs tried;
+the no-argument TUI opens its connection setup flow. `DOMAIN` and `PORT` are
+never written to the profile. An embedded `OfficialSite` is only a candidate
+when its discovery response identifies this project; `--help` shows it as the
+default only when configured.
+
+Authentication can use `--token`, a private `--token-file`, an
 environment-provided token, or the token saved by `login` in the user's
 configuration directory (`webappsgo/casreg/token`). Token lookup order is
-`--token`, `--token-file`, `CASREG_TOKEN`, the profile's `auth.token`, the
-profile's `auth.token_file`, then the default private token file. Tokens
-supplied by `--token` or `CASREG_TOKEN` are not saved; use `login` to store a
-token. The command-line value can be visible to local process inspection;
-prefer a protected token file for automation.
+`--token`, `--token-file`, `CASREG_TOKEN`, generic `TOKEN`, the profile's
+`auth.token`, the profile's `auth.token_file`, then the default private token
+file. Environment-provided tokens are not saved; use `login` to store a token.
+The command-line value can be visible to local process inspection; prefer a
+protected token file for automation.
 
 `--config FILE` selects a YAML client profile. Relative profile names resolve
 under the client configuration directory. Output can be selected with
 `--output json|table|plain`; `--limit`, `--user`, `--type`, `--os`, and
-`--architecture` filter supported list/search requests. `--debug`, `--color`,
-and `--lang` configure diagnostics and display.
+`--architecture` filter supported list/search requests. `--debug` and `--color`
+configure diagnostics and display. `--lang` selects the locale sent in the
+`Accept-Language` header on API requests, with fallback to `defaults.lang`,
+`LC_ALL`, `LANG`, and English. Help headings and screen-reader guidance are
+translated; command descriptions, option descriptions, and local diagnostics
+are not yet fully translated, so PART 31 output parity remains incomplete.
 
-`--color=off` or any falsey value always disables ANSI. On a TTY, only an
-explicit CLI `--color=on` or another truthy value overrides `NO_COLOR` or
-`TERM=dumb`; configured color cannot override `TERM=dumb`.
+`--color=off` or any falsey value always disables ANSI. A non-empty `NO_COLOR`
+always disables ANSI and emoji output. On a TTY without `NO_COLOR`, only an
+explicit CLI `--color=on` or another truthy value can override `TERM=dumb` for
+ANSI color; configured color cannot override `TERM=dumb`, and color overrides
+never enable emoji output.
 
 The client reads these environment variables, with command-line flags taking
 precedence where a flag exists:
@@ -71,8 +99,11 @@ precedence where a flag exists:
 | Variable | Setting |
 |---|---|
 | `CASREG_SERVER_PRIMARY` | `server.primary`; not saved to the profile. |
+| `DOMAIN` | Server host or full URL when `CASREG_SERVER_PRIMARY` is unset; checked with `/api/autodiscover`, never saved. |
+| `PORT` | Port appended to a host supplied through `DOMAIN`; `80` uses HTTP, other ports use HTTPS. |
 | `CASREG_SERVER_TIMEOUT` | `server.timeout`. |
 | `CASREG_TOKEN` | `auth.token`; never saved to the profile. |
+| `TOKEN` | Generic token fallback when `CASREG_TOKEN` is unset; never saved. |
 | `CASREG_OUTPUT_FORMAT` | `output.format`. |
 | `CASREG_OUTPUT_COLOR` | `output.color`; applies only on a TTY and never overrides non-empty `NO_COLOR`. |
 | `CASREG_OUTPUT_EMOJI` | `output.emoji`; applies only on a non-dumb TTY and never overrides `NO_COLOR`. |

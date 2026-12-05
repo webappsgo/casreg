@@ -243,11 +243,12 @@ hashes or plaintext. A missing token and a token owned by another admin both
 return the same `404` response.
 
 `GET /api/{version}/server/{admin_path}/{username}/profile/token` returns safe
-metadata for the Bearer token used on that request. `POST` on the same route
-rotates that caller-owned token and returns its replacement secret once; the
-replacement keeps the token name, scopes, and expiry. The username must match
-the authenticated administrator. This API action requires an admin Bearer
-token with write scope.
+metadata for the administrator's dedicated `profile` token, or `404` when it
+does not exist. `POST` creates that token (`201`) or regenerates it in place
+(`200`) and returns its value once. Regeneration preserves its scopes and
+expiry and does not change other tokens. The username must match the
+authenticated administrator; any valid admin Bearer token can authenticate
+these requests.
 
 Password recovery accepts `{ "email": "…" }` at
 `POST /api/{version}/server/auth/password/forgot` and always returns `202` with
@@ -492,11 +493,16 @@ route families. Insufficient Bearer-token scope returns `403` with
 Organization routes are mounted only when Organizations are enabled. Public
 profile and member reads use `GET /orgs/{slug}` and
 `GET /orgs/{slug}/members`; private organization data is hidden from
-non-members. Authenticated management routes include `GET, POST /orgs`,
-`PATCH, DELETE /orgs/{slug}`, `GET, PATCH /orgs/{slug}/settings`, member
-management at `/orgs/{slug}/members`, and owner/admin invitations, tokens,
-email settings, and session management under their corresponding
-`/orgs/{slug}/...` paths.
+non-members. Authenticated users can list their organizations at `/orgs` and
+use the server-rendered pages `/orgs/new`, `/orgs/{slug}/settings`,
+`/orgs/{slug}/members`, `/orgs/{slug}/members/invite`,
+`/orgs/{slug}/tokens`, `/orgs/{slug}/security`,
+`/orgs/{slug}/security/sessions`, and
+`/orgs/{slug}/security/audit/export`. These forms use the browser session,
+CSRF protection, and the same authorization and validation as the versioned
+API. Organization creation is available to users only in `open` or `invite`
+mode. Owner/admin invitations, tokens, email settings, and session management
+are scoped to the organization.
 
 When Organizations is enabled, `POST /orgs/{slug}/transfer` accepts
 `member_id`, the current owner's `password`, and `confirm` equal to the exact
@@ -506,15 +512,18 @@ event. The response contains the new owner's membership ID and username.
 
 The server-rendered `/orgs/{slug}/security/audit` page lists the same
 organization-scoped events without JavaScript and shows the active retention
-period. The list API accepts `page`, `per_page` (maximum 100), `from`, `to`,
+period. The audit-export page requests an export and shows its status; its
+CSRF-protected form posts `format` (`json`, `csv`, or `pdf`) and optional
+`from`/`to` dates, then redirects back with the result. The list API accepts
+`page`, `per_page` (maximum 100), `from`, `to`,
 `event`, `actor`, `target`, and `search` filters. Retention defaults to 730
 days and cannot be lowered below 90 days. Export requests accept
 `{"format":"json|csv|pdf","from":"RFC 3339","to":"RFC 3339"}`; the
 range is optional and defaults to the retained audit window. The request
 returns `202` with a queued ID. Only one export may be queued or processing
 per organization. A ready file is available to its requester or an owner for
-seven days; the token cleanup task removes the artifact and its request row
-after expiry.
+seven days at `GET /orgs/{slug}/security/audit/export/{export_id}`; the token
+cleanup task removes the artifact and its request row after expiry.
 
 ## Registries, repositories, tags, and scans
 
@@ -657,6 +666,9 @@ The default server administration prefix is
 - `GET, PATCH /security/auth` read or update the shared password policy and
   return redacted OIDC, LDAP, and SAML provider summaries. Policy updates are
   partial and retain the configured compliance floors.
+  The matching session-authenticated browser form is `POST
+  /server/{admin_path}/security/auth`; it is CSRF-protected, accepts
+  URL-encoded form fields, and uses the same policy validation.
 - `GET, POST /security/auth/{oidc|ldap|saml}/providers` list or create a
   provider. `GET, PATCH, DELETE
   /security/auth/{oidc|ldap|saml}/providers/{provider}` read, update, or remove
@@ -700,7 +712,7 @@ Additional registered routes include:
 | POST | `/admins/{username}/disable`, `/admins/{username}/enable` | Change administrator account state. |
 | GET | `/nodes`, `/nodes/{node}` | List cluster nodes and read one node. |
 | GET, PATCH | `/nodes/settings` | Read or update local cluster identity settings. |
-| POST | `/nodes/tokens`, `/nodes/leave` | Create a join token or request cluster leave. Leave currently returns `503 CLUSTER_LEAVE_UNAVAILABLE`. |
+| POST | `/nodes/tokens`, `/nodes/leave` | Create a join token or remove this node after the exact `LEAVE` confirmation. |
 | PUT, DELETE | `/nodes/api-key` | Set or remove the local cluster API key. |
 | GET, POST | `/backup` | List backups or create one. |
 | GET, PATCH | `/backup/settings` | Read or update backup settings. |
@@ -710,7 +722,7 @@ Additional registered routes include:
 | GET | `/compliance` | Read compliance status. |
 | GET, PATCH | `/compliance/standards` | Read or update compliance standards. |
 | POST | `/compliance/report` | Generate a compliance report. |
-| GET | `/compliance/report/{report_id}`, `/compliance/audit` | Read a report or compliance audit entries. |
+| GET | `/compliance/report/{report_id}`, `/compliance/audit` | Read report status or compliance audit entries; completed snapshots can be downloaded from the authenticated web attachment route. |
 | GET, POST | `/compliance/breaches` | List or create a breach record. |
 | GET, PATCH | `/compliance/breaches/{breach_id}` | Read or update a breach record. |
 | POST | `/compliance/breaches/{breach_id}/{investigate\|contain\|notify\|resolve}` | Apply a breach workflow action. |
@@ -747,7 +759,7 @@ authenticates with its one-use join token.
 | PATCH | `/security/blocked-ips/{ip}` | Extend a block with `extend` or make it permanent with `permanent: true` |
 | DELETE | `/security/blocked-ips/{ip}` | Remove one active block |
 | POST | `/security/blocked-ips/bulk` | Unblock 1–500 addresses/CIDRs |
-| GET, HEAD | `/security/blocked-ips/export` | Download current blocks as CSV (default) or JSON |
+| GET | `/security/blocked-ips/export` | Download current blocks as CSV (default) or JSON |
 | DELETE | `/security/blocked-ips/expired` | Purge only expired blocks |
 | GET, HEAD | `/security/allowlist` | List normalized allowlist entries |
 | POST | `/security/allowlist` | Add an IP/CIDR and optional note; duplicate normalized entries return `409` |
@@ -773,13 +785,13 @@ authenticates with its one-use join token.
 | PATCH | `/nodes/settings` | Update local identity; node ID is mutable only before joining |
 | POST | `/nodes/tokens` | Create a hostname-bound, one-use join token; plaintext is returned once |
 | POST | `/nodes/join` | Validate a one-use hostname-bound token and return encrypted bootstrap data over HTTPS |
-| POST | `/nodes/leave` | Leave a cluster; currently returns `503 CLUSTER_LEAVE_UNAVAILABLE` |
+| POST | `/nodes/leave` | Remove this node from the cluster; JSON body `{ "confirm": "LEAVE" }` is required |
 
 The admin web flow applies the encrypted bootstrap response to the joining
-node. The Leave API validates the explicit `LEAVE` confirmation but returns
-`503 CLUSTER_LEAVE_UNAVAILABLE` because standalone database creation and
-service reconfiguration are not implemented. Heartbeat reporting is not yet
-implemented.
+node. The Leave API removes only the current node, records its held secret
+versions and an audit event, clears its local cluster credentials, and places
+it in maintenance until it rejoins. It does not convert the installation to
+standalone mode. Heartbeats are written directly to the shared database.
 
 The Logs API provides `GET /logs` metadata, `GET /logs/{type}` with bounded
 newest-first entries and opaque pagination cursors, and
@@ -837,10 +849,12 @@ for related client and storage limitations.
 # Account data and consent
 
 Authenticated accounts can request a data export or account deletion through
-the versioned API. These operations require a recent password check and a
-second factor when one is enrolled. Export requests return `202` with a request
-ID and status URL; downloads are available only to the account that requested
-them and expire seven days after completion. Deletion requests have a 24-hour
+the versioned API, or request an export from `/users/data/export`. These
+operations require a recent password check and a second factor when one is
+enrolled. Export requests return `202` with a request ID and status URL;
+`/users/data/export/{id}` and the versioned API download are available only to
+the account that requested the export and expire seven days after completion.
+Deletion requests have a 24-hour
 cooling-off period and can be cancelled while queued. An account that owns an
 organization receives `409 ORG_OWNERSHIP_TRANSFER_REQUIRED` with the affected
 organization slugs.

@@ -151,8 +151,10 @@ TOTP is enabled. It queues a durable cleanup operation; the scheduled worker
 deletes eligible blobs and records the result for the page and the storage API.
 
 When `server.security.passkeys_enabled` is enabled, the profile security page
-supports passkey setup, registration, recovery-key acknowledgment, renaming,
-and password-confirmed revocation. A passkey cannot authenticate until its
+supports TOTP setup at `/server/{admin_path}/{username}/profile/security/totp/setup`
+and passkey setup at `/server/{admin_path}/{username}/profile/security/passkey/setup`,
+registration, recovery-key acknowledgment, renaming, and password-confirmed
+revocation. A passkey cannot authenticate until its
 recovery keys are acknowledged. These actions use CSRF-protected forms and
 affect only the signed-in administrator's credentials.
 
@@ -186,10 +188,10 @@ Mounted page paths use `/server/{admin_path}` as their base: the dashboard,
 `/security/settings`, `/security/ratelimit`, `/security/auth`,
 `/security/auth/{oidc|ldap|saml}` with each kind's `new` and provider detail,
 `/backup`, `/email/templates` and its template editors,
-`/security/tokens`, `/security/reports` and report detail, `/security/blocked-ips`,
+`/security/tokens`, `/security/reports` and report detail, `/security/firewall`, `/security/blocked-ips`,
 `/security/allowlist`, `/security/locked-accounts`, `/logs` and log views,
 `/storage`, `/scheduler` and task detail, `/stats`, `/nodes` and its add,
-settings, remove, and detail pages, `/network/blocklists`, `/network/geoip`,
+settings, remove, and detail pages, `/network`, `/network/blocklists`, `/network/geoip`,
 `/network/i2p`, and `/network/tor` when Tor administration is available.
 Per-administrator pages are `/{username}/profile`, `/{username}/profile/security`,
 `/{username}/preferences`, `/{username}/notifications`, and
@@ -197,26 +199,49 @@ Per-administrator pages are `/{username}/profile`, `/{username}/profile/security
 pages are mounted only when their features are enabled. During active startup
 database recovery, `/maintenance` provides the read-only recovery view.
 
+The Network page shows HTTP and HTTPS listener status and lets an administrator
+save the bind address, HTTP port, and trusted proxy policy. Address and port
+changes require a restart. The form is protected by shared CSRF middleware and
+rejects unsupported fields and invalid proxy addresses before persistence.
+The Firewall page summarizes configured protections and links to blocked IPs,
+the allowlist, and locked accounts. Blocked-IP exports are private CSV or JSON
+attachments and are never cached.
+
 The Footer editor writes the HTML body to `server.branding.content.footer` in
 the effective configuration source. Its preview shows the sanitized fragment;
 the public footer displays a nonblank fragment above its built-in rows.
 
+When organizations are enabled, `/moderation/orgs` provides the server-admin
+organization list and detail pages. Creation is shown only when the configured
+creation mode permits it; creation-code management is shown only in invite
+mode. Generated codes are displayed once and are not stored or listed in
+plaintext. The administrator profile page issues or regenerates the dedicated
+`profile` API token after password and, when enabled, second-factor
+verification; adopting an existing admin token preserves its value and shows
+no secret.
+
 The server pages expose the operations implemented by their handlers; they do
 not provide a UI for every API operation. Audit records are read-only in the
-viewer, and audit exports are supported. The `/security/auth` page covers
-authentication settings; its OIDC, LDAP, and SAML pages manage providers,
+viewer, and audit exports are supported. The `/security/auth` page displays
+the shared password policy and provides a CSRF-protected, no-JavaScript form
+to update it using the authentication API's validation and compliance floors.
+Its OIDC, LDAP, and SAML pages manage providers,
 connection diagnostics, and SAML service-provider certificates. Configured
 sign-in flows are separate from provider administration.
 
 Network administration includes the read-only firewall overview, blocked-IP
 and allowlist management, GeoIP country policy and database updates, and
-blocklist source/settings management. Cluster pages list nodes, show node
+blocklist source/settings management. The blocked-IP list links each active
+address or CIDR to a detail page with its block state, related audit events,
+and CSRF-protected unblock, extend, and make-permanent forms. Cluster pages list nodes, show node
 details, edit local identity settings, generate one-time join tokens, and apply
 encrypted bootstrap data when a node joins. Nodes write heartbeats directly to
 the shared database, which drives health status and primary election. Leaving
-a cluster remains unavailable: the Leave API requires the explicit `LEAVE` confirmation and
-returns `503` because standalone database creation and service
-reconfiguration are not implemented.
+a cluster requires the explicit `LEAVE` confirmation. It removes only the
+current node, records the versions of shared application secrets that node
+held, audits the removal, clears local cluster credentials, and places the
+server in `cluster_join` maintenance until it rejoins. It does not remove
+another node or convert the installation to standalone mode.
 
 During startup database recovery, `/server/{admin_path}/maintenance` shows the
 current retry state and operator guidance. Health endpoints expose the same
@@ -261,4 +286,13 @@ The compliance dashboard includes pending export and deletion requests.
 Requests are processed by the `privacy_request_worker` scheduled task; expired
 exports and terminal request metadata are removed by `privacy_request_cleanup`.
 The worker retains only a stable error code for failed jobs, and export
-contents are never written to logs.
+contents are never written to logs. When multi-user accounts are enabled, the
+dashboard also links to `/server/{admin_path}/compliance/breaches`, where
+administrators can record and review breach reports, investigate a breach,
+advance its lifecycle, review notification totals and its audit timeline, and
+download an authority report. Completed compliance snapshots are available as
+private no-store attachments at
+`/server/{admin_path}/compliance/report/{report_id}`. These pages show aggregate affected-user data;
+they never expose account identities. Regular-user role administration is at
+`/server/{admin_path}/users/roles`; built-in roles are read-only, while custom
+roles can be created, edited, and deleted after administrators are reassigned.

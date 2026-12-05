@@ -11,8 +11,10 @@ required verification are complete.
   Compact, and boxed layouts; first-start admin-token disclosure and the
   setup URL follow the banner, and setup-token plaintext is limited to an
   interactive TTY. Server-side console locking and banner integration are
-  present. The client and optional agent integration, resize handling,
-  terminal-color parity, live listening-port/protocol enumeration, strict
+  present. The client now prints its shared startup banner only when its TUI
+  starts, and its TUI header uses the same client lines; one-shot commands stay
+  banner-free. The optional agent integration, resize handling, terminal-color
+  parity, live listening-port/protocol enumeration, strict
   startup log ordering, and end-to-end capture assertions remain unfinished.
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
@@ -180,8 +182,11 @@ required verification are complete.
   token-derived AEAD, apply shared config/secrets/assets/TLS files, and
   register the joining node atomically with token attribution. The join page
   validates the primary URL and local identity before applying the bootstrap,
-  then enters maintenance and restarts. Leave still returns
-  `CLUSTER_LEAVE_UNAVAILABLE`; safe standalone database/cache reconfiguration
+  then enters maintenance and restarts. Self-removal now validates the typed
+  confirmation, records held app-secret versions and an audit event in the
+  shared database, deletes only the local node row, clears local cluster
+  credentials, and enters maintenance until rejoin; the API and web action are
+  covered by focused tests. Safe standalone database/cache reconfiguration
   and fresh local databases are not implemented. Existing-node token
   consumption currently occurs after bootstrap payload construction, and
   complete handling of consumed-token retries, join-failure recovery,
@@ -283,9 +288,10 @@ required verification are complete.
   OIDC, LDAP, SAML, and external-username browser/native-client flows now have
   provider-gated routes, transaction validation, identity mapping, MFA
   handoff, and SAML single logout; provider route conditions and protocol
-  security still require focused verification. User data-export,
-  request-status, consent-history, and consent-update pages/actions are also
-  missing.
+  security still require focused verification. User data-export request and
+  status pages, owner-scoped export downloads, and consent history/update
+  pages/actions are mounted; export handler tests pass, while complete route,
+  localization, retention and integration verification remains open.
   The admin chrome now shows the count and usernames of currently logged-in
   administrators from active, unexpired sessions; it excludes IP, session
   duration, last activity, and device details. Verification remains open.
@@ -368,10 +374,12 @@ required verification are complete.
   JSON pairs, and preferences sync and its API routes exist. User token
   management is available at `/users/tokens`; the server-admin token API is
   implemented, and its metadata page includes CSRF-protected no-JavaScript
-  revoke/rotate actions. The admin profile token API reads and rotates the
-  caller's Bearer token, but first-token issuance from the browser profile
-  remains incomplete because AI.md does not define browser-session token
-  delivery. The shared login now establishes browser sessions for users,
+  revoke/rotate actions. The admin profile token API reads and creates or
+  regenerates the dedicated `profile` token without changing the Bearer token
+  used to authenticate the request. The browser profile supports create,
+  regenerate, one-time encrypted reveal, and adoption of an existing owned
+  token after password and optional second-factor verification. The shared
+  login now establishes browser sessions for users,
   server admins, and post-setup operator-token authentication. Its page uses
   the shared public shell, translated fields/errors, active login navigation,
   and CSRF-protected no-JavaScript forms. The user
@@ -379,8 +387,7 @@ required verification are complete.
   issuance/reveal/rotation/revocation now has a page and API; the token page
   uses the shared public shell, translated content and locale-aware timestamps
   in the account timezone (UTC on Tor). Admin invite/reset
-  flows, browser profile-token issuance, and other admin profile/security
-  actions remain incomplete.
+  flows and other admin profile/security actions remain incomplete.
   Full configurable privacy/terms content remains incomplete. Admin
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
   and Statistics now use the shared admin layout with translated page content.
@@ -564,7 +571,10 @@ required verification are complete.
   HTTP-01, TLS-ALPN-01 and DNS-01 issuance, encrypted provider configuration,
   certificate storage, and scheduled renewal are implemented. The SSL admin page
   and redacted settings/renewal APIs now exist with all lego providers and
-  encrypted credential input; persistent renewal attempt/error status,
+  encrypted credential input. ACME account registration loading now rejects
+  dangling symlinks before treating them as an absent account; regression tests
+  cover challenge cleanup, account/certificate permissions, malformed account
+  state, credential redaction and validation, and issuance status. Persistent renewal attempt/error status,
   scheduler-failure event delivery, DNS credential rotation integration, and
   full issuance/renewal lifecycle coverage remain.
   Metrics routes now use independent bearer
@@ -609,8 +619,12 @@ required verification are complete.
   and orders, configured predicates, and mounted GET handlers. It still cannot
   identify unregistered non-server rendered routes. Every active GET `/server/`
   page route now requires a metadata declaration. Explicit API
-  auth/request-response schemas, an embedded build-time OpenAPI artifact, and
-  the AI.md/IDEA.md route drift test remain incomplete. The debug-only,
+  auth/request-response schemas and an embedded build-time OpenAPI artifact
+  remain incomplete. The AI.md/IDEA.md route drift checker now compares API,
+  page, action, and PageRegistry inventories; the full test gate still fails
+  on missing user, organization, and admin pages/actions and legacy methodless
+  inventory mismatches. Optional well-known detection no longer treats SSO
+  client federation as server-side federation or OIDC-provider support. The debug-only,
   operator-authenticated `/debug/components` route is mounted behind the debug
   flag and operator token. Its server-rendered gallery includes the shared
   component state/size matrix in dark/light and LTR/RTL frames, and page

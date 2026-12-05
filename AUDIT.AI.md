@@ -74,10 +74,13 @@ findings are fixed and committed.
   unique paths/orders, enable predicates, and mounted GET handlers. Every
   active GET `/server/` page route now requires a metadata declaration, but
   the registry still cannot identify unregistered non-server-rendered routes.
-  No route-drift test reads the AI.md and IDEA.md inventories, so missing/extra
-  API, page, and action routes are not compared with the required inventory
-  legs. The debug-only `/debug/components` route and its state/size/theme/
-  direction gallery are also not implemented.
+  The AI.md/IDEA.md drift checker now compares API, page, HTML-action, and
+  PageRegistry inventories, but the full test gate currently fails on missing
+  user, organization, and admin pages/actions plus legacy methodless inventory
+  mismatches. Optional well-known route detection was narrowed so SSO client
+  federation does not imply server-side federation or OIDC-provider support.
+  The debug-only `/debug/components` route and its state/size/theme/direction
+  gallery are also not implemented.
 - [ ] Password lifecycle: PART 11 lines 19158-19184 requires configurable
   policy/history, expiry, temporary passwords, and restricted forced-change
   sessions. Configured policy and history checks, expiry handling, restricted

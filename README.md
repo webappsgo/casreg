@@ -19,6 +19,10 @@ server-rendered web interface, management API, and command-line client. The
 complete replacement platform described in [IDEA.md](IDEA.md) remains under
 implementation.
 
+## Official Site
+
+The official project site is the [casreg GitHub repository](https://github.com/webappsgo/casreg).
+
 ## Features
 
 - Public landing, search, image detail, documentation, health, and security
@@ -137,9 +141,11 @@ remote image references; and `get` sends an authenticated GET request to an
 absolute `/api/` path. `login` saves an API token in the private client config
 and `logout` removes it. Configure the server with `--server` or the client
 profile; there is no built-in server origin. Tokens can come from `--token`, a
-private `--token-file`, or the user's config directory. The
-server and client provide shell completion generators. See the
-[CLI reference](docs/cli.md) for OCI and Incus client operations.
+private `--token-file`, or the user's config directory. The server and client
+provide shell completion generators. The CLI checks configured and embedded
+server candidates through `/api/autodiscover`; pass `--server` when none
+resolves. See the [CLI reference](docs/cli.md) for OCI and Incus client
+operations.
 
 ## Configuration
 
@@ -233,6 +239,8 @@ your own risk.
 
 - **No warranty:** The authors are not responsible for damages, data loss, or
   other issues arising from use of this software.
+- **Not professional advice:** This software does not provide legal, financial,
+  medical, or other professional advice.
 - **Third-party services:** External services have their own terms of service.
 - **Security:** No software can be guaranteed free of vulnerabilities.
 - **Production use:** Evaluate the software and deployment environment before

@@ -93,6 +93,11 @@ identity verification, explicit confirmation, and a 24-hour cooling-off
 period. The account can cancel while the request remains queued. Organization
 ownership must be transferred before deletion can be requested.
 
+While signed in, the owner can review an individual request at
+`/users/data/requests/{request_id}`. After account removal, the separate
+`/users/data/requests/{request_id}/status` page accepts the one-time capability
+without placing that token in the URL.
+
 The deletion status capability is a one-time random token. Only its SHA-256
 hash is stored, and the token is never placed in a URL or log. Consent history
 is bound to the account and records decisions as append-only events.

@@ -20,11 +20,16 @@
 | `server.d/*.yml` and `server.d/*.yaml` | Optional operator-created overrides. |
 | `secrets.yml` | Credentials only. |
 
-Only regular YAML files in `server.d/` count. Names are sorted byte-wise;
-hidden files, backups, other extensions, and subdirectories are ignored.
-Symlinks are accepted only when their target stays inside `server.d/`.
-`server.d/` has mode `0700`; configuration files have mode `0600`. The server
-creates no drop-in except generated `server.d/cluster.yml` in Cluster Mode.
+Only files named `*.yml` or `*.yaml` in `server.d/` count. Names are sorted
+byte-wise; hidden files, backups (`*.bak`, `*~`, `*.orig`), other extensions,
+and subdirectories are ignored. `server.d/` and individual drop-ins may be
+symlinks to paths outside the configuration directory; a linked drop-in is
+read through the link but treated as read-only. The server never replaces a
+symlink with a regular file or directory. It enforces mode `0700` on the
+directory and `0600` on configuration files. A safe file that cannot be
+changed is used with one warning; a group- or world-writable file that cannot
+be secured is refused. The server creates no drop-in except generated
+`server.d/cluster.yml` in Cluster Mode.
 
 ## Precedence (lowest to highest)
 
@@ -51,10 +56,13 @@ no minimum version.
 Wrong types, out-of-range values, failed validation, and duplicate scalar keys
 are ignored with one warning naming the file, line, and key; the next lower
 value applies. A file value shadowed by an every-start environment variable or
-a command-line flag is not validated until that override is removed. A
-malformed file contributes no values at startup. On reload,
-the last good values remain active. Invalid values do not stop startup, except
-for a malformed `server.token` and unusable `server.yml` or `secrets.yml`.
+a command-line flag is not validated until that override is removed. A malformed
+file contributes no values at startup; on reload, its last good values remain
+active. Invalid settings do not stop startup, except a malformed
+`server.token`, which is preserved and causes startup to fail closed with a
+redacted configuration error. Unusable permissions on `server.yml` or
+`secrets.yml` also stop startup; a drop-in that cannot be secured is ignored.
+A rejected database URL starts in maintenance mode.
 
 ## Where changes are saved
 
@@ -83,6 +91,7 @@ changes do not replace saved values.
 | `NO_COLOR` | Disable ANSI color and emojis when non-empty; no setting or flag overrides it. |
 | `TERM` | Terminal type; `dumb` disables ANSI color and emojis. |
 | `DOMAIN` | Comma-separated hostnames; first valid name is primary. |
+| `HOSTNAME` | Operating-system or container hostname fallback after `os.Hostname()`; not stored as a setting. |
 | `PORT` | Listen port or HTTP,HTTPS pair; `--port` takes precedence. |
 | `LISTEN` | Listen address; `--address` takes precedence. |
 | `MODE` | `production`, `development`, or `debug`. |
@@ -113,7 +122,8 @@ updater for its candidate binary. None is written to configuration files.
 | Variable | Setting |
 |---|---|
 | `APPLICATION_NAME`, `APPLICATION_TAGLINE` | `server.branding.title`, `server.branding.tagline` |
-| `DATABASE_DRIVER`, `DATABASE_URL` | `server.database.driver`, `server.database.url` |
+| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_TOKEN` | Separate database fields when `DATABASE_URL` is unset. `DATABASE_DRIVER` is a deprecated alias for `DB_TYPE`; `DB_TYPE` wins if both differ. |
+| `DATABASE_URL` | `server.database.url` |
 | `CACHE_URL` | `server.cache.url` |
 | `I2P_ENABLED` | `server.i2p.enabled` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `server.notifications.email.smtp.*` |
@@ -132,19 +142,24 @@ every load, separately from the listed configuration variables.
 
 ## Cluster Mode
 
-`server.yml`, hand-written `server.d/` drop-ins, and `secrets.yml` remain
-node-local. Shared settings live in the database and are copied to each node's
-generated `server.d/cluster.yml`, which overrides local values. A local edit of
-a shared key has no effect. When the database is unavailable, the last
-generated file supplies shared settings in read-only/degraded mode.
+`server.yml` and hand-written `server.d/` drop-ins remain node-local. Shared
+settings live in the database and are copied to each node's generated
+`server.d/cluster.yml`, which overrides local values. A local edit of a shared
+configuration key has no effect. Secrets are also shared: `srv_secrets` stores
+encrypted values, and each node writes its local `secrets.yml` from those
+values. A hand edit to one node's `secrets.yml` is synchronized to the cluster.
+When the database is unavailable, the last generated configuration file
+supplies shared settings in read-only/degraded mode.
 
 ## Upgrading
 
-When `server.d/` is absent and legacy `yaml.d/` exists, startup renames it once.
+If legacy `server.yaml` exists, startup migrates it to `server.yml`. When
+`server.d/` is absent and legacy `yaml.d/` exists, startup renames it once.
 If both exist, `server.d/` is used and `yaml.d/` is ignored with one warning.
-If a read-only configuration mount prevents the rename, `yaml.d/` is read as
-`server.d/` with one warning. Legacy keys are renamed in place in their file
-after a byte-for-byte `.bak` copy is made beside it.
+If a read-only configuration mount prevents the directory rename, `yaml.d/` is
+read as `server.d/` with one warning. Legacy keys are renamed in place in the
+file where they are found, after a byte-for-byte `.bak` copy is made beside it;
+keys the migration table does not list are not silently deleted.
 
 ## Reference
 
@@ -163,8 +178,8 @@ paths. Use the layer precedence above; every setting has a built-in default.
 |---|---|---|---|---|
 | `server.port` | Integer or string port pair | Random available port in `64000–64999` | Yes | HTTP port, or quoted `HTTP,HTTPS` pair. |
 | `server.address` | String | `[::]` (IPv4 fallback when unavailable) | Yes | Local address bound by the listeners. |
-| `server.fqdn` | String | Detected host name | No | Host name for display and fallback resolution; not a public URL source. |
-| `server.public_origin` | URL string | Empty | No | Explicit public origin used by URL resolution. |
+| `server.fqdn` | String | Detected host name | No | Host name recorded at first run for operator reference; it is not a URL source. |
+| `server.public_origin` | URL string | Empty | No | HTTPS origin used for account activation links; it cannot contain a path, query, fragment, or user information. |
 | `server.mode` | String | `production` | No | Runtime mode: `production`, `development`, or `debug`. |
 | `server.api_version` | String | `v1` | No | Version segment for API routes. |
 | `server.admin_path` | String | `administration` | Graceful reload | Final path component for server-admin routes. |
@@ -198,8 +213,10 @@ paths. Use the layer precedence above; every setting has a built-in default.
 is the fallback host. For each request, host and scheme headers are honored
 only when the immediate peer is a configured trusted proxy. The resolver checks
 `X-Forwarded-Host`, `X-Real-Host`, and `X-Original-Host`, then the request host
-(restricted to `DOMAIN` when the list is set), then the machine hostname and
-global interface addresses. Scheme uses `X-Forwarded-Proto`,
+(restricted to `DOMAIN` when the list is set), then `DOMAIN`, `os.Hostname()`,
+`HOSTNAME`, and global interface addresses. `server.fqdn` is recorded for
+operator reference and does not participate in URL resolution. Scheme uses
+`X-Forwarded-Proto`,
 `X-Forwarded-Ssl`, and `X-Url-Scheme` before the connection scheme. A configured
 forwarded port overrides the host port, and default ports are omitted. When no
 safe host resolves, generated absolute URLs are empty. Onion/I2P request-origin
@@ -228,8 +245,9 @@ those paths, lookup order is:
 3. `{config_dir}/ssl/letsencrypt/{fqdn}/{fullchain.pem,privkey.pem}`
 4. `{config_dir}/ssl/local/{fqdn}/{cert.pem,key.pem}`
 
-The FQDN comes from `server.public_origin`, `server.fqdn`, or
-`DOMAIN`. The certificate hostname must match it. TLS defaults to version 1.2;
+The certificate hostname must match the resolved FQDN. `server.public_origin`
+is reserved for account activation links, and `server.fqdn` is not a URL source.
+TLS defaults to version 1.2;
 `server.ssl.min_version` can select TLS 1.3.
 
 Let's Encrypt is disabled by default. Set `server.ssl.letsencrypt.enabled: true`
