@@ -6,6 +6,14 @@ required verification are complete.
 
 ## Critical (P0)
 
+- [ ] Complete startup banner behavior for every enabled binary. The shared
+  width-aware renderer and server mapping now render Plain, Micro, Minimal,
+  Compact, and boxed layouts; first-start admin-token disclosure and the
+  setup URL follow the banner, and setup-token plaintext is limited to an
+  interactive TTY. Server-side console locking and banner integration are
+  present. The client and optional agent integration, resize handling,
+  terminal-color parity, live listening-port/protocol enumeration, strict
+  startup log ordering, and end-to-end capture assertions remain unfinished.
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for
@@ -16,7 +24,13 @@ required verification are complete.
   Server flag parse and validation failures now return one usage diagnostic
   with a `--help` hint instead of Go flag-parser duplicate output.
   Public autodiscovery and bearer token-check
-  routes now exist, and their safe metadata contracts are tested. The server
+  routes now exist, and their safe metadata contracts are tested. CLI server
+  candidates now follow flag, prefixed environment, DOMAIN/PORT, config,
+  cluster, and embedded-site order and validate each with `/api/autodiscover`;
+  the client TUI receives only a validated candidate. Candidate ordering,
+  project identity rejection, and cluster fallback have focused tests.
+  Interactive recovery from a failed command invocation, wizard save rules,
+  agent parity, and exact setup/error UX remain unfinished. The server
   and client now provide built-in
   bash/zsh/fish/PowerShell completions and init commands; filesystem flags
   resolve and override path settings. Manual update check/install and branch
