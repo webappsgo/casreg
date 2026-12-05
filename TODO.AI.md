@@ -329,9 +329,15 @@ required verification are complete.
   forms through the shared admin layout, with translated page content in all
   six locales; its Bearer API supports redacted reads, validated partial
   updates, write-only password persistence, and queued test delivery. The
-  documented admin email-template CRUD/preview/reset APIs, configurable
-  embedded templates, and live reload remain unimplemented. Server notification
-  settings now have a localized page, CSRF-protected form, and Bearer GET/PATCH
+  admin email-template list/read/update/reset/preview/test APIs and
+  no-JavaScript list/editor/save/preview/reset/test pages now use the complete
+  embedded inventory, including `maintenance_recovered`. Custom overrides are
+  read from `{config_dir}/template/email/` on every request, so edits take
+  effect without a process restart. API coverage exercises redacted list data,
+  custom writes, preview without persistence, reset, validation, disabled SMTP,
+  and successful test delivery through a local SMTP fixture with audit
+  verification. Server notification settings now have a localized page,
+  CSRF-protected form, and Bearer GET/PATCH
   API; only SSL renewal failure currently consumes its policy toggle. Backup,
   SSL-expiry, security-alert, update-email delivery, SMTP detection, and
   reachability checks remain unimplemented.
@@ -500,6 +506,10 @@ required verification are complete.
   canned response CRUD, agent presence/mode, and basic queue metrics. Support
   pages now expose a mode banner and separate personal tickets from the queue;
   scheduled SLA warning, escalation, and auto-close processing is registered.
+  Deterministic model tests now cover near-deadline SLA warnings, overdue
+  priority escalation, resolved-ticket auto-close, duplicate suppression,
+  inactive-chat warnings and ending, participant notifications, and the
+  minimum timeout clamp.
   Email notifications, configurable attachment limits and fail-closed malware
   scanning, guest ticket reply/verification pages, rendered Markdown, browser
   draft autosave, and a WebSocket chat with typing/read events are implemented.
