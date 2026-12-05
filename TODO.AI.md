@@ -468,6 +468,13 @@ required verification are complete.
 
 ## High (P1)
 
+- [ ] Implement the PART 16 `web.ui.accent` runtime CSS contract. Configuration
+  accepts and validates the accent value, but `RuntimeCSSHandler` currently
+  emits only toast variables. Derive a contrast-safe primary color for dark and
+  light themes, emit the configured tint and the system-light `theme-auto`
+  variant in generated `runtime.css`, and cover invalid values, ETag inputs, and
+  contrast requirements with tests.
+
 - [ ] Complete the Toast Notifications section of PART 16: the shared page
   shells now expose configured auto-dismiss durations, position, and a
   config-hashed runtime stylesheet, and generated CSS is fetched network-first
