@@ -109,7 +109,7 @@ changes do not replace saved values.
 |---|---|
 | `NO_COLOR` | Disable ANSI color and emojis when non-empty; no setting or flag overrides it. |
 | `TERM` | Terminal type; `dumb` disables ANSI color and emojis. |
-| `DOMAIN` | Comma-separated hostnames; first valid name is primary. |
+| `DOMAIN` | Comma-separated hostnames; entries are normalized to bare, lowercase hosts, duplicates collapse, and the first valid name is primary. A supplied HTTP(S) scheme, path, query, fragment, port, or trailing dot is removed; only HTTP(S) schemes are accepted and do not set the URL scheme. |
 | `HOSTNAME` | Operating-system or container hostname fallback after `os.Hostname()`; not stored as a setting. |
 | `PORT` | Listen port or HTTP,HTTPS pair; `--port` takes precedence. |
 | `LISTEN` | Listen address; `--address` takes precedence. |
@@ -198,7 +198,12 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.port` | Integer or string port pair | Random available port in `64000–64999` | Yes | HTTP port, or quoted `HTTP,HTTPS` pair. |
 | `server.address` | String | `[::]` (IPv4 fallback when unavailable) | Yes | Local address bound by the listeners. |
 | `server.fqdn` | String | Detected host name | No | Host name recorded at first run for operator reference; it is not a URL source. |
-| `server.public_origin` | URL string | Empty | No | HTTPS origin used for account activation links; it cannot contain a path, query, fragment, or user information. |
+| `server.public_origin` | URL string | Empty | No | Fixed origin for account activation links. It must be an absolute origin without a path, query, fragment, or user information. Clearnet origins require HTTPS; HTTP is allowed for loopback, private, and overlay hosts. Set it in this file or the URL Detection page; there is no environment variable. |
+| `server.url_detection.learning` | Boolean | `true` | No | Learn domain patterns from trusted-proxy requests. |
+| `server.url_detection.min_samples` | Integer | `3` | No | Minimum samples used for wildcard inference. |
+| `server.url_detection.sample_window` | Duration | `5m` | No | Sample collection window. |
+| `server.url_detection.log_changes` | Boolean | `true` | No | Log detected domain changes. |
+| `server.url_detection.live_reload` | Boolean | `true` | No | Apply detected settings without restarting. |
 | `server.mode` | String | `production` | No | Runtime mode: `production`, `development`, or `debug`. |
 | `server.api_version` | String | `v1` | No | Version segment for API routes. |
 | `server.admin_path` | String | `administration` | Graceful reload | Final path component for server-admin routes. |
@@ -228,8 +233,8 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.ssl.letsencrypt.dns_provider` | String | Empty | No | lego provider ID for DNS-01 validation. |
 | `server.ssl.letsencrypt.dns_credentials` | String map | Empty | No | Provider environment values, encrypted at rest in `secrets.yml`. |
 
-`DOMAIN` is a comma-separated list of public hostnames; the first valid entry
-is the fallback host. For each request, host and scheme headers are honored
+`DOMAIN` is a comma-separated list of hostnames; entries are normalized before
+validation, and the first valid entry is the fallback host. For each request, host and scheme headers are honored
 only when the immediate peer is a configured trusted proxy. The resolver checks
 `X-Forwarded-Host`, `X-Real-Host`, and `X-Original-Host`, then the request host
 (restricted to `DOMAIN` when the list is set), then `DOMAIN`, `os.Hostname()`,
@@ -238,8 +243,10 @@ operator reference and does not participate in URL resolution. Scheme uses
 `X-Forwarded-Proto`,
 `X-Forwarded-Ssl`, and `X-Url-Scheme` before the connection scheme. A configured
 forwarded port overrides the host port, and default ports are omitted. When no
-safe host resolves, generated absolute URLs are empty. Onion/I2P request-origin
-selection and the exposed address entries on discovery are implemented.
+safe host resolves, generated absolute URLs are empty. Without a request, the
+scheme comes from `server.public_origin`, an HTTPS listener, the last trusted
+proxy scheme, then HTTP. Onion/I2P request-origin selection and the exposed
+address entries on discovery are implemented.
 Trusted-proxy host learning narrows CORS origins at runtime; the startup banner
 reports the resolved documentation and setup URLs.
 

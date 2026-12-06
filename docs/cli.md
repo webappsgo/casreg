@@ -99,7 +99,7 @@ precedence where a flag exists:
 | Variable | Setting |
 |---|---|
 | `CASREG_SERVER_PRIMARY` | `server.primary`; not saved to the profile. |
-| `DOMAIN` | Server host or full URL when `CASREG_SERVER_PRIMARY` is unset; checked with `/api/autodiscover`, never saved. |
+| `DOMAIN` | First normalized hostname when `CASREG_SERVER_PRIMARY` is unset; any input scheme is dropped, then the candidate is checked with `/api/autodiscover` and never saved. |
 | `PORT` | Port appended to a host supplied through `DOMAIN`; `80` uses HTTP, other ports use HTTPS. |
 | `CASREG_SERVER_TIMEOUT` | `server.timeout`. |
 | `CASREG_TOKEN` | `auth.token`; never saved to the profile. |

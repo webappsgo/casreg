@@ -131,6 +131,9 @@ paired versioned API contract where one exists.
 | `/server/{admin_path}/scheduler/{id}` | `HEAD` | Scheduled task page metadata | `/api/{api_version}/server/{admin_path}/scheduler/{id}` |
 | `/server/{admin_path}/stats` | `GET` | Review registry activity and image statistics | `/api/{api_version}/server/{admin_path}/stats` |
 | `/server/{admin_path}/stats` | `HEAD` | Registry statistics page metadata | `/api/{api_version}/server/{admin_path}/stats` |
+| `/server/{admin_path}/url` | `GET` | Review URL detection settings and configured domains | — |
+| `/server/{admin_path}/url` | `HEAD` | URL detection settings page metadata | — |
+| `/server/{admin_path}/url` | `POST` | Save URL detection settings and the public origin | — |
 | `/server/{admin_path}/storage` | `GET` | Review storage use and eligible garbage-collection candidates | `/api/{api_version}/server/{admin_path}/storage` |
 | `/server/{admin_path}/storage` | `HEAD` | Storage administration page metadata | `/api/{api_version}/server/{admin_path}/storage` |
 | `/server/{admin_path}/scheduler/{id}` | `POST` | Save scheduled-task settings | `/api/{api_version}/server/{admin_path}/scheduler/{id}` |

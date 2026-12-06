@@ -163,6 +163,11 @@ next and last run state. Each task detail page allows an admin to edit its
 schedule, run it immediately, and enable or disable it when the task permits.
 Each mutation uses a CSRF-protected form and returns to the task detail page.
 
+The URL Detection page at `/server/{admin_path}/url` edits the trusted-proxy
+learning controls and `server.public_origin`. It currently lists normalized
+`DOMAIN` entries; persistence and display of dynamically learned proxy origins
+remain unfinished.
+
 The Server Admin area is server-rendered. Its mounted pages include the
 dashboard and first-run wizard; administrator invites and account management;
 server settings, branding, privacy, notification policy, updates, compliance,
@@ -181,7 +186,7 @@ have matching mounted Server Admin pages.
 
 Mounted page paths use `/server/{admin_path}` as their base: the dashboard,
 `/setup`, `/admins`, `/admins/invite`, `/users`, `/users/invites`, `/info`,
-`/settings`, `/branding`, `/privacy`, `/notifications`, `/updates`,
+`/settings`, `/branding`, `/privacy`, `/notifications`, `/updates`, `/url`,
 `/compliance`, `/ssl`, `/email`, `/pages` and its `about`, `privacy`,
 `contact`, `help`, and `terms` editors, `/web`, `/web/robots`, `/web/security`,
 `/web/well-known`, `/footer`, `/announcements`, `/security`,
