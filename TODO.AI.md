@@ -577,8 +577,13 @@ required verification are complete.
   state, credential redaction and validation, and issuance status. Persistent renewal attempt/error status,
   scheduler-failure event delivery, DNS credential rotation integration, and
   full issuance/renewal lifecycle coverage remain.
-  Metrics routes now use independent bearer
-  tokens persisted in `secrets.yml`, with Prometheus HTTP/runtime/database
+  The admin metrics dashboard now edits the enable, root-alias, system,
+  runtime, and unauthenticated-access controls through a CSRF-protected form;
+  its Bearer GET/PATCH API supports partial updates and persists settings in the
+  observability drop-in. The form labels and notices are translated in all six
+  locale catalogs, and focused handler tests cover persistence and partial
+  updates. Metrics routes now use independent bearer tokens persisted in
+  `secrets.yml`, with Prometheus HTTP/runtime/database
   query, latency, error, and connection-pool observations, scheduler execution
   and rate-limit decision metrics, corresponding Grafana panels, sanitized
   disabled Loki status, active-session gauge, system CPU/memory/disk metrics,
@@ -620,10 +625,13 @@ required verification are complete.
   identify unregistered non-server rendered routes. Every active GET `/server/`
   page route now requires a metadata declaration. Explicit API
   auth/request-response schemas and an embedded build-time OpenAPI artifact
-  remain incomplete. The AI.md/IDEA.md route drift checker now compares API,
-  page, action, and PageRegistry inventories; the full test gate still fails
-  on missing user, organization, and admin pages/actions and legacy methodless
-  inventory mismatches. Optional well-known detection no longer treats SSO
+  remain incomplete. The AI.md/IDEA.md route drift checker compares API,
+  page, action, and PageRegistry inventories and passed after the metrics routes
+  were mounted. Route unit tests now distinguish API GET from page GET/HEAD,
+  preserve well-known and `/server` routes, and exclude explicit POST-only
+  actions. AI.md's PART 34 `/nodes/remove` page is still omitted from its
+  authoritative `## Web Routes` list; the template omission is recorded in
+  `~/Projects/github/webappsgo/TODO.SERVER.md`. Optional well-known detection no longer treats SSO
   client federation as server-side federation or OIDC-provider support. The debug-only,
   operator-authenticated `/debug/components` route is mounted behind the debug
   flag and operator token. Its server-rendered gallery includes the shared
@@ -631,14 +639,17 @@ required verification are complete.
   conformance tests render those frames; browser visual/layout review remains.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
-  full `make test` run passed the API snapshot, `go vet`, staticcheck,
-  golangci-lint, govulncheck, ShellCheck, shfmt, and every package test, then
-  failed the aggregate coverage threshold at 56% (minimum 60%). The gate stopped
-  before binary checks, `tests/run_tests.sh`, browser E2E, and strict MkDocs.
-  `tests/run_tests.sh` passed standalone in an earlier run, including server and
-  CLI binary checks plus health endpoint/content negotiation. A standalone
-  strict MkDocs build also passed. Browser E2E, platform builds, provider CI,
-  and remaining route/endpoint coverage work are still open.
+  full `make test` attempt passed route drift, the API snapshot, `go vet`,
+  staticcheck, golangci-lint, govulncheck, ShellCheck, and shfmt, then exceeded
+  its 600-second outer deadline during `go test -cover ./...`. A separately
+  bounded coverage run completed but failed on route inventory test expectations
+  and a config serialization assertion; those findings are fixed, and the
+  affected route tests plus focused handler/config tests pass. Handler package
+  coverage was 55.5%; the aggregate 60% threshold and remaining gate stages have
+  not yet been verified. `tests/run_tests.sh` passed standalone in an earlier
+  run, including server and CLI binary checks plus health endpoint/content
+  negotiation. A standalone strict MkDocs build also passed. Browser E2E,
+  platform builds, provider CI, and complete route/endpoint coverage work remain.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
