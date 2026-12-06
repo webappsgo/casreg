@@ -115,6 +115,17 @@ required verification are complete.
   now obtain the origin from `PublicPages.BuildOrigin`; activation-origin
   validation uses the shared trusted-proxy resolver and still builds its link
   path separately. Independent origins in some API helpers also remain.
+  The URL Detection defaults, YAML loading, validation, effective-source writer,
+  and effective-source writer are implemented; atomic refresh is not. The
+  `/server/{admin_path}/url` editor and API are not mounted, and learned-origin
+  records are not modeled. AI.md also omits that required page from its
+  exhaustive admin-page route registry; the contradiction is recorded in the
+  parent `TODO.SERVER.md`. The latest AI.md removes `PUBLIC_ORIGIN` as an
+  environment input; config loading now ignores it. DOMAIN entries now share
+  one normalizer across config, URL resolution, TLS/ACME, redirects, contact
+  checks, and client autodiscovery; focused normalization and removed-env
+  regression coverage is in place. Remaining DOMAIN validation and persisted
+  trusted-proxy scheme learning are still part of the unfinished resolver.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
