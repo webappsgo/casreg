@@ -627,9 +627,13 @@ required verification are complete.
   auth/request-response schemas and an embedded build-time OpenAPI artifact
   remain incomplete. The AI.md/IDEA.md route drift checker compares API,
   page, action, and PageRegistry inventories and passed after the metrics routes
-  were mounted. Route unit tests now distinguish API GET from page GET/HEAD,
-  preserve well-known and `/server` routes, and exclude explicit POST-only
-  actions. AI.md's PART 34 `/nodes/remove` page is still omitted from its
+  were mounted. Route unit tests now verify that every GET route, including
+  APIs and internal routes, receives a bodyless HEAD registration; the IDEA and
+  template inventory parsers expand API GET rows to HEAD, preserve well-known
+  and `/server` routes, and exclude explicit POST-only actions. Focused route,
+  Swagger drift, and app suites pass, and the executable route drift check
+  passes. Live HEAD status/header/state parity across every endpoint remains
+  unverified. AI.md's PART 34 `/nodes/remove` page is still omitted from its
   authoritative `## Web Routes` list; the template omission is recorded in
   `~/Projects/github/webappsgo/TODO.SERVER.md`. Optional well-known detection no longer treats SSO
   client federation as server-side federation or OIDC-provider support. The debug-only,
