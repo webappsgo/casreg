@@ -7,9 +7,16 @@ onion service. I2P eepsites use plain HTTP and do not support service workers.
 
 ## Install
 
-Browsers provide their own installation controls. The site does not advertise
-installation; `/server/help#install` documents browser-specific options. The
-manifest includes regular and maskable icons, a standalone display mode, and a
+Browsers provide their own installation controls. Installation information
+appears only in the `/server/help#install` card. Its static steps cover the
+Chrome and Edge address-bar icon or menu, Safari on iOS (Share → Add to Home
+Screen), Safari on macOS (File → Add to Dock), Firefox on Android (menu →
+Install), and Firefox on desktop (installation is unsupported). These steps
+remain available without JavaScript. One install button in the card is hidden
+by default and appears only when the browser fires `beforeinstallprompt`;
+browsers without that event use the static steps. There is no install dialog or
+browser detection. An installed app hides the card through CSS. The manifest
+includes regular and maskable icons, a standalone display mode, and a
 Preferences shortcut.
 
 ## Offline access

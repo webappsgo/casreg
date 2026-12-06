@@ -61,6 +61,14 @@ findings are fixed and committed.
 
 ## Pass 5: Spec Compliance
 
+- [x] Permission inventory: IDEA.md's API route inventory lacked the required
+  `Permission` column. Added the column to every inventory row, using `-` for
+  method-mapped routes and explicit self-service overrides for the three
+  notification routes covered by the account baseline. Keep this completed
+  entry until the changes are committed.
+- [x] Forbidden project file: `.env.example` violated AI.md lines 46083–46096;
+  the primary agent removed it after confirming the user's alignment
+  authorization. Keep the completed entry until the changes are committed.
 - [ ] Route and page contract: PART 14 lines 29361–29397 now has a
   `RouteRegistry` used by the chi router and an API operation registry derived
   from its declarations. `APIOperationRegistry` now maps explicit request and

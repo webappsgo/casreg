@@ -416,108 +416,108 @@ AI.md PART 14 response, pagination, content-negotiation, and error contracts.
 The Docker Registry V2 and Incus routes below are protocol compatibility
 surfaces and retain their externally specified paths and wire formats.
 
-| Method | Path | Auth | Purpose | GraphQL field | Request / response summary |
-|--------|------|------|---------|---------------|----------------------------|
-| `GET` | `/v2/` | Public or bearer token | Advertise Docker Registry V2 support | Compatibility | Empty registry-version response with supported API headers |
-| `GET` | `/v2/{name}/manifests/{reference}` | Public for public content; otherwise repository read grant | Fetch a manifest or index | Compatibility | Returns validated manifest bytes and digest/content-type headers |
-| `PUT` | `/v2/{name}/manifests/{reference}` | Repository write grant | Store a manifest or index | - | Accepts manifest bytes; returns the verified digest |
-| `DELETE` | `/v2/{name}/manifests/{reference}` | Repository write grant | Delete a mutable manifest reference | - | Returns protocol success or a registry error document |
-| `GET` | `/v2/{name}/blobs/{digest}` | Public for public content; otherwise repository read grant | Fetch a content-addressed blob | Compatibility | Streams bytes verified against the requested SHA-256 digest |
-| `DELETE` | `/v2/{name}/blobs/{digest}` | Repository write grant | Delete an unreferenced blob | - | Returns success only when no manifest references the blob |
-| `POST` | `/v2/{name}/blobs/uploads` | Repository write grant | Start a resumable blob upload | - | Returns upload location and opaque upload identifier |
-| `GET` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | Read upload progress | Compatibility | Returns upload offset and protocol location headers |
-| `PATCH` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | Append an upload chunk | - | Accepts bounded bytes and returns the next upload offset |
-| `PUT` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | Finalize and verify a blob upload | - | Accepts the declared digest; returns the verified blob location |
-| `DELETE` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | Cancel an upload | - | Removes temporary upload state and returns protocol success |
-| `GET` | `/v2/{name}/tags/list` | Public for public content; otherwise repository read grant | List repository tags | Compatibility | Returns paginated tag names and the repository name |
-| `GET` | `/v2/{name}/referrers/{digest}` | Public for public content; otherwise repository read grant | List OCI referrers | Compatibility | Returns an OCI index of artifacts referring to the subject digest |
-| `GET` | `/v2/_catalog` | Admin or public-catalog policy | List repositories in the global registry | Compatibility | Returns paginated repository names |
-| `GET` | `/1.0` | Public | Return Incus-compatible server metadata | Compatibility | Returns the Incus server information envelope |
-| `GET` | `/1.0/images` | Public for public images; otherwise read grant | List Incus images | Compatibility | Returns image metadata and aliases in the Incus response envelope |
-| `POST` | `/1.0/images` | Registry write grant | Start an Incus image upload | - | Accepts image metadata and file-transfer mode; returns an operation UUID |
-| `GET` | `/1.0/images/{fingerprint}` | Public for public images; otherwise read grant | Read Incus image metadata | Compatibility | Returns metadata for the requested fingerprint |
-| `DELETE` | `/1.0/images/{fingerprint}` | Registry write grant | Delete an Incus image | - | Deletes metadata and releases storage references when permitted |
-| `GET` | `/1.0/images/{fingerprint}/export` | Public for public images; otherwise read grant | Download an Incus image | Compatibility | Streams metadata and rootfs files |
-| `GET` | `/1.0/operations/{uuid}` | Operation owner or admin | Poll an asynchronous Incus operation | Compatibility | Returns status, progress, error, and completion metadata |
-| `GET` | `/streams/v1/index.json` | Public | Browse the public simplestreams catalog | Compatibility | Returns the generated simplestreams index |
-| `GET` | `/streams/v1/images.json` | Public | Browse public Incus images | Compatibility | Returns the simplestreams image metadata document |
-| `GET` | `/api/{api_version}/registries` | Authenticated user | List registries accessible to the caller | Authenticated | Returns paginated registry metadata and grants |
-| `POST` | `/api/{api_version}/registries` | Authenticated user | Create a registry | - | Accepts name, type, visibility, and policy; returns registry metadata |
-| `GET` | `/api/{api_version}/registries/{registry}` | Public if visible; otherwise read grant | Read a registry | apiV1RegistriesByRegistry | Returns registry metadata and repository summaries |
-| `PATCH` | `/api/{api_version}/registries/{registry}` | Registry admin grant | Update registry settings | - | Accepts validated visibility, immutability, retention, scan, and quota policy |
-| `DELETE` | `/api/{api_version}/registries/{registry}` | Registry admin grant with reauthentication | Delete a registry | - | Requires explicit confirmation and returns deletion status |
-| `GET` | `/api/{api_version}/registries/{registry}/repositories` | Public if visible; otherwise read grant | List repositories | apiV1RegistriesByRegistryRepositories | Returns paginated repository metadata |
-| `POST` | `/api/{api_version}/registries/{registry}/repositories` | Registry write grant | Create a repository | - | Accepts a repository name and description; returns repository metadata |
-| `GET` | `/api/{api_version}/registries/{registry}/repositories/{repository}` | Public if visible; otherwise read grant | Read a repository | apiV1RegistriesByRegistryRepositoriesByRepository | Returns metadata, tags, scan status, signature status, and counts |
-| `PATCH` | `/api/{api_version}/registries/{registry}/repositories/{repository}` | Repository admin grant | Update repository settings | - | Accepts description, visibility, and deprecation fields |
-| `DELETE` | `/api/{api_version}/registries/{registry}/repositories/{repository}` | Repository admin grant with reauthentication | Delete a repository | - | Requires confirmation and returns deletion status |
-| `GET` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags` | Public if visible; otherwise read grant | List tags and metadata | apiV1RegistriesByRegistryRepositoriesByRepositoryTags | Returns paginated tag, digest, size, platform, and push-time summaries |
-| `DELETE` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags/{tag}` | Repository write grant | Delete a tag | - | Removes only the selected tag reference and returns success |
-| `POST` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags/{tag}/scans` | Repository write grant | Request an image scan | - | Queues a scan and returns its operation identifier and state |
-| `GET` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags/{tag}/scans` | Public if visible; otherwise read grant | Read scan results | apiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTagScans | Returns severity totals and vulnerability details |
-| `POST` | `/api/{api_version}/images/copies` | Read grant on source and write grant on destination | Copy an OCI or Incus image between namespaces | - | Accepts source/destination references; returns new metadata references without copying blob data |
-| `POST` | `/api/{api_version}/images/manifest-indexes` | Write grant for the destination repository | Assemble a multi-architecture manifest index | - | Accepts existing manifest references; returns the index digest |
-| `POST` | `/api/{api_version}/server/{admin_path}/global-images/{image}/promotions` | Server admin | Promote a public image into the global registry | - | Accepts a source reference; returns the promoted reference and digest |
-| `GET` | `/api/{api_version}/search` | Public | Search public registries and images | apiV1Search | Accepts query and image type/OS/architecture filters; returns paginated results |
-| `GET` | `/api/{api_version}/discovery/spotlight` | Public | List Spotlight images | apiV1DiscoverySpotlight | Returns the daily ranked public image summaries |
-| `GET` | `/api/{api_version}/discovery/newest` | Public | List recent public images | apiV1DiscoveryNewest | Returns images from the prior seven days not already in Spotlight |
-| `GET` | `/api/{api_version}/discovery/most-pulled` | Public | List popular public images | apiV1DiscoveryMostPulled | Returns rolling 30-day leaders not already in higher-priority sections |
-| `POST` | `/api/{api_version}/images/{image}/stars` | Authenticated user | Star a public image | - | Creates the caller's unique star and returns the updated count |
-| `DELETE` | `/api/{api_version}/images/{image}/stars` | Star owner | Remove the caller's star | - | Removes the star and returns the updated count |
-| `GET` | `/api/{api_version}/images/{resource_type}/{image_id}/pull-stats` | Image maintainer or server admin | Read image adoption statistics | Authenticated | `resource_type` is `oci_repo` or `incus_image`; accepts `range=weekly` or `range=monthly` and returns daily time-series buckets |
-| `GET` | `/api/{api_version}/server/{admin_path}/storage` | Server admin | Inspect storage and reclaimable blobs | Authenticated | Returns storage totals and unreferenced blob summaries |
-| `POST` | `/api/{api_version}/server/{admin_path}/storage/garbage-collections` | Server admin with reauthentication | Start garbage collection | - | Accepts explicit confirmation; returns a queued operation |
-| `GET` | `/api/{api_version}/server/{admin_path}/scheduled-tasks` | Server admin | Inspect background task state | Authenticated | Returns each task's last and next run plus status |
-| `GET` | `/api/{api_version}/server/{admin_path}/replication-rules` | Server admin | List replication rules | Authenticated | Returns rule configuration and latest run state |
-| `POST` | `/api/{api_version}/server/{admin_path}/replication-rules` | Server admin | Create a replication rule | - | Accepts source, destination, filter, trigger, and enabled state |
-| `PATCH` | `/api/{api_version}/server/{admin_path}/replication-rules/{id}` | Server admin | Update a replication rule | - | Accepts validated rule fields; returns updated rule state |
-| `DELETE` | `/api/{api_version}/server/{admin_path}/replication-rules/{id}` | Server admin | Delete a replication rule | - | Deletes the rule and returns success |
-| `GET` | `/api/{api_version}/server/{admin_path}/webhooks` | Server admin | List webhooks | Authenticated | Returns endpoint metadata without secret values |
-| `POST` | `/api/{api_version}/server/{admin_path}/webhooks` | Server admin | Create a webhook | - | Accepts URL, events, and secret; returns secret once and webhook metadata |
-| `PATCH` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | Update webhook settings | - | Accepts validated URL/events/enabled fields; returns metadata |
-| `DELETE` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | Delete a webhook | - | Deletes the webhook and returns success |
-| `GET` | `/api/{api_version}/support/tickets` | User/support/admin | List support tickets | Authenticated | Users see their own; support/admin see queues; returns paginated tickets |
-| `POST` | `/api/{api_version}/support/tickets` | User/support/admin | Create a support ticket | - | Accepts title, description, priority, and category |
-| `GET` | `/api/{api_version}/support/tickets/{id}` | Ticket owner/support/admin | Read a ticket thread | Authenticated | Returns ticket fields and visible comments |
-| `PUT` | `/api/{api_version}/support/tickets/{id}` | Ticket owner before assignment or admin | Update ticket fields | - | Accepts title, description, and category; returns updated ticket state |
-| `DELETE` | `/api/{api_version}/support/tickets/{id}` | Admin | Delete a ticket | - | Deletes the selected ticket and returns success |
-| `POST` | `/api/{api_version}/support/tickets/{id}/comments` | Ticket owner/support/admin | Add a comment or internal note | - | Accepts body and internal flag; returns created comment |
-| `PUT` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Comment author within five minutes | Edit a comment | - | Accepts replacement body; returns the edited comment |
-| `DELETE` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Admin | Delete a comment | - | Deletes the selected comment and returns success |
-| `POST` | `/api/{api_version}/support/tickets/{id}/assign` | Support/admin | Assign a ticket | - | Accepts an agent ID; returns the updated assignment |
-| `POST` | `/api/{api_version}/support/tickets/{id}/resolve` | Support/admin | Resolve a ticket | - | Accepts resolution text; returns the resolved ticket |
-| `POST` | `/api/{api_version}/support/tickets/{id}/close` | Support/admin | Close a ticket | - | Returns the closed ticket state |
-| `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | Ticket owner/admin | Reopen a ticket | - | Returns the reopened ticket state |
-| `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | Ticket owner/support/admin | Upload an attachment | - | Accepts bounded multipart content; returns attachment metadata |
-| `GET` | `/api/{api_version}/support/tickets/{id}/attachments/{attachment_id}` | Ticket owner/support/admin | Download an attachment | Authenticated | Streams the authorized attachment with private cache headers |
-| `POST` | `/api/{api_version}/support/tickets/drafts` | Authenticated user | Create a ticket draft | - | Accepts partial ticket fields; drafts remain private to their owner |
-| `PUT` | `/api/{api_version}/support/tickets/drafts/{id}` | Draft owner | Save a ticket draft | - | Replaces the draft fields while it remains unsubmitted |
-| `POST` | `/api/{api_version}/support/tickets/{id}/submit` | Draft owner | Submit a ticket draft | - | Publishes a complete draft to the support queue |
-| `POST` | `/api/{api_version}/support/guest-tickets` | Public | Create a guest ticket | - | Creates a pending draft and emails an address-verification link |
-| `GET` | `/api/{api_version}/support/verify` | Public bearer link | Read guest email verification and ticket status without changing it | apiV1SupportVerify | Accepts the one-time token in the Authorization bearer header or query parameter |
+| Method | Path | Auth | Permission | Purpose | GraphQL field | Request / response summary |
+| -------- | ------ | ------ | ---------- | --------- | --------------- | ---------------------------- |
+| `GET` | `/v2/` | Public or bearer token | - | Advertise Docker Registry V2 support | Compatibility | Empty registry-version response with supported API headers |
+| `GET` | `/v2/{name}/manifests/{reference}` | Public for public content; otherwise repository read grant | - | Fetch a manifest or index | Compatibility | Returns validated manifest bytes and digest/content-type headers |
+| `PUT` | `/v2/{name}/manifests/{reference}` | Repository write grant | - | Store a manifest or index | - | Accepts manifest bytes; returns the verified digest |
+| `DELETE` | `/v2/{name}/manifests/{reference}` | Repository write grant | - | Delete a mutable manifest reference | - | Returns protocol success or a registry error document |
+| `GET` | `/v2/{name}/blobs/{digest}` | Public for public content; otherwise repository read grant | - | Fetch a content-addressed blob | Compatibility | Streams bytes verified against the requested SHA-256 digest |
+| `DELETE` | `/v2/{name}/blobs/{digest}` | Repository write grant | - | Delete an unreferenced blob | - | Returns success only when no manifest references the blob |
+| `POST` | `/v2/{name}/blobs/uploads` | Repository write grant | - | Start a resumable blob upload | - | Returns upload location and opaque upload identifier |
+| `GET` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | - | Read upload progress | Compatibility | Returns upload offset and protocol location headers |
+| `PATCH` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | - | Append an upload chunk | - | Accepts bounded bytes and returns the next upload offset |
+| `PUT` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | - | Finalize and verify a blob upload | - | Accepts the declared digest; returns the verified blob location |
+| `DELETE` | `/v2/{name}/blobs/uploads/{uuid}` | Repository write grant | - | Cancel an upload | - | Removes temporary upload state and returns protocol success |
+| `GET` | `/v2/{name}/tags/list` | Public for public content; otherwise repository read grant | - | List repository tags | Compatibility | Returns paginated tag names and the repository name |
+| `GET` | `/v2/{name}/referrers/{digest}` | Public for public content; otherwise repository read grant | - | List OCI referrers | Compatibility | Returns an OCI index of artifacts referring to the subject digest |
+| `GET` | `/v2/_catalog` | Admin or public-catalog policy | - | List repositories in the global registry | Compatibility | Returns paginated repository names |
+| `GET` | `/1.0` | Public | - | Return Incus-compatible server metadata | Compatibility | Returns the Incus server information envelope |
+| `GET` | `/1.0/images` | Public for public images; otherwise read grant | - | List Incus images | Compatibility | Returns image metadata and aliases in the Incus response envelope |
+| `POST` | `/1.0/images` | Registry write grant | - | Start an Incus image upload | - | Accepts image metadata and file-transfer mode; returns an operation UUID |
+| `GET` | `/1.0/images/{fingerprint}` | Public for public images; otherwise read grant | - | Read Incus image metadata | Compatibility | Returns metadata for the requested fingerprint |
+| `DELETE` | `/1.0/images/{fingerprint}` | Registry write grant | - | Delete an Incus image | - | Deletes metadata and releases storage references when permitted |
+| `GET` | `/1.0/images/{fingerprint}/export` | Public for public images; otherwise read grant | - | Download an Incus image | Compatibility | Streams metadata and rootfs files |
+| `GET` | `/1.0/operations/{uuid}` | Operation owner or admin | - | Poll an asynchronous Incus operation | Compatibility | Returns status, progress, error, and completion metadata |
+| `GET` | `/streams/v1/index.json` | Public | - | Browse the public simplestreams catalog | Compatibility | Returns the generated simplestreams index |
+| `GET` | `/streams/v1/images.json` | Public | - | Browse public Incus images | Compatibility | Returns the simplestreams image metadata document |
+| `GET` | `/api/{api_version}/registries` | Authenticated user | - | List registries accessible to the caller | Authenticated | Returns paginated registry metadata and grants |
+| `POST` | `/api/{api_version}/registries` | Authenticated user | - | Create a registry | - | Accepts name, type, visibility, and policy; returns registry metadata |
+| `GET` | `/api/{api_version}/registries/{registry}` | Public if visible; otherwise read grant | - | Read a registry | apiV1RegistriesByRegistry | Returns registry metadata and repository summaries |
+| `PATCH` | `/api/{api_version}/registries/{registry}` | Registry admin grant | - | Update registry settings | - | Accepts validated visibility, immutability, retention, scan, and quota policy |
+| `DELETE` | `/api/{api_version}/registries/{registry}` | Registry admin grant with reauthentication | - | Delete a registry | - | Requires explicit confirmation and returns deletion status |
+| `GET` | `/api/{api_version}/registries/{registry}/repositories` | Public if visible; otherwise read grant | - | List repositories | apiV1RegistriesByRegistryRepositories | Returns paginated repository metadata |
+| `POST` | `/api/{api_version}/registries/{registry}/repositories` | Registry write grant | - | Create a repository | - | Accepts a repository name and description; returns repository metadata |
+| `GET` | `/api/{api_version}/registries/{registry}/repositories/{repository}` | Public if visible; otherwise read grant | - | Read a repository | apiV1RegistriesByRegistryRepositoriesByRepository | Returns metadata, tags, scan status, signature status, and counts |
+| `PATCH` | `/api/{api_version}/registries/{registry}/repositories/{repository}` | Repository admin grant | - | Update repository settings | - | Accepts description, visibility, and deprecation fields |
+| `DELETE` | `/api/{api_version}/registries/{registry}/repositories/{repository}` | Repository admin grant with reauthentication | - | Delete a repository | - | Requires confirmation and returns deletion status |
+| `GET` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags` | Public if visible; otherwise read grant | - | List tags and metadata | apiV1RegistriesByRegistryRepositoriesByRepositoryTags | Returns paginated tag, digest, size, platform, and push-time summaries |
+| `DELETE` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags/{tag}` | Repository write grant | - | Delete a tag | - | Removes only the selected tag reference and returns success |
+| `POST` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags/{tag}/scans` | Repository write grant | - | Request an image scan | - | Queues a scan and returns its operation identifier and state |
+| `GET` | `/api/{api_version}/registries/{registry}/repositories/{repository}/tags/{tag}/scans` | Public if visible; otherwise read grant | - | Read scan results | apiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTagScans | Returns severity totals and vulnerability details |
+| `POST` | `/api/{api_version}/images/copies` | Read grant on source and write grant on destination | - | Copy an OCI or Incus image between namespaces | - | Accepts source/destination references; returns new metadata references without copying blob data |
+| `POST` | `/api/{api_version}/images/manifest-indexes` | Write grant for the destination repository | - | Assemble a multi-architecture manifest index | - | Accepts existing manifest references; returns the index digest |
+| `POST` | `/api/{api_version}/server/{admin_path}/global-images/{image}/promotions` | Server admin | - | Promote a public image into the global registry | - | Accepts a source reference; returns the promoted reference and digest |
+| `GET` | `/api/{api_version}/search` | Public | - | Search public registries and images | apiV1Search | Accepts query and image type/OS/architecture filters; returns paginated results |
+| `GET` | `/api/{api_version}/discovery/spotlight` | Public | - | List Spotlight images | apiV1DiscoverySpotlight | Returns the daily ranked public image summaries |
+| `GET` | `/api/{api_version}/discovery/newest` | Public | - | List recent public images | apiV1DiscoveryNewest | Returns images from the prior seven days not already in Spotlight |
+| `GET` | `/api/{api_version}/discovery/most-pulled` | Public | - | List popular public images | apiV1DiscoveryMostPulled | Returns rolling 30-day leaders not already in higher-priority sections |
+| `POST` | `/api/{api_version}/images/{image}/stars` | Authenticated user | - | Star a public image | - | Creates the caller's unique star and returns the updated count |
+| `DELETE` | `/api/{api_version}/images/{image}/stars` | Star owner | - | Remove the caller's star | - | Removes the star and returns the updated count |
+| `GET` | `/api/{api_version}/images/{resource_type}/{image_id}/pull-stats` | Image maintainer or server admin | - | Read image adoption statistics | Authenticated | `resource_type` is `oci_repo` or `incus_image`; accepts `range=weekly` or `range=monthly` and returns daily time-series buckets |
+| `GET` | `/api/{api_version}/server/{admin_path}/storage` | Server admin | - | Inspect storage and reclaimable blobs | Authenticated | Returns storage totals and unreferenced blob summaries |
+| `POST` | `/api/{api_version}/server/{admin_path}/storage/garbage-collections` | Server admin with reauthentication | - | Start garbage collection | - | Accepts explicit confirmation; returns a queued operation |
+| `GET` | `/api/{api_version}/server/{admin_path}/scheduled-tasks` | Server admin | - | Inspect background task state | Authenticated | Returns each task's last and next run plus status |
+| `GET` | `/api/{api_version}/server/{admin_path}/replication-rules` | Server admin | - | List replication rules | Authenticated | Returns rule configuration and latest run state |
+| `POST` | `/api/{api_version}/server/{admin_path}/replication-rules` | Server admin | - | Create a replication rule | - | Accepts source, destination, filter, trigger, and enabled state |
+| `PATCH` | `/api/{api_version}/server/{admin_path}/replication-rules/{id}` | Server admin | - | Update a replication rule | - | Accepts validated rule fields; returns updated rule state |
+| `DELETE` | `/api/{api_version}/server/{admin_path}/replication-rules/{id}` | Server admin | - | Delete a replication rule | - | Deletes the rule and returns success |
+| `GET` | `/api/{api_version}/server/{admin_path}/webhooks` | Server admin | - | List webhooks | Authenticated | Returns endpoint metadata without secret values |
+| `POST` | `/api/{api_version}/server/{admin_path}/webhooks` | Server admin | - | Create a webhook | - | Accepts URL, events, and secret; returns secret once and webhook metadata |
+| `PATCH` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | - | Update webhook settings | - | Accepts validated URL/events/enabled fields; returns metadata |
+| `DELETE` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | - | Delete a webhook | - | Deletes the webhook and returns success |
+| `GET` | `/api/{api_version}/support/tickets` | User/support/admin | - | List support tickets | Authenticated | Users see their own; support/admin see queues; returns paginated tickets |
+| `POST` | `/api/{api_version}/support/tickets` | User/support/admin | - | Create a support ticket | - | Accepts title, description, priority, and category |
+| `GET` | `/api/{api_version}/support/tickets/{id}` | Ticket owner/support/admin | - | Read a ticket thread | Authenticated | Returns ticket fields and visible comments |
+| `PUT` | `/api/{api_version}/support/tickets/{id}` | Ticket owner before assignment or admin | - | Update ticket fields | - | Accepts title, description, and category; returns updated ticket state |
+| `DELETE` | `/api/{api_version}/support/tickets/{id}` | Admin | - | Delete a ticket | - | Deletes the selected ticket and returns success |
+| `POST` | `/api/{api_version}/support/tickets/{id}/comments` | Ticket owner/support/admin | - | Add a comment or internal note | - | Accepts body and internal flag; returns created comment |
+| `PUT` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Comment author within five minutes | - | Edit a comment | - | Accepts replacement body; returns the edited comment |
+| `DELETE` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Admin | - | Delete a comment | - | Deletes the selected comment and returns success |
+| `POST` | `/api/{api_version}/support/tickets/{id}/assign` | Support/admin | - | Assign a ticket | - | Accepts an agent ID; returns the updated assignment |
+| `POST` | `/api/{api_version}/support/tickets/{id}/resolve` | Support/admin | - | Resolve a ticket | - | Accepts resolution text; returns the resolved ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/close` | Support/admin | - | Close a ticket | - | Returns the closed ticket state |
+| `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | Ticket owner/admin | - | Reopen a ticket | - | Returns the reopened ticket state |
+| `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | Ticket owner/support/admin | - | Upload an attachment | - | Accepts bounded multipart content; returns attachment metadata |
+| `GET` | `/api/{api_version}/support/tickets/{id}/attachments/{attachment_id}` | Ticket owner/support/admin | - | Download an attachment | Authenticated | Streams the authorized attachment with private cache headers |
+| `POST` | `/api/{api_version}/support/tickets/drafts` | Authenticated user | - | Create a ticket draft | - | Accepts partial ticket fields; drafts remain private to their owner |
+| `PUT` | `/api/{api_version}/support/tickets/drafts/{id}` | Draft owner | - | Save a ticket draft | - | Replaces the draft fields while it remains unsubmitted |
+| `POST` | `/api/{api_version}/support/tickets/{id}/submit` | Draft owner | - | Submit a ticket draft | - | Publishes a complete draft to the support queue |
+| `POST` | `/api/{api_version}/support/guest-tickets` | Public | - | Create a guest ticket | - | Creates a pending draft and emails an address-verification link |
+| `GET` | `/api/{api_version}/support/verify` | Public bearer link | - | Read guest email verification and ticket status without changing it | apiV1SupportVerify | Accepts the one-time token in the Authorization bearer header or query parameter |
 | `POST` | `/api/{api_version}/support/verify` | Public bearer link | Confirm guest email or post a ticket reply | - | Accepts `action=verify\|reply`; uses the one-time token from the Authorization bearer header or query parameter |
-| `POST` | `/api/{api_version}/support/bot/prescreen` | Public | Get deterministic support suggestions | - | Accepts an issue description and prior attempts; does not create a ticket |
-| `GET` | `/api/{api_version}/support/docs` | Public for public articles; support/admin for internal articles | List knowledge-base articles | apiV1SupportDocs | Accepts category/search/page filters; returns article summaries |
-| `GET` | `/api/{api_version}/support/docs/{id}` | Public for public articles; support/admin for internal articles | Read an article | apiV1SupportDocsById | Returns sanitized Markdown source and rendered article metadata |
-| `POST` | `/api/{api_version}/support/docs` | Support/admin | Create a knowledge-base article | - | Accepts article metadata and Markdown body; returns article metadata |
-| `PUT` | `/api/{api_version}/support/docs/{id}` | Support/admin | Update a knowledge-base article | - | Accepts article fields and Markdown body; returns updated article metadata |
-| `DELETE` | `/api/{api_version}/support/docs/{id}` | Admin | Archive an article | - | Archives the selected article and returns success |
-| `GET` | `/api/{api_version}/support/chat/status` | Public | Check live-chat availability | apiV1SupportChatStatus | Returns availability and wait-time estimate |
-| `POST` | `/api/{api_version}/support/chat/sessions` | User/support/admin | Start a chat session | - | Accepts the pre-chat fields; returns session metadata |
-| `GET` | `/api/{api_version}/support/chat/sessions/{id}` | Session owner or support agent | Upgrade the authorized connection to a WebSocket for live chat | Authenticated | WebSocket messages carry validated chat events and acknowledgments |
-| `POST` | `/api/{api_version}/support/chat/sessions/{id}/end` | Session owner or support agent | End a chat session | - | Returns the ended session state |
-| `POST` | `/api/{api_version}/support/chat/sessions/{id}/transfer` | Support/admin | Transfer a chat session | - | Accepts a target agent ID; returns updated assignment |
-| `GET` | `/api/{api_version}/support/canned` | Support/admin | List canned responses | Authenticated | Returns system and caller-owned responses |
-| `POST` | `/api/{api_version}/support/canned` | Support/admin | Create a canned response | - | Accepts title, content, category, and availability; returns response metadata |
-| `PUT` | `/api/{api_version}/support/canned/{id}` | Admin for system responses; author for personal responses | Update a canned response | - | Accepts editable fields; returns updated response metadata |
-| `DELETE` | `/api/{api_version}/support/canned/{id}` | Admin for system responses; author for personal responses | Delete a canned response | - | Deletes the permitted response and returns success |
-| `GET` | `/api/{api_version}/support/agents` | Support/admin | List support agents | Authenticated | Returns agent display names and availability |
-| `PUT` | `/api/{api_version}/support/agents/me/status` | Support/admin | Update the caller's availability | - | Accepts availability state; returns updated status |
-| `PUT` | `/api/{api_version}/support/agents/me/mode` | Support/admin | Toggle the caller's support mode | - | Accepts enabled state and updates queue visibility |
-| `GET` | `/api/{api_version}/support/metrics` | Admin | Read support metrics | Authenticated | Returns aggregate queue, SLA, response-time, and resolution metrics |
-| `GET` | `/api/{api_version}/notifications` | Authenticated user | Read the caller's in-app notifications | Authenticated | Returns paginated notification metadata |
-| `PATCH` | `/api/{api_version}/notifications/{id}` | Notification owner | Mark a notification read | - | Accepts read state and returns updated notification |
-| `PATCH` | `/api/{api_version}/users/me/notification-preferences` | Authenticated user | Update event delivery preferences | - | Accepts per-event email/in-app choices and returns normalized preferences |
+| `POST` | `/api/{api_version}/support/bot/prescreen` | Public | - | Get deterministic support suggestions | - | Accepts an issue description and prior attempts; does not create a ticket |
+| `GET` | `/api/{api_version}/support/docs` | Public for public articles; support/admin for internal articles | - | List knowledge-base articles | apiV1SupportDocs | Accepts category/search/page filters; returns article summaries |
+| `GET` | `/api/{api_version}/support/docs/{id}` | Public for public articles; support/admin for internal articles | - | Read an article | apiV1SupportDocsById | Returns sanitized Markdown source and rendered article metadata |
+| `POST` | `/api/{api_version}/support/docs` | Support/admin | - | Create a knowledge-base article | - | Accepts article metadata and Markdown body; returns article metadata |
+| `PUT` | `/api/{api_version}/support/docs/{id}` | Support/admin | - | Update a knowledge-base article | - | Accepts article fields and Markdown body; returns updated article metadata |
+| `DELETE` | `/api/{api_version}/support/docs/{id}` | Admin | - | Archive an article | - | Archives the selected article and returns success |
+| `GET` | `/api/{api_version}/support/chat/status` | Public | - | Check live-chat availability | apiV1SupportChatStatus | Returns availability and wait-time estimate |
+| `POST` | `/api/{api_version}/support/chat/sessions` | User/support/admin | - | Start a chat session | - | Accepts the pre-chat fields; returns session metadata |
+| `GET` | `/api/{api_version}/support/chat/sessions/{id}` | Session owner or support agent | - | Upgrade the authorized connection to a WebSocket for live chat | Authenticated | WebSocket messages carry validated chat events and acknowledgments |
+| `POST` | `/api/{api_version}/support/chat/sessions/{id}/end` | Session owner or support agent | - | End a chat session | - | Returns the ended session state |
+| `POST` | `/api/{api_version}/support/chat/sessions/{id}/transfer` | Support/admin | - | Transfer a chat session | - | Accepts a target agent ID; returns updated assignment |
+| `GET` | `/api/{api_version}/support/canned` | Support/admin | - | List canned responses | Authenticated | Returns system and caller-owned responses |
+| `POST` | `/api/{api_version}/support/canned` | Support/admin | - | Create a canned response | - | Accepts title, content, category, and availability; returns response metadata |
+| `PUT` | `/api/{api_version}/support/canned/{id}` | Admin for system responses; author for personal responses | - | Update a canned response | - | Accepts editable fields; returns updated response metadata |
+| `DELETE` | `/api/{api_version}/support/canned/{id}` | Admin for system responses; author for personal responses | - | Delete a canned response | - | Deletes the permitted response and returns success |
+| `GET` | `/api/{api_version}/support/agents` | Support/admin | - | List support agents | Authenticated | Returns agent display names and availability |
+| `PUT` | `/api/{api_version}/support/agents/me/status` | Support/admin | - | Update the caller's availability | - | Accepts availability state; returns updated status |
+| `PUT` | `/api/{api_version}/support/agents/me/mode` | Support/admin | - | Toggle the caller's support mode | - | Accepts enabled state and updates queue visibility |
+| `GET` | `/api/{api_version}/support/metrics` | Admin | - | Read support metrics | Authenticated | Returns aggregate queue, SLA, response-time, and resolution metrics |
+| `GET` | `/api/{api_version}/notifications` | Authenticated user | self-service | Read the caller's in-app notifications | Authenticated | Returns paginated notification metadata |
+| `PATCH` | `/api/{api_version}/notifications/{id}` | Notification owner | self-service | Mark a notification read | - | Accepts read state and returns updated notification |
+| `PATCH` | `/api/{api_version}/users/me/notification-preferences` | Authenticated user | self-service | Update event delivery preferences | - | Accepts per-event email/in-app choices and returns normalized preferences |
 Every native route uses AI.md's standard JSON envelope and RFC 7807 errors;
 the payload summaries above describe product data, while AI.md defines the
 wire-level response shape. All list routes use AI.md pagination. Routes marked

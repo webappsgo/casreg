@@ -13,9 +13,21 @@ required verification are complete.
   interactive TTY. Server-side console locking and banner integration are
   present. The client now prints its shared startup banner only when its TUI
   starts, and its TUI header uses the same client lines; one-shot commands stay
-  banner-free. The optional agent integration, resize handling, terminal-color
-  parity, live listening-port/protocol enumeration, strict
-  startup log ordering, and end-to-end capture assertions remain unfinished.
+  banner-free. Server startup URLs now use actual bound listener ports and
+  protocols, and the first-run setup URL reuses that resolved listener origin;
+  focused tests cover dual listeners and setup-link origin/path preservation.
+  The shared Micro layout now wraps an overlong startup URL without
+  overflowing narrow terminals. Server and client banners now apply the shared ANSI color policy
+  without changing layout; focused tests cover color and Micro rendering. The
+  server starts a context-bound terminal size watcher (SIGWINCH on Unix,
+  polling on Windows), and the renderer reads the shared size snapshot; focused
+  tests cover the snapshot. Startup logging now emits each bound listener and
+  the operating mode exactly once before the banner. The project does not
+  enable PART 33's remote agent binary. Browser E2E captures the real server
+  console and verifies one plain startup event per listener/mode/I2P warning,
+  no ANSI or emoji in structured logs, and one contiguous banner with the
+  resolved listener URL. An E2E fixture uses a valid public origin for startup
+  reporting and `.localhost` after setup for browser secure-context behavior.
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for
@@ -25,6 +37,8 @@ required verification are complete.
   statuses. Maintenance help lists setup-token and its permission exit status.
   Server flag parse and validation failures now return one usage diagnostic
   with a `--help` hint instead of Go flag-parser duplicate output.
+  Help/version requests now return before privilege detection or service-path
+  preparation; focused tests cover top-level, nested, and disabled help forms.
   Public autodiscovery and bearer token-check
   routes now exist, and their safe metadata contracts are tested. CLI server
   candidates now follow flag, prefixed environment, DOMAIN/PORT, config,
@@ -46,20 +60,29 @@ required verification are complete.
   and the shared-flag contract remain incomplete. Unix host PID files now use
   the current executable identity, remove stale entries without deleting a
   replacement, enforce directory modes, and are removed only by their owner;
-  lifecycle/status and directory-mode tests pass. The early PID peek/order,
-  service-account PID-directory ownership, Windows SCM status reporting, and
-  the full status output/exit-code contract remain incomplete. Windows VSA
-  service hosting, installation, and SCM control now exist. Elevated manual
+  lifecycle/status and directory-mode tests pass. A stale or missing Unix PID
+  remains informational and cannot change a healthy endpoint's exit code;
+  Windows status includes SCM state or a sanitized failure class. Focused tests
+  cover both behaviors, and the Windows app test binary cross-compiles. The
+  early PID peek/order, service-account PID-directory ownership, and full status
+  output/exit-code contract remain incomplete. Windows VSA service hosting,
+  installation, and SCM control now exist. Elevated manual
   service updates now write the Administrator-owned pending record and
   service-owned one-shot attempt marker, restart through SCM, wait for the
   service readiness marker, and finalize or roll back with best-effort audit
   and notification. Unix system-mode startup now provisions a fixed service
   identity and its owned directories, binds configured listeners before the
   privilege drop, verifies the UID/GID transition, and probes backup
-  writability as the service user. Config and database initialization still
-  precede the drop, privileged sockets are not prebound before the full config
-  load, and startup processes updates after database recovery instead of
-  AI.md step 7b's required early root phase. Root/user startup ordering,
+  writability as the service user. Unix root startup now recovers pending
+  updates and applies staged updates before root-phase provisioning; lifecycle
+  audit records are queued in a root-owned outbox beside the installed binary,
+  written to the authoritative
+  audit file after logging initialization, and mirrored to the database with
+  notifications after database recovery. The full configuration still loads
+  before step 7b, database initialization still precedes the privilege drop,
+  privileged sockets are not prebound before configuration loading, and
+  per-user startup update recovery remains incomplete. Root/user startup
+  ordering,
   audit-log group permissions, complete path ownership, and verification
   remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
@@ -71,7 +94,12 @@ required verification are complete.
   hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
   Discovery, DPO, account activation, email verification, and password-reset
   URLs now use the shared page builder. Some API helpers still construct
-  origins independently. A single `DOMAIN` no longer authorizes an inferred
+  origins independently. Cluster node identity now builds its default from the
+  startup URL resolver, requires HTTPS, strips any base path, and never uses
+  the reference-only `server.fqdn`; OIDC, LDAP handoff, and SAML callback URLs
+  now use the request-aware builder, with SAML cache entries keyed by origin.
+  Email-template preview URLs also use the shared builder. A single `DOMAIN`
+  no longer authorizes an inferred
   wildcard before trusted learning. Discovery falls back through `DOMAIN`, `os.Hostname()`,
   `$HOSTNAME`, and sorted global IPv6/IPv4 interface addresses. Tor and I2P
   requests now resolve their own HTTP origin and autodiscovery suppresses
@@ -166,8 +194,15 @@ required verification are complete.
   ownership, table prefixes, cluster modes, and full end-to-end remote database
   verification remain incomplete. The migration regression now round-trips
   2040 and year-9999 epoch/timestamp values on SQLite, PostgreSQL, MySQL, and
-  SQL Server; libSQL migration verification remains open. Implementation
-  order: (1) classify every
+  SQL Server; libSQL migration verification remains open. The ownership audit
+  also found table-name mismatches against PART 10 (`server_admins` vs
+  `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`,
+  `password_histories` vs `password_history`, and a separate admin-token table
+  instead of the unified `tokens` table). Registry and Incus image models mix
+  server-owned built-in catalog rows with user/org-owned rows; `PullStat`
+  placement also needs to distinguish per-resource ownership from global
+  ranking aggregates. Resolve these boundaries and names in the data-preserving
+  schema migration. Implementation order: (1) classify every
   model by the AI.md server/user tables and SPEC.md row ownership; (2) define
   separate server/user handles and remote `srv_`/`usr_` naming; (3) route
   migrations, initialization, metrics, secrets, handlers and shutdown through
@@ -495,17 +530,40 @@ required verification are complete.
 
 ## High (P1)
 
+- [ ] Complete PART 16 submit behavior across rendered forms. The shared
+  server middleware now coalesces identical in-flight POST requests, waits for
+  the first result, and replays that response for five seconds; focused tests
+  cover concurrent and late duplicates, identity/body separation, and credential
+  privacy. `app.js` now blocks repeat submits, preserves button width, shows
+  busy state and action text, restores on retryable passkey/draft errors, and
+  resets on BFCache restoration. CSS supplies the spinner and reduced-motion
+  treatment. Input submit controls retain their submitted `value` while a
+  wrapper supplies accessible loading text and a visible spinner without
+  changing their width; browser assertions cover both the submitted value and
+  the busy/reset states. The latest full `make test E2E=1` gate passes. The
+  no-JavaScript login/logout test waits for the login form after redirects
+  instead of racing the previous page's heading. Explicit translated loading
+  text on all 249 rendered template submit controls now uses the translated
+  `common.loading_submit` key in all six locales, and an embedded-asset test
+  enforces it. No-JavaScript retry feedback remains unfinished.
+
 - [ ] Complete the Toast Notifications section of PART 16: the shared page
   shells now expose configured auto-dismiss durations, position, and a
   config-hashed runtime stylesheet, and generated CSS is fetched network-first
-  by the service worker. Implement server-rendered one-use flash feedback for
-  non-AJAX POST redirects, make it auto-fade without JavaScript, and verify
-  keyboard, timer, and no-JavaScript behavior.
+  by the service worker. POST redirects with notice/error query values now set
+  a one-use HttpOnly flash cookie; server-rendered shells consume it, translate
+  a safe generic status, and clear it. CSS fades the fallback without
+  JavaScript. A focused test covers one-use delivery; keyboard, timer, and
+  browser no-JavaScript behavior still need full verification.
 
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,
   install/update controls, translated offline fallback text, public-page
-  variant checks, and operator docs. Browser E2E now verifies secure-context
+  variant checks, and operator docs. The Help page now owns the only install
+  card, with translated static browser-family steps and one initially hidden
+  `beforeinstallprompt`-gated action; browser detection, iOS dialogs, and global
+  install controls are removed. Focused tests cover localization and placement.
+  Browser E2E now verifies secure-context
   worker installation, manifest requirements, service-worker control and an
   offline navigation fallback, offline/reconnected indicators, 50 MiB quota
   trimming and stale-entry expiry; build-stamp cookies are tested for clearnet,
@@ -550,9 +608,14 @@ required verification are complete.
   timezone, catch-up/retry, shutdown, task locality, history, notification,
   and security-retention cleanup behavior have implementations, but are not
   yet verified together. Required task callbacks for scheduled backups,
-  keyserver retry, CVE refresh, public-IP refresh, health self-check, and
-  cluster heartbeat remain incomplete, as do admin controls and
-  restart/catch-up verification.
+  keyserver retry, CVE refresh, and cluster heartbeat remain incomplete, as do
+  admin controls and restart/catch-up verification. `public_ip_refresh` now
+  caches sorted public interface addresses at startup and every 12 hours;
+  focused app and handler tests pass, with broader scheduler integration open.
+  The required five-minute `healthcheck_self` task is also registered; its
+  bounded
+  local request verifies the prefixed health API over the configured listener;
+  focused app and handler tests pass.
 - [ ] Complete required client TUI and commands, including auth/config, OCI and
   Incus operations, search, push/pull/copy, and documented output modes. The
   TUI now includes health, login/logout, list/search, push/pull/copy/tag/remove,
@@ -605,9 +668,11 @@ required verification are complete.
   available and supports an explicit `REQUIRE_OVERLAY=1` release check; the
   remaining container integration scripts still cover only a subset of the
   required contracts.
-  The browser E2E suite has not completed in the current verification matrix;
-  its SSR, setup, no-JavaScript search, full-browser crawl, theme, responsive
-  layout, and asset checks remain to be verified. A registration link shown
+  The browser E2E suite now passes its SSR/setup, no-JavaScript search and
+  login, full-browser crawl, theme, responsive layout, and asset checks. The
+  full `make test E2E=1` gate passes, including containerized lint, vulnerability,
+  coverage, binary, and browser checks. Remaining container integration scripts
+  and broader Incus lifecycle coverage are still incomplete. A registration link shown
   while registration was disabled was fixed. Incus systemd and OpenRC
   lifecycle checks remain opt-in with `INCUS=1` and cover only a subset of the
   required contracts.
@@ -643,17 +708,17 @@ required verification are complete.
   conformance tests render those frames; browser visual/layout review remains.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
-  full `make test` attempt passed route drift, the API snapshot, `go vet`,
-  staticcheck, golangci-lint, govulncheck, ShellCheck, and shfmt, then exceeded
-  its 600-second outer deadline during `go test -cover ./...`. A separately
-  bounded coverage run completed but failed on route inventory test expectations
-  and a config serialization assertion; those findings are fixed, and the
-  affected route tests plus focused handler/config tests pass. Handler package
-  coverage was 55.5%; the aggregate 60% threshold and remaining gate stages have
-  not yet been verified. `tests/run_tests.sh` passed standalone in an earlier
-  run, including server and CLI binary checks plus health endpoint/content
-  negotiation. A standalone strict MkDocs build also passed. Browser E2E,
-  platform builds, provider CI, and complete route/endpoint coverage work remain.
+  `make test E2E=1 DOCKER_MEM=8g DOCKER_TIMEOUT=3600
+  CASREG_E2E_TIMEOUT=3600` passed through the test/lint gate: route drift, API
+  snapshot, `go vet`, `staticcheck`, `golangci-lint`, `govulncheck`, ShellCheck,
+  `shfmt`, all package tests, the aggregate 60% coverage threshold, server and
+  CLI binary checks, health content negotiation, and all browser E2E tiers.
+  A separate `make test DOCS=1 DOCKER_MEM=8g DOCKER_TIMEOUT=3600` gate also
+  passes and builds the MkDocs site with `--strict`. `make build` and
+  `make release DOCKER_MEM=8g DOCKER_TIMEOUT=3600` also pass: debug and
+  optimized server/CLI binaries built for all eight supported OS/architecture
+  targets, and the release archive plus SHA-256/SHA-512 manifests were
+  generated. Provider CI and remaining route/endpoint coverage work remain.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
@@ -661,7 +726,11 @@ required verification are complete.
 ## Medium (P2)
 
 - [ ] Complete remaining MkDocs pages, installation and operator guidance,
-  translation guidance, and docs coverage for implemented APIs and pages.
+  translation guidance, and docs coverage for implemented APIs and pages. The
+  Configuration page now has its required heading, and both MkDocs theme
+  stylesheets include the PART 30 dark/light declarations; comprehensive
+  route-to-doc coverage and the remaining operator/translation guidance are
+  still unfinished.
 - [ ] Keep README, SPEC, API/page inventories, examples, support content, and
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB

@@ -256,9 +256,14 @@ active token without JavaScript. Rotation redirects back to the page and
 shows the replacement once; the encrypted reveal is consumed from that admin
 session. Owner-scoped API routes list, revoke, and rotate admin tokens, with
 the rotated plaintext returned only in the rotation response. New named admin
-tokens are not created from this page. The current profile-token API returns
-metadata for and can rotate the Bearer token used by the caller. The profile
-page currently has no browser form for issuing or adopting an API token.
+tokens are not created from this page. The profile-token API returns safe
+metadata for the administrator's dedicated `profile` token and can create it
+or regenerate it in place without changing the Bearer token that authenticated
+the request. The profile page can create or regenerate this token after
+password and optional second-factor verification; its plaintext is revealed
+once through the authenticated admin session. An administrator can also adopt
+an existing owned `adm_` token as the profile token without changing its
+value. Adoption never reveals the token.
 
 ## Notification center and online sessions
 

@@ -1,3 +1,5 @@
+# Configuration
+
 ## Files
 
 `{config_dir}` depends on the operating system and installation account:
@@ -46,21 +48,38 @@ For example, if `server.yml` sets `server.port: 8080`,
 ## Missing, empty and invalid values
 
 Missing and `null` values fall through to the next lower layer. Empty strings,
-lists, and maps do too, unless the setting defines an empty value. Here,
-`web.cors: ""` disables CORS, an empty `web.security.keyservers` list
-publishes nowhere, an empty `server.ssl.letsencrypt.domains` list uses the
-resolved FQDN and `DOMAIN` entries, and empty
-`server.update.cli_min_version` or `server.update.agent_min_version` enforces
-no minimum version.
+lists, and maps do too, unless the setting defines an empty value. The
+project-specific empty-value behavior is:
+
+| Setting | Meaning when empty |
+|---|---|
+| `web.cors` | An empty string disables CORS. |
+| `web.security.keyservers` | An empty list publishes to no keyservers. |
+| `server.ssl.letsencrypt.domains` | An empty list uses the resolved FQDN and `DOMAIN` entries. |
+| `server.update.cli_min_version`, `server.update.agent_min_version` | No minimum version is enforced; `agent_min_version` must also be empty on the `devel` channel. |
+| `server.contact.admin.email` | Startup warns; on first install it is populated from the first server administrator's profile email when available. |
+| `server.contact.security.email` | Internal delivery falls back to the admin contact; public security pages omit the `mailto:` address rather than publish the admin address. |
+| `server.contact.abuse.email` | Delivery falls back to general, then admin; the public form shows the general address when set, otherwise only the form. |
+| `server.contact.general.email` | Delivery falls back to the admin contact. |
+| `server.contact.dpo.email` | The public DPO page falls back to the general contact and never shows the admin address; privacy delivery falls back through general to admin. |
+| `server.branding.logo`, `server.branding.favicon`, `server.seo.og_image` | The embedded default image is used. |
+| `server.seo.canonical` | Canonical URLs use the request origin. |
+| `server.seo.opengraph.site_name` | The branding title is used. |
+| `server.users.registration.allowed_domains` | All email domains are allowed. |
+| `server.notifications.email.smtp.host` | SMTP autodetection is enabled. |
+| `server.tor.binary` | The Tor executable is discovered automatically. |
+| `server.tor.contact_email` | No clearnet contact email is shown on Tor responses. |
 
 Wrong types, out-of-range values, failed validation, and duplicate scalar keys
 are ignored with one warning naming the file, line, and key; the next lower
 value applies. A file value shadowed by an every-start environment variable or
 a command-line flag is not validated until that override is removed. A malformed
 file contributes no values at startup; on reload, its last good values remain
-active. Invalid settings do not stop startup, except a malformed
-`server.token`, which is preserved and causes startup to fail closed with a
-redacted configuration error. Unusable permissions on `server.yml` or
+active. Invalid settings do not stop startup. A malformed `server.token` is
+preserved; operator-token authentication fails closed, health is degraded with
+`server_token_invalid`, and a redacted configuration error is logged. Removing
+only that key from `secrets.yml` lets startup generate a replacement. Unusable
+permissions on `server.yml` or
 `secrets.yml` also stop startup; a drop-in that cannot be secured is ignored.
 A rejected database URL starts in maintenance mode.
 

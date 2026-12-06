@@ -734,7 +734,7 @@ Additional registered routes include:
 | GET | `/email/templates`, `/email/templates/{name}` | Read email template names or one template. |
 | PUT | `/email/templates/{name}` | Update one email template. |
 | POST | `/email/templates/{name}/reset`, `/email/templates/{name}/preview`, `/email/templates/{name}/test` | Reset, preview, or test a template. |
-| GET, PATCH | `/security/settings`, `/security/ratelimit`, `/security/auth` | Read or update server security, rate-limit, and authentication settings. Authentication-provider mutation and live-test operations currently return `503`. |
+| GET, PATCH | `/security/settings`, `/security/ratelimit`, `/security/auth` | Read or update server security, rate-limit, and authentication settings. The authentication-provider routes above support provider creation, updates, deletion, connection tests, SAML metadata, and certificate actions. |
 | GET, POST, PATCH, DELETE | `/moderation/orgs[/{slug}]`, `/moderation/orgs/invites[/{invite_id}]` | Manage organizations and organization-creation invitations when organizations are enabled. |
 | GET, PATCH | `/{username}/preferences` | Read or update the signed-in administrator's display preferences. |
 

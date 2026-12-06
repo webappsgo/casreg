@@ -32,13 +32,11 @@ Redis-backed distributed deployment is not available.
 OIDC, LDAP, and SAML sign-in flows are available for configured, enabled
 providers, including account onboarding and provider-specific identity
 mapping. Public LDAP and SAML provider catalogs support login selection.
-Server-admin APIs can read configured provider metadata with secrets
-redacted, but provider creation, updates, deletion, live tests, SAML metadata,
-and certificate actions currently return
-`503 AUTH_PROVIDER_MANAGEMENT_UNAVAILABLE`; configure providers in
-`server.yml` or a `server.d/` drop-in. Federation discovery is not enabled,
-and there is no OAuth/OIDC discovery metadata or native application
-association file.
+Server-admin APIs can read and manage provider configuration with secrets
+redacted. They support provider creation, updates, deletion, connection tests,
+SAML metadata, and certificate actions; uploaded SAML private keys are
+encrypted at rest. Federation discovery is not enabled, and there is no
+OAuth/OIDC discovery metadata or native application association file.
 
 Server administrators can create, inspect, update, and delete webhook
 configuration through the API. Webhook delivery and retry processing are not
@@ -60,9 +58,8 @@ The public provider catalogs are `GET /api/{version}/server/auth/ldap` and
 `GET /api/{version}/server/auth/saml`; they return only enabled provider names
 and display names. Server-admin provider metadata is available under
 `/api/{version}/server/{admin_path}/security/auth/{oidc|ldap|saml}/providers`.
-Listing and reading are supported; provider mutations and live provider actions
-return `503` because persistent provider management and sign-in flows are not
-implemented. Webhook configuration CRUD is available under
+Provider configuration, mutation, connection tests, SAML metadata, and
+certificate actions are supported. Webhook configuration CRUD is available under
 `/api/{version}/server/{admin_path}/webhooks`, but it does not trigger event
 delivery.
 

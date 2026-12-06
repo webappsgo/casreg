@@ -61,8 +61,8 @@ application cache, and Loki delivery are not implemented.
 
 The administration UI includes GeoIP, blocklist, allowlist, blocked-IP, and
 cluster-node management pages. Startup database failures expose maintenance
-status and retry details. Cluster join tokens and encrypted bootstrap are
-implemented; leaving a cluster and heartbeat reporting remain unavailable.
+status and retry details. Cluster join tokens, encrypted bootstrap, explicit
+node leave, and shared-database heartbeat reporting are implemented.
 
 The public consent banner supports server-rendered accept, decline, and
 preferences choices, with CSRF protection and compliance audit events. OpenAPI
