@@ -21,8 +21,12 @@ required verification are complete.
   without changing layout; focused tests cover color and Micro rendering. The
   server starts a context-bound terminal size watcher (SIGWINCH on Unix,
   polling on Windows), and the renderer reads the shared size snapshot; focused
-  tests cover the snapshot. Startup logging now emits each bound listener and
-  the operating mode exactly once before the banner. The project does not
+  tests cover the snapshot. The shared `src/mode` AppMode package now applies
+  the `MODE=debug` default and explicit `DEBUG`/`--debug` precedence, drives
+  debug profiling, and supplies the normalized startup mode string; debug is
+  no longer read from `server.yml`. Focused mode, config, and startup-log tests
+  pass. Startup logging emits each bound listener and the operating mode once
+  before the banner. The project does not
   enable PART 33's remote agent binary. Browser E2E captures the real server
   console and verifies one plain startup event per listener/mode/I2P warning,
   no ANSI or emoji in structured logs, and one contiguous banner with the
@@ -105,8 +109,12 @@ required verification are complete.
   requests now resolve their own HTTP origin and autodiscovery suppresses
   clearnet URLs for overlay requests. MCP origin validation uses the shared
   resolver, and requests beneath the configured `server.baseurl` are routed to
-  the existing handlers. Learned-domain state, startup URL reporting, and
-  independent origins in some API helpers remain incomplete.
+  the existing handlers. Learned-domain persistence and atomic refresh from the
+  effective configuration, wildcard inference, and discovery of all configured
+  and learned origins remain incomplete. Passkey registration/authentication
+  now obtain the origin from `PublicPages.BuildOrigin`; activation-origin
+  validation uses the shared trusted-proxy resolver and still builds its link
+  path separately. Independent origins in some API helpers also remain.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -227,16 +235,6 @@ required verification are complete.
   complete handling of consumed-token retries, join-failure recovery,
   first-node remote migration, automated-join prerequisites, and the full
   cluster contract verification remain unfinished.
-- [ ] Finish full setup route parity and complete the wizard/API contracts with
-  paired route coverage. Step 5 now validates and persists manual HTTPS
-  certificate paths or automatic detection and Let’s Encrypt settings; listener
-  changes are explicitly restart-required. The six-step server-rendered flow,
-  generated/custom admin password,
-  one-time API token acknowledgment, branding/config persistence, encrypted
-  backup password, opt-in multi-user setting, setup Bearer API, TOTP enrollment,
-  one-time recovery-key acknowledgment, and two-step browser/API TOTP and
-  recovery-key login with one-time five-minute partial sessions are implemented;
-  browser E2E and setup API tests cover the flow.
 - [ ] Complete user, organization, registry, repository, and OCI authorization:
   ownership, role permissions, additive grants, IDOR protection, lifecycle,
   invitations, quotas, moderation, and route-level contracts. User,
@@ -475,8 +473,10 @@ required verification are complete.
   researcher-visible status notification are implemented. PGP-backed encryption
   and notifications, report thanks management, retention, complete status lifecycle,
   full antispam content/link/strike behavior, and contact API error descriptor
-  parity remain incomplete. AI.md's admin disclosure policy, acknowledgments,
-  and keypair pages/actions are not mounted. Administrator appearance
+  parity remain incomplete. The shared admin disclosure policy editor, public
+  Markdown rendering, config persistence, audit event, and admin API are now
+  mounted; acknowledgments and keypair admin pages/actions remain incomplete.
+  Administrator appearance
   preferences now have a PageRegistry entry and IDEA.md route rows. The GraphQL API is now
   mounted at its versioned and unversioned aliases, and the GraphiQL page uses
   the shared public shell with local licensed assets and a no-JavaScript query
@@ -546,15 +546,6 @@ required verification are complete.
   text on all 249 rendered template submit controls now uses the translated
   `common.loading_submit` key in all six locales, and an embedded-asset test
   enforces it. No-JavaScript retry feedback remains unfinished.
-
-- [ ] Complete the Toast Notifications section of PART 16: the shared page
-  shells now expose configured auto-dismiss durations, position, and a
-  config-hashed runtime stylesheet, and generated CSS is fetched network-first
-  by the service worker. POST redirects with notice/error query values now set
-  a one-use HttpOnly flash cookie; server-rendered shells consume it, translate
-  a safe generic status, and clear it. CSS fades the fallback without
-  JavaScript. A focused test covers one-use delivery; keyboard, timer, and
-  browser no-JavaScript behavior still need full verification.
 
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,

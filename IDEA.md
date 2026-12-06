@@ -117,6 +117,10 @@ paired versioned API contract where one exists.
 | `/server/{admin_path}/{username}/preferences` | `GET` | Manage administrator appearance preferences | — |
 | `/server/{admin_path}/{username}/preferences` | `HEAD` | Administrator appearance preferences metadata | — |
 | `/server/{admin_path}/{username}/preferences` | `POST` | Save administrator appearance preferences | — |
+| `/server/{admin_path}/security/policy` | `GET` | Edit the shared disclosure policy | — |
+| `/server/{admin_path}/security/policy` | `HEAD` | Disclosure policy editor metadata | — |
+| `/server/{admin_path}/security/policy` | `POST` | Save the disclosure policy | `/api/{api_version}/server/{admin_path}/security/policy` |
+| `/server/{admin_path}/security/policy/reset` | `POST` | Reset the disclosure policy to its default | `/api/{api_version}/server/{admin_path}/security/policy` |
 | `/server/{admin_path}/nodes/remove` | `GET` | Review and confirm removal of this node from its cluster | `/api/{api_version}/server/{admin_path}/nodes/{node}` |
 | `/server/{admin_path}/nodes/remove` | `HEAD` | Node removal confirmation metadata | `/api/{api_version}/server/{admin_path}/nodes/{node}` |
 | `/server/{admin_path}/orgs` | `GET` | Review organizations and their registry usage | — |
