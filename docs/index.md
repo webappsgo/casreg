@@ -72,8 +72,9 @@ JavaScript. Bearer-protected MCP routes are available. GraphiQL is available at
 `/server/docs/graphql`; its anonymous schema includes public image search and
 repository tag metadata. Visitor-personalized preference reads,
 preference-import GETs, the GraphQL transport route itself, and redirect-only
-GETs are not GraphQL fields. Other public REST reads still lack GraphQL fields
-in the current schema.
+GETs are not GraphQL fields. Other public JSON reads are represented as
+query fields unless they require authentication, depend on visitor cookies,
+issue one-use values, return binary data, or use a compatibility protocol.
 
 ## Links
 

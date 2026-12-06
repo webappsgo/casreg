@@ -39,6 +39,10 @@ The official project site is the [casreg GitHub repository](https://github.com/w
 - Separate server-admin accounts and sessions, with setup, moderation,
   dashboard, TOTP security, owner-scoped tokens, and profile email/password
   changes.
+- Trusted-proxy-aware URL discovery with validated `DOMAIN` hosts, persistent
+  learned proxy origins, and configured-origin protections for browser handoffs.
+- Optional OIDC, LDAP, and SAML sign-in for users and server administrators,
+  with mapped identities and first-login username confirmation.
 - Local and S3-compatible content-addressed storage. Linux NFS requires an
   already mounted export whose source the server verifies.
 - Installable PWA with build-stamped updates and offline fallbacks for eligible

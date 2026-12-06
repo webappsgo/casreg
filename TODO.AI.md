@@ -104,28 +104,45 @@ required verification are complete.
   now use the request-aware builder, with SAML cache entries keyed by origin.
   Email-template preview URLs also use the shared builder. A single `DOMAIN`
   no longer authorizes an inferred
-  wildcard before trusted learning. Discovery falls back through `DOMAIN`, `os.Hostname()`,
-  `$HOSTNAME`, and sorted global IPv6/IPv4 interface addresses. Tor and I2P
+  wildcard before trusted learning. Discovery falls back through `DOMAIN`,
+  `os.Hostname()`, `$HOSTNAME`, and cached public addresses discovered through
+  ordered external IPv4/IPv6 lookup services, with local global IPv6 only as
+  fallback. Tor and I2P
   requests now resolve their own HTTP origin and autodiscovery suppresses
   clearnet URLs for overlay requests. MCP origin validation uses the shared
   resolver, and requests beneath the configured `server.baseurl` are routed to
-  the existing handlers. Learned-domain persistence and atomic refresh from the
-  effective configuration, wildcard inference, and discovery of all configured
-  and learned origins remain incomplete. Passkey registration/authentication
+  the existing handlers. CSRF, contact, MCP, and WebSocket own-origin checks no
+  longer trust request `Host`; they use configured, learned, overlay, or local
+  node identities, and wildcard CORS never establishes own-origin trust.
+  Learned-origin storage now persists the trusted-proxy scheme and uses it for
+  CORS and startup URL resolution after restart. Learned-origin storage,
+  trusted-proxy CORS loading, daily retention, and admin display are implemented;
+  wildcard inference uses the configured sample window and minimum. The startup
+  path emits one warning when no safe origin resolves. DOMAIN hostname
+  validation now applies production public-suffix rules and development-only
+  exceptions to URL, CORS, redirect, TLS/ACME, contact, and client discovery
+  consumers; IP and overlay addresses are rejected as DOMAIN entries.
+  `server.public_origin` now uses the same mode-aware hostname rules while
+  allowing private and loopback IP literals, and its setting, admin-save, and
+  URL-resolution paths share that validation. Configuration docs and focused
+  tests cover the production, development, clearnet, overlay, and local cases.
+  Atomic
+  refresh from effective configuration and discovery across all configured and
+  learned origins remain incomplete. Passkey registration/authentication
   now obtain the origin from `PublicPages.BuildOrigin`; activation-origin
   validation uses the shared trusted-proxy resolver and still builds its link
   path separately. Independent origins in some API helpers also remain.
   The URL Detection defaults, YAML loading, validation, and effective-source
   writer are implemented; atomic refresh is not. The `/server/{admin_path}/url`
-  editor is now mounted and saves the settings; learned-origin records are not
-  modeled. AI.md also omits that required page from its
+  editor is mounted and saves the settings. AI.md also omits that required page from its
   exhaustive admin-page route registry; the contradiction is recorded in the
   parent `TODO.SERVER.md`. The latest AI.md removes `PUBLIC_ORIGIN` as an
   environment input; config loading now ignores it. DOMAIN entries now share
   one normalizer across config, URL resolution, TLS/ACME, redirects, contact
   checks, and client autodiscovery; focused normalization and removed-env
-  regression coverage is in place. Remaining DOMAIN validation and persisted
-  trusted-proxy scheme learning are still part of the unfinished resolver.
+  regression coverage is in place. Remaining work includes atomic resolver
+  refresh, discovery across all configured and learned origins, required URL
+  helper APIs, and independent origins in API helpers.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -612,8 +629,8 @@ required verification are complete.
   yet verified together. Required task callbacks for scheduled backups,
   keyserver retry, CVE refresh, and cluster heartbeat remain incomplete, as do
   admin controls and restart/catch-up verification. `public_ip_refresh` now
-  caches sorted public interface addresses at startup and every 12 hours;
-  focused app and handler tests pass, with broader scheduler integration open.
+  refreshes cached public addresses at startup and every 12 hours using the
+  required external lookup order; integration verification remains open.
   The required five-minute `healthcheck_self` task is also registered; its
   bounded
   local request verifies the prefixed health API over the configured listener;

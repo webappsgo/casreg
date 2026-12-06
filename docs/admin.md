@@ -164,9 +164,10 @@ schedule, run it immediately, and enable or disable it when the task permits.
 Each mutation uses a CSRF-protected form and returns to the task detail page.
 
 The URL Detection page at `/server/{admin_path}/url` edits the trusted-proxy
-learning controls and `server.public_origin`. It currently lists normalized
-`DOMAIN` entries; persistence and display of dynamically learned proxy origins
-remain unfinished.
+learning controls and `server.public_origin`. It lists normalized `DOMAIN`
+entries and persisted trusted-proxy host observations while learning is
+enabled. The inferred wildcard uses the configured sample window and minimum
+when `DOMAIN` has zero or one entry.
 
 The Server Admin area is server-rendered. Its mounted pages include the
 dashboard and first-run wizard; administrator invites and account management;
@@ -225,9 +226,10 @@ plaintext. The administrator profile page issues or regenerates the dedicated
 verification; adopting an existing admin token preserves its value and shows
 no secret.
 
-The server pages expose the operations implemented by their handlers; they do
-not provide a UI for every API operation. Audit records are read-only in the
-viewer, and audit exports are supported. The `/security/auth` page displays
+Server-rendered forms are the browser interface for user-facing changes.
+Machine-only and protocol-compatibility operations do not have browser forms.
+Audit records are read-only in the viewer, and audit exports are supported.
+The `/security/auth` page displays
 the shared password policy and provides a CSRF-protected, no-JavaScript form
 to update it using the authentication API's validation and compliance floors.
 Its OIDC, LDAP, and SAML pages manage providers,

@@ -140,7 +140,8 @@ that imports preferences by writing cookies are not GraphQL fields; neither
 are the GraphQL transport route, redirect-only GET routes, or API description
 documents. The typed `apiRoot` field exposes the versioned API root discovery
 document. Other public REST
-reads still lack GraphQL resolvers in the current schema. A GET without a
+public JSON reads that are not authenticated, personalized, stateful, binary,
+or protocol-compatibility responses have query fields. A GET without a
 `query` returns usage text.
 The GraphiQL page and its pinned React/GraphiQL assets are served locally, and a
 native GET form remains available with JavaScript disabled.
@@ -198,6 +199,16 @@ Browser user sessions are available through the shared login flow.
 | POST | `/api/{version}/server/auth/verify` | Public; consumes a single-use email verification token |
 | POST | `/api/{version}/server/auth/refresh` | Public |
 | GET | `/api/{version}/server/auth/check` | Bearer only; returns the credential kind, never the token |
+| GET | `/api/{version}/server/auth/oidc/{provider}` | Begin OIDC login; returns a browser redirect URL and short-lived request ID |
+| POST | `/api/{version}/server/auth/oidc/{provider}/callback` | Exchange the browser-completed OIDC transaction for a session token |
+| GET | `/api/{version}/server/auth/ldap` | List enabled LDAP providers and display names |
+| POST | `/api/{version}/server/auth/ldap/{provider}` | Authenticate against LDAP; a new account may require browser username confirmation |
+| POST | `/api/{version}/server/auth/ldap/{provider}/exchange` | Exchange a completed LDAP onboarding transaction for a session token |
+| GET | `/api/{version}/server/auth/saml` | List enabled SAML providers and display names |
+| GET | `/api/{version}/server/auth/saml/{provider}` | Begin SAML login; returns a browser redirect URL and short-lived request ID |
+| GET | `/api/{version}/server/auth/saml/{provider}/metadata` | Return service-provider metadata XML |
+| POST | `/api/{version}/server/auth/saml/{provider}/exchange` | Exchange the browser-completed SAML transaction for a session token |
+| POST | `/api/{version}/server/auth/saml/{provider}/slo` | End the current session and return an optional IdP logout redirect URL |
 
 Successful API login returns an `adm_` server-admin or `usr_` regular-user
 Bearer token named `login` with the configured JWT expiry (24 hours by
@@ -221,6 +232,32 @@ the API request includes its partial token; primary login uses discoverable
 credentials. Challenges are short-lived and single-use.
 Browser user sessions open `/users`; server-admin sessions open the
 administration dashboard.
+
+External provider API routes are mounted only for enabled providers (the LDAP
+and SAML catalogs appear when at least one provider of that type is enabled).
+OIDC and SAML use a system browser for provider sign-in; the client starts a
+transaction through the API and polls the matching exchange route until the
+browser callback completes. LDAP authenticates credentials directly; a new
+external account uses a short-lived browser handoff to confirm its username
+before the exchange returns a token. The same configured identity mappings
+can provision regular users and server administrators. New regular users
+complete username confirmation on first sign-in, including when the mapped
+name is available. Browser routes are under `/server/auth/oidc/*`,
+`/server/auth/ldap/*`, and `/server/auth/saml/*`; SAML also exposes the ACS
+POST and logout callbacks used by the identity provider. See
+[Integrations](integrations.md#external-services-and-protocols) for provider
+configuration and protocol details.
+
+Browser login routes include `GET /server/auth/oidc/{provider}` and
+`GET /server/auth/oidc/{provider}/callback`; `GET /server/auth/ldap` lists
+providers, and `GET` or `POST /server/auth/ldap/{provider}` displays or submits
+the login form. SAML uses `GET /server/auth/saml` for its provider list,
+`GET /server/auth/saml/{provider}` to start login,
+`POST /server/auth/saml/{provider}/acs` for the identity provider's assertion,
+and `GET /server/auth/saml/{provider}/metadata` for SP metadata. SAML logout
+uses `/server/auth/saml/{provider}/slo` and the GET/POST
+`/server/auth/saml/{provider}/slo/callback` protocol endpoint. The shared
+`/server/auth/external/username` page handles first-login username confirmation.
 
 When a password expires or an account password is temporary, login creates a
 restricted session marked `must_change_password` and sends the browser to

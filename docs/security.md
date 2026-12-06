@@ -51,12 +51,29 @@ single-use, and are checked against the resolved request origin and relying
 party ID. Sensitive user data operations require a fresh password and, when
 configured, a fresh TOTP or passkey proof bound to the current session.
 
+Configured OIDC, LDAP, and SAML providers can authenticate regular users and
+server administrators according to the provider's user and role mappings.
+Providers are managed by server administrators under
+`/server/{admin_path}/security/auth/`. OIDC and SAML sign-in use a browser
+redirect; LDAP uses a provider-specific login form. A new external user must
+confirm a username on first sign-in, even when the mapped name is available.
+The API client flow uses short-lived, single-use transactions to hand browser
+authentication back to the client. See [Integrations](integrations.md) and
+[API](api.md#authentication) for the routes and flow details.
+
 ## Network settings
 
 Configure `web.cors` with the intended browser origins and
 `server.trusted_proxies` only for trusted proxy addresses. Do not trust
 forwarded headers from arbitrary clients. The server binds to `0.0.0.0` by
 default; firewall or proxy it as appropriate.
+
+Browser state-changing requests use CSRF tokens and same-site cookies. When a
+request supplies an `Origin`, the server checks it against its own configured
+or trusted learned origins; it never treats the request `Host` alone as proof
+that an origin belongs to the server. MCP and browser WebSocket handshakes use
+the same own-origin check, while MCP may also use an explicitly allowed CORS
+origin. A wildcard CORS setting does not make an origin an own origin.
 
 ## Security reporting and discovery
 

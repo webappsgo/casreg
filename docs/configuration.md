@@ -109,7 +109,7 @@ changes do not replace saved values.
 |---|---|
 | `NO_COLOR` | Disable ANSI color and emojis when non-empty; no setting or flag overrides it. |
 | `TERM` | Terminal type; `dumb` disables ANSI color and emojis. |
-| `DOMAIN` | Comma-separated hostnames; entries are normalized to bare, lowercase hosts, duplicates collapse, and the first valid name is primary. A supplied HTTP(S) scheme, path, query, fragment, port, or trailing dot is removed; only HTTP(S) schemes are accepted and do not set the URL scheme. |
+| `DOMAIN` | Comma-separated hostnames; entries are normalized to bare, lowercase hosts, duplicates collapse, and the first valid name is primary. A supplied HTTP(S) scheme, path, query, fragment, port, or trailing dot is removed; only HTTP(S) schemes are accepted and do not set the URL scheme. Production requires a public ICANN hostname; development also permits dotted internal names, `localhost`, and the exact project name. IP and overlay addresses are not `DOMAIN` entries. |
 | `HOSTNAME` | Operating-system or container hostname fallback after `os.Hostname()`; not stored as a setting. |
 | `PORT` | Listen port or HTTP,HTTPS pair; `--port` takes precedence. |
 | `LISTEN` | Listen address; `--address` takes precedence. |
@@ -198,7 +198,7 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.port` | Integer or string port pair | Random available port in `64000–64999` | Yes | HTTP port, or quoted `HTTP,HTTPS` pair. |
 | `server.address` | String | `[::]` (IPv4 fallback when unavailable) | Yes | Local address bound by the listeners. |
 | `server.fqdn` | String | Detected host name | No | Host name recorded at first run for operator reference; it is not a URL source. |
-| `server.public_origin` | URL string | Empty | No | Fixed origin for account activation links. It must be an absolute origin without a path, query, fragment, or user information. Clearnet origins require HTTPS; HTTP is allowed for loopback, private, and overlay hosts. Set it in this file or the URL Detection page; there is no environment variable. |
+| `server.public_origin` | URL string | Empty | No | Fixed origin for account activation links. It must be an absolute origin without a path, query, fragment, or user information, and its host must pass the same production/development hostname rules as `DOMAIN`; private and loopback IP literals are allowed. Clearnet origins require HTTPS; HTTP is allowed for loopback, private, and overlay hosts. Set it in this file or the URL Detection page; there is no environment variable. |
 | `server.url_detection.learning` | Boolean | `true` | No | Learn domain patterns from trusted-proxy requests. |
 | `server.url_detection.min_samples` | Integer | `3` | No | Minimum samples used for wildcard inference. |
 | `server.url_detection.sample_window` | Duration | `5m` | No | Sample collection window. |
@@ -234,11 +234,16 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.ssl.letsencrypt.dns_credentials` | String map | Empty | No | Provider environment values, encrypted at rest in `secrets.yml`. |
 
 `DOMAIN` is a comma-separated list of hostnames; entries are normalized before
-validation, and the first valid entry is the fallback host. For each request, host and scheme headers are honored
+validation, and the first valid entry is the fallback host. In production,
+entries must have a public ICANN suffix; private-use names, single-label hosts,
+and IP addresses are rejected with a warning. Development mode permits dotted
+internal names, `localhost`, and the exact project name. Tor and I2P addresses
+are managed by their respective services and must not be put in `DOMAIN`.
+For each request, host and scheme headers are honored
 only when the immediate peer is a configured trusted proxy. The resolver checks
 `X-Forwarded-Host`, `X-Real-Host`, and `X-Original-Host`, then the request host
 (restricted to `DOMAIN` when the list is set), then `DOMAIN`, `os.Hostname()`,
-`HOSTNAME`, and global interface addresses. `server.fqdn` is recorded for
+`HOSTNAME`, and cached public IP addresses. `server.fqdn` is recorded for
 operator reference and does not participate in URL resolution. Scheme uses
 `X-Forwarded-Proto`,
 `X-Forwarded-Ssl`, and `X-Url-Scheme` before the connection scheme. A configured
@@ -249,6 +254,13 @@ proxy scheme, then HTTP. Onion/I2P request-origin selection and the exposed
 address entries on discovery are implemented.
 Trusted-proxy host learning narrows CORS origins at runtime; the startup banner
 reports the resolved documentation and setup URLs.
+
+Public IP discovery runs at startup and every 12 hours. It queries, in order,
+`ifcfg.us`, `ifconfig.co`, `ifconfig.me`, `api.ipify.org`, `icanhazip.com`,
+and `checkip.amazonaws.com` over plain HTTP, separately over IPv4 and IPv6.
+Only HTTP 200 responses containing a bare IP address are accepted. If no
+service answers over IPv6, the first global unicast IPv6 interface address is
+used; IPv4 interface addresses are not used as a fallback.
 
 ## HTTP and HTTPS listeners
 
@@ -1160,7 +1172,7 @@ a ten-minute minimum.
 | `update_check` | `true` | `0 6 * * *` | `false` | Checks the configured update channel. |
 | `privacy_request_worker` | `true` | `@every 1m` | `false` | Processes queued privacy requests. |
 | `privacy_request_cleanup` | `true` | `45 3 * * *` | `false` | Removes expired privacy request data. |
-| `public_ip_refresh` | `true` | `@every 12h` | `false` | Refreshes interface-derived public IP addresses. |
+| `public_ip_refresh` | `true` | `@every 12h` | `false` | Looks up one public address per family through the ordered external services; local global IPv6 is used only when no lookup answers over IPv6. |
 | `ip_block_cleanup` | `true` | `@every 1m` | `false` | Removes expired IP blocks. |
 | `cluster_heartbeat` | `true` | `@every 30s` | `false` | Refreshes node heartbeat data. |
 

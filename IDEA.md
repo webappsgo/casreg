@@ -501,7 +501,7 @@ surfaces and retain their externally specified paths and wire formats.
 | `PUT` | `/api/{api_version}/support/tickets/drafts/{id}` | Draft owner | - | Save a ticket draft | - | Replaces the draft fields while it remains unsubmitted |
 | `POST` | `/api/{api_version}/support/tickets/{id}/submit` | Draft owner | - | Submit a ticket draft | - | Publishes a complete draft to the support queue |
 | `POST` | `/api/{api_version}/support/guest-tickets` | Public | - | Create a guest ticket | - | Creates a pending draft and emails an address-verification link |
-| `GET` | `/api/{api_version}/support/verify` | Public bearer link | - | Read guest email verification and ticket status without changing it | apiV1SupportVerify | Accepts the one-time token in the Authorization bearer header or query parameter |
+| `GET` | `/api/{api_version}/support/verify` | Public bearer link | - | Read guest email verification and ticket status without changing it | Authenticated | A one-time capability token is required in the Authorization bearer header or query parameter; GraphQL does not accept token-gated reads |
 | `POST` | `/api/{api_version}/support/verify` | Public bearer link | Confirm guest email or post a ticket reply | - | Accepts `action=verify\|reply`; uses the one-time token from the Authorization bearer header or query parameter |
 | `POST` | `/api/{api_version}/support/bot/prescreen` | Public | - | Get deterministic support suggestions | - | Accepts an issue description and prior attempts; does not create a ticket |
 | `GET` | `/api/{api_version}/support/docs` | Public for public articles; support/admin for internal articles | - | List knowledge-base articles | apiV1SupportDocs | Accepts category/search/page filters; returns article summaries |
