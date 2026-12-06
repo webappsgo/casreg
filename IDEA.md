@@ -18,6 +18,9 @@ resource_label_plural: images
 ### Product scope & non-goals
 
 **In scope:**
+- Honor `Sec-GPC: 1` on every request as a privacy opt-out, disable optional
+  cookies and tracking for that request, record the compliance event, and serve
+  `/.well-known/gpc.json`.
 - Full Docker Registry HTTP API V2 (distribution spec) compliance
 - OCI Distribution Specification compliance including the OCI Referrers API
 - Incus REST API compliance (`/1.0/images`, `/1.0/operations`, `/1.0/` server info) for authenticated push and pull
@@ -114,6 +117,84 @@ paired versioned API contract where one exists.
 | `/server/{admin_path}/{username}/preferences` | `GET` | Manage administrator appearance preferences | — |
 | `/server/{admin_path}/{username}/preferences` | `HEAD` | Administrator appearance preferences metadata | — |
 | `/server/{admin_path}/{username}/preferences` | `POST` | Save administrator appearance preferences | — |
+| `/server/{admin_path}/nodes/remove` | `GET` | Review and confirm removal of this node from its cluster | `/api/{api_version}/server/{admin_path}/nodes/{node}` |
+| `/server/{admin_path}/nodes/remove` | `HEAD` | Node removal confirmation metadata | `/api/{api_version}/server/{admin_path}/nodes/{node}` |
+| `/server/{admin_path}/orgs` | `GET` | Review organizations and their registry usage | — |
+| `/server/{admin_path}/orgs` | `HEAD` | Organization administration metadata | — |
+| `/server/{admin_path}/orgs/registries` | `GET` | Review registries owned by organizations | — |
+| `/server/{admin_path}/orgs/registries` | `HEAD` | Organization registry metadata | — |
+| `/server/{admin_path}/scheduler/{id}` | `GET` | Review and edit one scheduled task | `/api/{api_version}/server/{admin_path}/scheduler/{id}` |
+| `/server/{admin_path}/scheduler/{id}` | `HEAD` | Scheduled task page metadata | `/api/{api_version}/server/{admin_path}/scheduler/{id}` |
+| `/server/{admin_path}/stats` | `GET` | Review registry activity and image statistics | `/api/{api_version}/server/{admin_path}/stats` |
+| `/server/{admin_path}/stats` | `HEAD` | Registry statistics page metadata | `/api/{api_version}/server/{admin_path}/stats` |
+| `/server/{admin_path}/storage` | `GET` | Review storage use and eligible garbage-collection candidates | `/api/{api_version}/server/{admin_path}/storage` |
+| `/server/{admin_path}/storage` | `HEAD` | Storage administration page metadata | `/api/{api_version}/server/{admin_path}/storage` |
+| `/server/{admin_path}/scheduler/{id}` | `POST` | Save scheduled-task settings | `/api/{api_version}/server/{admin_path}/scheduler/{id}` |
+| `/server/docs` | `GET` | Browse project documentation | — |
+| `/server/docs` | `HEAD` | Documentation index metadata | — |
+| `/server/docs/{id}` | `GET` | Read a project documentation article | — |
+| `/server/docs/{id}` | `HEAD` | Documentation article metadata | — |
+| `/users/{username}` | `GET` | View a public user profile | `/api/{api_version}/users/{username}` |
+| `/users/{username}` | `HEAD` | Public user profile metadata | `/api/{api_version}/users/{username}` |
+| `/{username}` | `GET` | View the public profile vanity URL | `/api/{api_version}/users/{username}` |
+| `/{username}` | `HEAD` | Public profile vanity URL metadata | `/api/{api_version}/users/{username}` |
+| `/server/auth/2fa` | `POST` | Complete the shared login second-factor challenge | `/api/{api_version}/server/auth/2fa` |
+| `/server/auth/passkey/challenge` | `POST` | Start passkey login verification | `/api/{api_version}/server/auth/passkey/challenge` |
+| `/server/auth/passkey/verify` | `POST` | Verify the passkey login response | `/api/{api_version}/server/auth/passkey/verify` |
+| `/server/auth/recovery/use` | `POST` | Complete login with a one-time recovery key | `/api/{api_version}/server/auth/recovery/use` |
+| `/server/auth/username/forgot` | `POST` | Request a username reminder | `/api/{api_version}/server/auth/username/forgot` |
+| `/users` | `POST` | Save the signed-in user's profile | `/api/{api_version}/users` |
+| `/users/security/2fa/start` | `POST` | Start TOTP enrollment | `/api/{api_version}/users/security/2fa/start` |
+| `/users/security/2fa/verify` | `POST` | Verify TOTP enrollment | `/api/{api_version}/users/security/2fa/verify` |
+| `/users/security/2fa/disable` | `POST` | Disable two-factor authentication | `/api/{api_version}/users/security/2fa/disable` |
+| `/users/security/password` | `POST` | Change the signed-in user's password | `/api/{api_version}/users/security/password` |
+| `/users/security/sessions/{session_id}/revoke` | `POST` | Revoke one of the signed-in user's sessions | `/api/{api_version}/users/security/sessions/{session_id}` |
+| `/users/security/passkeys/registration/start` | `POST` | Start passkey registration | `/api/{api_version}/users/security/passkeys/registration/start` |
+| `/users/security/passkeys/registration/complete` | `POST` | Complete passkey registration | `/api/{api_version}/users/security/passkeys/registration/complete` |
+| `/users/security/passkeys/{passkey_id}/revoke` | `POST` | Revoke one of the signed-in user's passkeys | `/api/{api_version}/users/security/passkeys/{passkey_id}` |
+| `/users/tokens` | `POST` | Create a user API token | `/api/{api_version}/users/tokens` |
+| `/users/tokens/{token_id}/delete` | `POST` | Revoke a user API token | `/api/{api_version}/users/tokens/{token_id}` |
+| `/users/tokens/{token_id}/rotate` | `POST` | Rotate a user API token and show its replacement once | `/api/{api_version}/users/tokens/{token_id}/rotate` |
+| `/server/{admin_path}/storage` | `POST` | Queue storage garbage collection after administrator reauthentication and typed confirmation | — |
+| `/orgs` | `GET` | List the signed-in user's organizations | `/api/{api_version}/orgs` |
+| `/orgs` | `HEAD` | Organization list metadata | `/api/{api_version}/orgs` |
+| `/orgs` | `POST` | Create an organization | `/api/{api_version}/orgs` |
+| `/orgs/new` | `GET` | Render the organization creation form | `/api/{api_version}/orgs` |
+| `/orgs/new` | `HEAD` | Organization creation page metadata | `/api/{api_version}/orgs` |
+| `/orgs/{slug}` | `GET` | View an organization profile | `/api/{api_version}/orgs/{slug}` |
+| `/orgs/{slug}` | `HEAD` | Organization profile metadata | `/api/{api_version}/orgs/{slug}` |
+| `/orgs/{slug}/settings` | `GET` | View organization settings | `/api/{api_version}/orgs/{slug}/settings` |
+| `/orgs/{slug}/settings` | `HEAD` | Organization settings metadata | `/api/{api_version}/orgs/{slug}/settings` |
+| `/orgs/{slug}/settings` | `POST` | Save organization settings | `/api/{api_version}/orgs/{slug}/settings` |
+| `/orgs/{slug}/transfer` | `POST` | Transfer organization ownership | `/api/{api_version}/orgs/{slug}/transfer` |
+| `/orgs/{slug}/delete` | `POST` | Delete the organization after typed confirmation | `/api/{api_version}/orgs/{slug}` |
+| `/orgs/{slug}/members` | `GET` | View organization members | `/api/{api_version}/orgs/{slug}/members` |
+| `/orgs/{slug}/members` | `HEAD` | Organization member list metadata | `/api/{api_version}/orgs/{slug}/members` |
+| `/orgs/{slug}/members` | `POST` | Add an organization member | `/api/{api_version}/orgs/{slug}/members` |
+| `/orgs/{slug}/members/invite` | `GET` | Render the organization member invitation form | `/api/{api_version}/orgs/{slug}/invites` |
+| `/orgs/{slug}/members/invite` | `HEAD` | Organization invitation page metadata | `/api/{api_version}/orgs/{slug}/invites` |
+| `/orgs/{slug}/members/invite` | `POST` | Invite a member to the organization | `/api/{api_version}/orgs/{slug}/invites` |
+| `/orgs/{slug}/members/{member_id}/role` | `POST` | Change an organization member's role | `/api/{api_version}/orgs/{slug}/members/{member_id}` |
+| `/orgs/{slug}/members/{member_id}/remove` | `POST` | Remove an organization member | `/api/{api_version}/orgs/{slug}/members/{member_id}` |
+| `/orgs/{slug}/members/leave` | `POST` | Leave the organization | `/api/{api_version}/orgs/{slug}/members/me` |
+| `/orgs/{slug}/invites/{invite_id}/revoke` | `POST` | Revoke an organization invitation | `/api/{api_version}/orgs/{slug}/invites/{invite_id}` |
+| `/orgs/{slug}/tokens` | `GET` | View organization API tokens | `/api/{api_version}/orgs/{slug}/tokens` |
+| `/orgs/{slug}/tokens` | `HEAD` | Organization token list metadata | `/api/{api_version}/orgs/{slug}/tokens` |
+| `/orgs/{slug}/tokens` | `POST` | Create an organization API token | `/api/{api_version}/orgs/{slug}/tokens` |
+| `/orgs/{slug}/tokens/{token_id}/rotate` | `POST` | Rotate an organization API token | `/api/{api_version}/orgs/{slug}/tokens/{token_id}/rotate` |
+| `/orgs/{slug}/tokens/{token_id}/revoke` | `POST` | Revoke an organization API token | `/api/{api_version}/orgs/{slug}/tokens/{token_id}` |
+| `/orgs/{slug}/security` | `GET` | View organization security settings | `/api/{api_version}/orgs/{slug}/security` |
+| `/orgs/{slug}/security` | `HEAD` | Organization security page metadata | `/api/{api_version}/orgs/{slug}/security` |
+| `/orgs/{slug}/security/sessions` | `GET` | View active organization member sessions | `/api/{api_version}/orgs/{slug}/security/sessions` |
+| `/orgs/{slug}/security/sessions` | `HEAD` | Organization sessions page metadata | `/api/{api_version}/orgs/{slug}/security/sessions` |
+| `/orgs/{slug}/security/sessions/{session_id}/revoke` | `POST` | Revoke an organization member session | `/api/{api_version}/orgs/{slug}/security/sessions/{session_id}` |
+| `/orgs/{slug}/security/audit` | `GET` | View the organization audit log | `/api/{api_version}/orgs/{slug}/security/audit` |
+| `/orgs/{slug}/security/audit` | `HEAD` | Organization audit page metadata | `/api/{api_version}/orgs/{slug}/security/audit` |
+| `/orgs/{slug}/security/audit/export` | `GET` | View and request an organization audit export | `/api/{api_version}/orgs/{slug}/security/audit/export` |
+| `/orgs/{slug}/security/audit/export` | `HEAD` | Organization audit export page metadata | `/api/{api_version}/orgs/{slug}/security/audit/export` |
+| `/orgs/{slug}/security/audit/export` | `POST` | Request an organization audit export | `/api/{api_version}/orgs/{slug}/security/audit/export` |
+| `/orgs/{slug}/security/audit/export/{export_id}` | `GET` | Download a completed audit export | `/api/{api_version}/orgs/{slug}/security/audit/export/{export_id}` |
+| `/orgs/{slug}/security/audit/export/{export_id}` | `HEAD` | Audit export download metadata | `/api/{api_version}/orgs/{slug}/security/audit/export/{export_id}` |
 | `/support/tickets` | `GET` | List the signed-in user's tickets or the support queue | `/api/{api_version}/support/tickets` |
 | `/support/tickets` | `HEAD` | Support ticket list metadata | `/api/{api_version}/support/tickets` |
 | `/support/tickets` | `POST` | Submit a ticket using the no-JavaScript form | `/api/{api_version}/support/tickets` |
@@ -127,6 +208,7 @@ paired versioned API contract where one exists.
 | `/support/verify` | `POST` | Confirm guest email or post a guest ticket reply using the one-time email token and CSRF token | `/api/{api_version}/support/verify` |
 | `/support/docs` | `GET` | Search public knowledge-base articles and categories | `/api/{api_version}/support/docs` |
 | `/support/docs` | `HEAD` | Knowledge-base index metadata | `/api/{api_version}/support/docs` |
+| `/support/docs` | `POST` | Create a support knowledge-base article | `/api/{api_version}/support/docs` |
 | `/support/docs/{id}` | `GET` | Read a public or support-only knowledge-base article | `/api/{api_version}/support/docs/{id}` |
 | `/support/docs/{id}` | `HEAD` | Knowledge-base article metadata | `/api/{api_version}/support/docs/{id}` |
 | `/support/docs/{id}` | `POST` | Save an authorized article edit | `/api/{api_version}/support/docs/{id}` |

@@ -658,6 +658,13 @@ required verification are complete.
   conformance remain. Public HTML now renders a configured,
   CSRF-protected consent banner and persists accept/decline/save choices in a
   server-readable cookie; category controls honor their enabled configuration.
+  CCPA opt-out now downgrades the consent cookie to essential-only, and
+  `Sec-GPC: 1` overrides stored consent in request-time consent checks. GPC
+  requests now receive a compliance audit event, the preferences page displays
+  the signal, consent writes are forced to essential-only, and
+  `/.well-known/gpc.json` is mounted. Full request-wide opt-out enforcement
+  remains unfinished: suppress nonessential cookies on every response path and
+  disable tracking scripts or providers for GPC requests.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered
   admin pages; user token management lives on `/users/tokens`, and shared
   browser login sessions are implemented. Server-admin token controls and
