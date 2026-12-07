@@ -1542,7 +1542,7 @@ func TestDatabaseURLSchemeSelectsTheConnectionDriver(t *testing.T) {
 }
 
 func TestPostgresDatabaseURLAcceptsUnixSocketHostQuery(t *testing.T) {
-	cfg := &Config{Database: DatabaseConfig{URL: "postgresql://casreg:password@/casreg?host=%2Frun%2Fpostgresql"}}
+	cfg := &Config{Database: DatabaseConfig{URL: "postgresql://casreg@/casreg?host=%2Frun%2Fpostgresql"}}
 	if err := applyDatabaseURL(cfg); err != nil {
 		t.Fatalf("applyDatabaseURL() rejected PostgreSQL socket URL: %v", err)
 	}
