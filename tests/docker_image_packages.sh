@@ -2,6 +2,7 @@
 set -eu
 
 image="${1:?usage: docker_image_packages.sh IMAGE}"
+script_dir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)"
 project_name="${PROJECT_NAME:-casreg}"
 bootstrap_timeout="${CASREG_TOR_BOOTSTRAP_TIMEOUT:-180}"
 suffix="$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
@@ -9,6 +10,8 @@ container_name="${project_name}-${suffix}"
 probe_name="${container_name}-probe"
 network_name="${project_name}-${suffix}-health"
 network_created=0
+# shellcheck disable=SC1091
+. "$script_dir/health_json.sh"
 
 # shellcheck disable=SC2329
 __cleanup() {
@@ -52,10 +55,7 @@ docker run --detach --name "$probe_name" --network host --memory=128m --cpus=0.5
 __read_tor_status() {
   body="$(docker exec "$probe_name" curl -q -fsS --max-time 5 -H 'Accept: application/json' \
     "http://127.0.0.1:$host_port/api/v1/server/healthz" 2>/dev/null)" || return 1
-  tor_data="$(printf '%s' "$body" | tr -d '\n' | sed -n 's/.*"tor"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')"
-  tor_status="$(printf '%s' "$tor_data" | sed -n 's/.*"status"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p')"
-  [ -n "$tor_status" ] || return 1
-  printf '%s' "$tor_status"
+  casreg_tor_status_from_health "$body"
 }
 
 startup_deadline=$(awk -v now="$(date +%s)" 'BEGIN { print now + 60 }')
