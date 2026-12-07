@@ -760,6 +760,45 @@ func TestGraphQLRoutesServePublicQueriesAndExplorer(t *testing.T) {
 	}
 }
 
+func TestPublicPagesRenderHTMLThroughRouter(t *testing.T) {
+	cfg := &config.Config{
+		Version:     "test",
+		Application: config.ApplicationConfig{Name: "casreg"},
+		Server:      config.ServerConfig{APIVersion: "v1", AdminPath: "administration"},
+	}
+	router, err := NewRouter(cfg, nil, nil, metrics.NewStats(), metrics.NewExporter("test", "commit", "epoch", time.Now(), nil, cfg), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, page := range []struct {
+		path string
+		text string
+	}{
+		{path: "/server/about", text: "About"},
+		{path: "/server/privacy", text: "Privacy"},
+		{path: "/server/terms", text: "Terms"},
+		{path: "/server/help", text: "Help"},
+		{path: "/server/security", text: "Security"},
+		{path: "/server/security/policy", text: "Security"},
+		{path: "/server/docs/graphql", text: "GraphQL"},
+		{path: "/server/docs/swagger", text: "API"},
+	} {
+		t.Run(page.path, func(t *testing.T) {
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, page.path, nil))
+			if response.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want %d: %s", page.path, response.Code, http.StatusOK, response.Body.String())
+			}
+			if contentType := response.Header().Get("Content-Type"); !strings.HasPrefix(contentType, "text/html") {
+				t.Fatalf("GET %s content type = %q, want text/html", page.path, contentType)
+			}
+			if !strings.Contains(response.Body.String(), page.text) {
+				t.Fatalf("GET %s body does not contain page marker %q", page.path, page.text)
+			}
+		})
+	}
+}
+
 func TestVersionedAPIRootMatchesAutodiscoverAndCanonicalizesSlash(t *testing.T) {
 	cfg := &config.Config{Version: "test", Application: config.ApplicationConfig{Name: "casreg"}, Server: config.ServerConfig{APIVersion: "v1", AdminPath: "administration", PublicOrigin: "https://registry.example.com"}}
 	router, err := NewRouter(cfg, nil, nil, metrics.NewStats(), metrics.NewExporter("test", "commit", "epoch", time.Now(), nil, cfg), time.Now())
