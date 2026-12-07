@@ -110,9 +110,8 @@ required verification are complete.
   path separately. Independent origins in some API helpers also remain.
   The URL Detection defaults, YAML loading, validation, and effective-source
   writer are implemented; atomic refresh is not. The `/server/{admin_path}/url`
-  editor is mounted and saves the settings. AI.md also omits that required page from its
-  exhaustive admin-page route registry; the contradiction is recorded in the
-  parent `TODO.SERVER.md`. The latest AI.md removes `PUBLIC_ORIGIN` as an
+  editor is mounted and saves the settings; AI.md inventories it in the
+  required admin-page registry. The latest AI.md removes `PUBLIC_ORIGIN` as an
   environment input; config loading now ignores it. DOMAIN entries now share
   one normalizer across config, URL resolution, TLS/ACME, redirects, contact
   checks, and client autodiscovery; focused normalization and removed-env
