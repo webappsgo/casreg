@@ -2439,7 +2439,6 @@
   "admin_compliance.breaches.notice_failed": "تعذر إكمال الإجراء على الانتهاك.",
   "admin_compliance.breach.title": "تفاصيل الانتهاك",
   "admin_compliance.investigate.title": "التحقيق في الانتهاك",
-  "homepage.search.title": "البحث عن الصور العامة",
   "homepage.search.query": "اسم الصورة أو وصفها",
   "homepage.search.type": "نوع الصورة",
   "homepage.search.all_types": "كل أنواع الصور",

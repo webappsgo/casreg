@@ -2430,7 +2430,6 @@
   "admin_compliance.breaches.notice_failed": "Impossibile completare l’azione sulla violazione.",
   "admin_compliance.breach.title": "Dettagli della violazione",
   "admin_compliance.investigate.title": "Indaga sulla violazione",
-  "homepage.search.title": "Cerca immagini pubbliche",
   "homepage.search.query": "Nome o descrizione dell’immagine",
   "homepage.search.type": "Tipo di immagine",
   "homepage.search.all_types": "Tutti i tipi di immagine",

@@ -132,8 +132,20 @@ findings are fixed and committed.
   and API/page parity remain incomplete. No app-level test compares mounted
   routes with the AI.md
   inventories. Every server page template now references the shared public or
-  admin layout; a direct-render conformance test has been added, but its
-  registry coverage and primary-session verification remain open. Guest public
+  admin layout; direct-render conformance exists, but it does not fulfill AI.md
+  PART 16's complete page test (AI.md:33583, 33606). The test iterates template
+  filenames rather than registered page routes
+  (`src/handler/page_conformance_test.go:23-39`); the hub test checks only two
+  help links rather than every registered help and preferences page
+  (`src/handler/public_pages_test.go:441-475`). Its link check rejects invalid
+  paths but checks route registration only for `/server/*` paths
+  (`src/handler/page_conformance_test.go:474-483`). It also does not assert
+  class-to-stylesheet coverage, header/drawer selector coverage, prohibited
+  bare semantic-element selectors, the install-content exception, 320px
+  overflow, or that a breadcrumb points to its actual hub
+  (`src/handler/page_conformance_test.go:170-197, 434-485`). These registered
+  page, link, CSS, install, viewport, and breadcrumb assertions remain open,
+  along with primary-session verification. Guest public
   navigation now links to Login and
   conditionally Register; the preferences-sync page is a `.tmpl` with language
   and RTL support, and support draft/API explorer initializers are consolidated

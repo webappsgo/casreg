@@ -74,7 +74,7 @@ func TestE2ESuite(t *testing.T) {
 			content string
 		}{
 			{path: "/", content: "casreg"},
-			{path: "/", content: "Search public images"},
+			{path: "/", content: "homepage-search-q"},
 			{path: "/search?q=fixture-image", content: "fixture-image"},
 			{path: "/images/public/fixture-image", content: "docker pull"},
 			{path: "/server/security", content: "Security reporting"},

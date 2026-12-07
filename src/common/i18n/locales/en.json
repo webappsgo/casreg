@@ -2427,7 +2427,6 @@
   "admin_compliance.breaches.notice_failed": "The breach action could not be completed.",
   "admin_compliance.breach.title": "Breach details",
   "admin_compliance.investigate.title": "Investigate breach",
-  "homepage.search.title": "Search public images",
   "homepage.search.query": "Image name or description",
   "homepage.search.type": "Image type",
   "homepage.search.all_types": "All image types",

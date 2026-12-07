@@ -86,11 +86,10 @@ resource_label_plural: images
 - Title: `app_name` (`casreg`)
 - Description: `server.branding.tagline`, falling back to a concise description
   of public image browsing and pulling
+- Lead component: Public image search, with query, image type, operating
+  system, and architecture filters
 - Actions: none
 - Sections, in order:
-  - `search` — Public image search component with query, image type, operating
-    system, and architecture filters; it works as a server-rendered GET form
-    without JavaScript.
   - `spotlight` — Public images with a description, no critical CVEs, and pull
     count above the configured threshold; administrator-pinned images qualify
     regardless of those metrics. Ranking is recalculated daily.
@@ -102,7 +101,7 @@ resource_label_plural: images
 
 | Name | Block and elements | Variants | States |
 |------|-------------------|----------|--------|
-| Public image search | `.section-card`, `.form-group`, `.form-group-label`, `.input`, `.btn` | Query, image type, operating system, and architecture filters | Empty query, filtered results, no results, invalid input |
+| Public image search | `.search-form`, `.search-form--lead`, `.search-form-row`, `.form-group`, `.search-form-input`, `.filter-bar`, `.filter-bar-field`, `.input`, `.input-sm`, `.input-lg`, `.btn`, `.btn-primary`, `.btn-lg` | Query, image type, operating system, and architecture filters | Empty query, filtered results, no results, invalid input |
 
 ### Page routes
 

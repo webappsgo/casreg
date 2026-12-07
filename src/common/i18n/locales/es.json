@@ -2427,7 +2427,6 @@
   "admin_compliance.breaches.notice_failed": "No se pudo completar la acción sobre el incidente.",
   "admin_compliance.breach.title": "Detalles del incidente",
   "admin_compliance.investigate.title": "Investigar incidente",
-  "homepage.search.title": "Buscar imágenes públicas",
   "homepage.search.query": "Nombre o descripción de la imagen",
   "homepage.search.type": "Tipo de imagen",
   "homepage.search.all_types": "Todos los tipos de imagen",

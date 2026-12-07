@@ -177,9 +177,8 @@ type publicPageData struct {
 }
 
 type homepageSection struct {
-	ID        string
-	Component string
-	Items     []homepageItem
+	ID    string
+	Items []homepageItem
 }
 
 type homepageItem struct {
@@ -638,7 +637,6 @@ func (p *PublicPages) homepageSections(language string) ([]homepageSection, erro
 		return nil, err
 	}
 	return []homepageSection{
-		{ID: "search", Component: "Public image search"},
 		{ID: "spotlight", Items: homepageItems(spotlight, language)},
 		{ID: "newest", Items: homepageItems(newest, language)},
 		{ID: "most-pulled", Items: homepageItems(mostPulled, language)},

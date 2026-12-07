@@ -937,7 +937,12 @@ func TestHomepageRendersTheConfiguredTitleAndDiscoverySections(t *testing.T) {
 		`class="site-main page-home"`,
 		`<h1 class="page-title">Casreg Registry</h1>`,
 		"Images for every platform",
-		`id="homepage-section-search"`,
+		`class="search-form search-form--lead"`,
+		`id="homepage-search-q"`,
+		`class="input input-lg search-form-input"`,
+		`class="btn btn-primary btn-lg"`,
+		`class="filter-bar"`,
+		`class="filter-bar-field"`,
 		`id="homepage-section-spotlight"`,
 		`id="homepage-section-newest"`,
 		`id="homepage-section-most-pulled"`,
@@ -949,20 +954,37 @@ func TestHomepageRendersTheConfiguredTitleAndDiscoverySections(t *testing.T) {
 			t.Errorf("homepage is missing %q", want)
 		}
 	}
+	if strings.Contains(body, `id="homepage-section-search"`) || strings.Contains(body, `class="section-card"`) {
+		t.Fatal("homepage rendered a card or a separate search section")
+	}
+	formStart := strings.Index(body, `<form class="search-form search-form--lead"`)
+	if formStart < 0 {
+		t.Fatal("homepage lead search form is missing")
+	}
+	formEnd := strings.Index(body[formStart:], `</form>`)
+	if formEnd < 0 {
+		t.Fatal("homepage lead search form is not closed")
+	}
+	form := body[formStart : formStart+formEnd]
+	for _, name := range []string{`name="q"`, `name="type"`, `name="os"`, `name="architecture"`} {
+		if !strings.Contains(form, name) {
+			t.Errorf("homepage lead search form is missing filter %q", name)
+		}
+	}
 	if strings.Contains(body, `id="public-images-title"`) || strings.Contains(body, `class="stats-strip"`) {
 		t.Fatal("homepage rendered content outside the declared search and discovery sections")
 	}
 }
 
-func TestHomepageSectionsDeclareFunctionalSearchComponentFirst(t *testing.T) {
+func TestHomepageSectionsMatchDeclaredDiscoverySections(t *testing.T) {
 	db := newPublicPagesTestDB(t)
 	pages := NewPublicPages(&config.Config{}, db, fs.FS(os.DirFS("..")))
 	sections, err := pages.homepageSections("en")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sections) != 4 || sections[0].ID != "search" || sections[0].Component != "Public image search" || len(sections[0].Items) != 0 {
-		t.Fatalf("homepage sections do not begin with the declared functional search component: %#v", sections)
+	if len(sections) != 3 || sections[0].ID != "spotlight" {
+		t.Fatalf("homepage discovery sections do not match the declaration: %#v", sections)
 	}
 }
 

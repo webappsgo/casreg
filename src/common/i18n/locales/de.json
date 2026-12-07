@@ -2427,7 +2427,6 @@
   "admin_compliance.breaches.notice_failed": "Die Vorfallsaktion konnte nicht abgeschlossen werden.",
   "admin_compliance.breach.title": "Vorfalldetails",
   "admin_compliance.investigate.title": "Vorfall untersuchen",
-  "homepage.search.title": "Öffentliche Images suchen",
   "homepage.search.query": "Image-Name oder Beschreibung",
   "homepage.search.type": "Image-Typ",
   "homepage.search.all_types": "Alle Image-Typen",

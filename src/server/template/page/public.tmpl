@@ -5,41 +5,42 @@
 {{define "content"}}
   {{if eq .Mode "home"}}
     <div class="container stack">
-      <header class="page-header text-center">
+      <header class="page-header page-header--hero text-center stack">
         <h1 class="page-title">{{.Title}}</h1>
         <p class="page-lead">{{if .Tagline}}{{.Tagline}}{{else}}{{.Description}}{{end}}</p>
+        <form class="search-form search-form--lead" role="search" action="{{path $ "/search"}}" method="get">
+          <div class="search-form-row">
+            <div class="form-group">
+              <label class="visually-hidden" for="homepage-search-q">{{t $.Language "homepage.search.query"}}</label>
+              <input class="input input-lg search-form-input" id="homepage-search-q" name="q" type="search" maxlength="100" autocomplete="off">
+            </div>
+            <button class="btn btn-primary btn-lg" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "homepage.search.submit"}}</button>
+          </div>
+          <div class="filter-bar">
+            <div class="filter-bar-field">
+              <label class="form-group-label" for="homepage-search-type">{{t $.Language "homepage.search.type"}}</label>
+              <select class="input input-sm" id="homepage-search-type" name="type">
+                <option value="">{{t $.Language "homepage.search.all_types"}}</option>
+                <option value="oci">{{t $.Language "homepage.search.oci"}}</option>
+                <option value="incus">{{t $.Language "homepage.search.incus"}}</option>
+              </select>
+            </div>
+            <div class="filter-bar-field">
+              <label class="form-group-label" for="homepage-search-os">{{t $.Language "homepage.search.os"}}</label>
+              <input class="input input-sm" id="homepage-search-os" name="os" maxlength="64" autocomplete="off">
+            </div>
+            <div class="filter-bar-field">
+              <label class="form-group-label" for="homepage-search-architecture">{{t $.Language "homepage.search.architecture"}}</label>
+              <input class="input input-sm" id="homepage-search-architecture" name="architecture" maxlength="64" autocomplete="off">
+            </div>
+          </div>
+        </form>
       </header>
       {{range .HomepageSections}}
         {{$section := .}}
-        <section class="section-card stack" id="homepage-section-{{.ID}}" aria-labelledby="homepage-section-title-{{.ID}}">
-          {{if eq .Component "Public image search"}}
-            <h2 id="homepage-section-title-{{.ID}}">{{t $.Language "homepage.search.title"}}</h2>
-            <form action="{{path $ "/search"}}" method="get">
-              <div class="form-group">
-                <label class="form-group-label" for="home-query">{{t $.Language "homepage.search.query"}}</label>
-                <input class="input" id="home-query" name="q" type="search" maxlength="100" autocomplete="off">
-              </div>
-              <div class="form-group">
-                <label class="form-group-label" for="home-image-type">{{t $.Language "homepage.search.type"}}</label>
-                <select class="input" id="home-image-type" name="type">
-                  <option value="">{{t $.Language "homepage.search.all_types"}}</option>
-                  <option value="oci">{{t $.Language "homepage.search.oci"}}</option>
-                  <option value="incus">{{t $.Language "homepage.search.incus"}}</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-group-label" for="home-os">{{t $.Language "homepage.search.os"}}</label>
-                <input class="input" id="home-os" name="os" maxlength="64" autocomplete="off">
-              </div>
-              <div class="form-group">
-                <label class="form-group-label" for="home-architecture">{{t $.Language "homepage.search.architecture"}}</label>
-                <input class="input" id="home-architecture" name="architecture" maxlength="64" autocomplete="off">
-              </div>
-              <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "homepage.search.submit"}}</button>
-            </form>
-          {{else}}
-            <h2 id="homepage-section-title-{{.ID}}">{{t $.Language (printf "homepage.section.%s.title" .ID)}}</h2>
-            <p class="text-muted">{{t $.Language (printf "homepage.section.%s.description" .ID)}}</p>
+        <section class="stack" id="homepage-section-{{.ID}}" aria-labelledby="homepage-section-title-{{.ID}}">
+          <h2 class="text-center" id="homepage-section-title-{{.ID}}">{{t $.Language (printf "homepage.section.%s.title" .ID)}}</h2>
+          <p class="text-muted text-center">{{t $.Language (printf "homepage.section.%s.description" .ID)}}</p>
           {{if .Items}}
             <ul class="hub-list grid">
               {{range .Items}}
@@ -53,7 +54,6 @@
             </ul>
           {{else}}
             <p class="text-muted">{{t $.Language "homepage.section.empty"}}</p>
-          {{end}}
           {{end}}
         </section>
       {{end}}

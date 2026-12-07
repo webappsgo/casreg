@@ -2427,7 +2427,6 @@
   "admin_compliance.breaches.notice_failed": "L’action sur l’incident a échoué.",
   "admin_compliance.breach.title": "Détails de l’incident",
   "admin_compliance.investigate.title": "Enquêter sur l’incident",
-  "homepage.search.title": "Rechercher des images publiques",
   "homepage.search.query": "Nom ou description de l’image",
   "homepage.search.type": "Type d’image",
   "homepage.search.all_types": "Tous les types d’image",
