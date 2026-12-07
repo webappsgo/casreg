@@ -1,9 +1,9 @@
 {{define "partial/admin/header"}}
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="{{path $ (printf "/server/%v" .AdminPath)}}">{{.ApplicationName}} {{t .Language "admin.shell.administration"}}</a>
+      <a class="site-brand" href="{{path $ (printf "/server/%v" .AdminPath)}}">{{.ApplicationName}} {{t .Language "admin.shell.administration"}}</a>
       <div class="admin-header-actions">
-        <span class="sr-only">{{tf .Language "admin.shell.signed_in_as" "username" .Admin}}</span>
+        <span class="visually-hidden">{{tf .Language "admin.shell.signed_in_as" "username" .Admin}}</span>
         <details class="notification-bell" data-notification-ws="{{path $ (printf "%s/ws" .NotificationCenterPath)}}" data-notification-history="{{path $ .NotificationCenterPath}}" data-notifications-label="{{t .Language "common.notifications"}}" data-unread-label="{{tf .Language "common.notifications_unread" "count" "{count}"}}">
           <summary class="bell-button" aria-haspopup="true" aria-label="{{if gt .NotificationCount 0}}{{tf .Language "common.notifications_unread" "count" .NotificationCount}}{{else}}{{t .Language "common.notifications"}}{{end}}">
             {{if gt .NotificationCount 0}}
@@ -51,7 +51,7 @@
             <a href="{{path $ .NotificationCenterPath}}" class="dropdown-footer" role="menuitem">{{t .Language "common.view_all_notifications"}}</a>
           </div>
         </details>
-        <span class="sr-only" data-notification-live aria-live="polite" aria-atomic="true"></span>
+        <span class="visually-hidden" data-notification-live aria-live="polite" aria-atomic="true"></span>
         <details class="online-admins">
           <summary class="online-admins-button" aria-haspopup="true" aria-label="{{tf .Language "common.online_admin_count" "count" .OnlineAdminCount}}">
             <span class="online-admins-indicator" aria-hidden="true"></span>

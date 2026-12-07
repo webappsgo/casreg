@@ -22,6 +22,7 @@ import (
 	"github.com/webappsgo/casreg/src/model"
 	"github.com/webappsgo/casreg/src/route"
 	"github.com/webappsgo/casreg/tests/testutil"
+	"golang.org/x/net/html"
 	"gorm.io/gorm"
 )
 
@@ -445,16 +446,20 @@ func TestHelpPageRegistryDrivesHTMLAndJSONPageLists(t *testing.T) {
 	if !child.Register(route.Page{Path: "/server/help/engines", TitleKey: "pages.help.engines.title", DescriptionKey: "pages.help.engines.description", Title: "Engines", Description: "Learn about image engines.", Hub: "help", Order: 20}) {
 		t.Fatal("could not register help page")
 	}
+	preferencesChild := route.NewPageRegistry()
+	if !preferencesChild.Register(route.Page{Path: "/server/preferences/appearance", TitleKey: "pages.preferences.appearance.title", DescriptionKey: "pages.preferences.appearance.description", Title: "Appearance", Description: "Choose your display appearance.", Hub: "preferences", Order: 20}) {
+		t.Fatal("could not register preferences page")
+	}
 	registry.Compose(child)
+	registry.Compose(preferencesChild)
 	pages.SetPageRegistry(registry)
 	page := pages.Help()
 	htmlResponse := httptest.NewRecorder()
 	page.ServeHTTP(htmlResponse, httptest.NewRequest(http.MethodGet, "/server/help", nil))
-	for _, path := range []string{"/server/help/mcp", "/server/help/engines"} {
-		if htmlResponse.Code != http.StatusOK || strings.Count(htmlResponse.Body.String(), `href="`+path+`"`) != 1 {
-			t.Fatalf("Help HTML omitted or duplicated %s: status=%d body=%s", path, htmlResponse.Code, htmlResponse.Body.String())
-		}
+	if htmlResponse.Code != http.StatusOK {
+		t.Fatalf("Help HTML status=%d body=%s", htmlResponse.Code, htmlResponse.Body.String())
 	}
+	assertHubPageLinks(t, htmlResponse.Body.String(), "more-help-title", registry.Pages("help"))
 	jsonRequest := httptest.NewRequest(http.MethodGet, "/server/help", nil)
 	jsonRequest.Header.Set("Accept", "application/json")
 	jsonResponse := httptest.NewRecorder()
@@ -467,15 +472,71 @@ func TestHelpPageRegistryDrivesHTMLAndJSONPageLists(t *testing.T) {
 	if err := json.Unmarshal(jsonResponse.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/server/help/mcp", "/server/help/engines"} {
-		count := 0
-		for _, page := range payload.Data.Pages {
-			if page.Path == path {
-				count++
+	if jsonResponse.Code != http.StatusOK {
+		t.Fatalf("Help JSON status=%d body=%s", jsonResponse.Code, jsonResponse.Body.String())
+	}
+	if len(payload.Data.Pages) != len(registry.Pages("help")) {
+		t.Fatalf("Help JSON page count=%d, registry count=%d", len(payload.Data.Pages), len(registry.Pages("help")))
+	}
+	for index, page := range registry.Pages("help") {
+		if payload.Data.Pages[index].Path != page.Path {
+			t.Fatalf("Help JSON page %d=%q, want registry path %q", index, payload.Data.Pages[index].Path, page.Path)
+		}
+	}
+	preferencesResponse := httptest.NewRecorder()
+	pages.Preferences().ServeHTTP(preferencesResponse, httptest.NewRequest(http.MethodGet, "/server/preferences", nil))
+	if preferencesResponse.Code != http.StatusOK {
+		t.Fatalf("Preferences HTML status=%d body=%s", preferencesResponse.Code, preferencesResponse.Body.String())
+	}
+	assertHubPageLinks(t, preferencesResponse.Body.String(), "more-preferences-title", registry.Pages("preferences"))
+}
+
+func assertHubPageLinks(t *testing.T, document, sectionID string, pages []route.Page) {
+	t.Helper()
+	root, err := html.Parse(strings.NewReader(document))
+	if err != nil {
+		t.Fatalf("parse hub document: %v", err)
+	}
+	var section *html.Node
+	var find func(*html.Node)
+	find = func(node *html.Node) {
+		if node.Type == html.ElementNode && node.Data == "section" {
+			for _, attribute := range node.Attr {
+				if attribute.Key == "aria-labelledby" && attribute.Val == sectionID {
+					section = node
+					return
+				}
 			}
 		}
-		if jsonResponse.Code != http.StatusOK || count != 1 {
-			t.Fatalf("Help JSON omitted or duplicated %s: status=%d body=%s", path, jsonResponse.Code, jsonResponse.Body.String())
+		for child := node.FirstChild; child != nil && section == nil; child = child.NextSibling {
+			find(child)
+		}
+	}
+	find(root)
+	if section == nil {
+		t.Fatalf("hub has no registry list section %q", sectionID)
+	}
+	var links []string
+	var collect func(*html.Node)
+	collect = func(node *html.Node) {
+		if node.Type == html.ElementNode && node.Data == "a" {
+			for _, attribute := range node.Attr {
+				if attribute.Key == "href" {
+					links = append(links, attribute.Val)
+				}
+			}
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			collect(child)
+		}
+	}
+	collect(section)
+	if len(links) != len(pages) {
+		t.Fatalf("hub link count=%d, registry count=%d; links=%v", len(links), len(pages), links)
+	}
+	for index, page := range pages {
+		if links[index] != page.Path {
+			t.Fatalf("hub link %d=%q, want registered path %q", index, links[index], page.Path)
 		}
 	}
 }

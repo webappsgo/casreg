@@ -10,12 +10,24 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/webappsgo/casreg/src/model"
 	"github.com/webappsgo/casreg/src/route"
 	"github.com/webappsgo/casreg/src/server"
 	"golang.org/x/net/html"
+)
+
+type pageStylesheetIndex struct {
+	classes   map[string]struct{}
+	selectors []string
+}
+
+var (
+	pageStylesOnce  sync.Once
+	pageStylesIndex pageStylesheetIndex
+	pageStylesErr   error
 )
 
 // TestRegisteredPageTemplatesConformToSharedShell renders every page template
@@ -201,11 +213,121 @@ func checkPageConformance(t *testing.T, document string, admin bool, registry *r
 		t.Error("the single h1 must carry page-title")
 	}
 	checkNoUnsafePageMarkup(t, nodes)
+	checkProjectStylesheetConformance(t, nodes, admin)
 	checkPageImagesFormsTables(t, nodes)
 	if main != nil {
 		checkPageContainer(t, pageElements(main))
 	}
 	checkPageHeaderAndLinks(t, nodes, admin, registry)
+}
+
+func checkProjectStylesheetConformance(t *testing.T, nodes []*html.Node, admin bool) {
+	t.Helper()
+	pageStylesOnce.Do(func() {
+		pageStylesIndex, pageStylesErr = readPageStylesheets(server.Assets)
+	})
+	if pageStylesErr != nil {
+		t.Fatalf("read project stylesheets: %v", pageStylesErr)
+	}
+	classesPresent := make(map[string]bool)
+	for _, node := range nodes {
+		for _, class := range strings.Fields(pageAttr(node, "class")) {
+			classesPresent[class] = true
+		}
+	}
+	for _, node := range nodes {
+		classes := strings.Fields(pageAttr(node, "class"))
+		for _, class := range classes {
+			if _, styled := pageStylesIndex.classes[class]; styled || strings.HasPrefix(class, "theme-") {
+				continue
+			}
+			if node.Data == "body" && strings.HasPrefix(class, "page-") {
+				continue
+			}
+			styledCompanion := false
+			for _, companion := range classes {
+				if _, styled := pageStylesIndex.classes[companion]; styled {
+					styledCompanion = true
+					break
+				}
+			}
+			if !styledCompanion {
+				t.Errorf("class %q has no project stylesheet rule or styled companion", class)
+			}
+		}
+	}
+	for _, selector := range pageStylesIndex.selectors {
+		if hasBareChromeElementSelector(selector) {
+			t.Errorf("stylesheet selects a bare page-chrome element: %q", selector)
+		}
+		if !admin {
+			for _, class := range chromeClassPattern.FindAllStringSubmatch(selector, -1) {
+				if !classesPresent[class[1]] {
+					t.Errorf("header or drawer selector %q has no rendered .%s target", selector, class[1])
+				}
+			}
+		}
+	}
+}
+
+func readPageStylesheets(assets fs.FS) (pageStylesheetIndex, error) {
+	index := pageStylesheetIndex{classes: make(map[string]struct{})}
+	files, err := fs.ReadDir(assets, "server/static/css")
+	if err != nil {
+		return index, err
+	}
+	for _, file := range files {
+		name := file.Name()
+		if file.IsDir() || !strings.HasSuffix(name, ".css") || name == "runtime.css" || name == "graphql-theme.css" || name == "swagger-theme.css" {
+			continue
+		}
+		contents, err := fs.ReadFile(assets, "server/static/css/"+name)
+		if err != nil {
+			return index, err
+		}
+		css := cssCommentPattern.ReplaceAllString(string(contents), "")
+		for _, selector := range cssRuleSelectors(css) {
+			index.selectors = append(index.selectors, selector)
+			for _, class := range cssClassPattern.FindAllStringSubmatch(selector, -1) {
+				index.classes[class[1]] = struct{}{}
+			}
+		}
+	}
+	return index, nil
+}
+
+var (
+	cssCommentPattern    = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	cssClassPattern      = regexp.MustCompile(`(?:^|[^A-Za-z0-9_-])\.([A-Za-z_][A-Za-z0-9_-]*)`)
+	chromeClassPattern   = regexp.MustCompile(`\.((?:nav-checkbox|site-header|site-brand|nav-links|nav-toggle|site-header-actions|site-header-link|theme-toggle-form|theme-button|nav-panel|nav-close|nav-overlay))\b`)
+	bareChromeTagPattern = regexp.MustCompile(`(^|[\s>+~,(])(header|footer|nav|main)(?:[.#:\[].*|$)`)
+)
+
+func cssRuleSelectors(css string) []string {
+	var selectors []string
+	start := 0
+	for index := 0; index < len(css); index++ {
+		switch css[index] {
+		case '{':
+			prelude := strings.TrimSpace(css[start:index])
+			if prelude != "" && !strings.HasPrefix(prelude, "@") {
+				for _, selector := range strings.Split(prelude, ",") {
+					selector = strings.TrimSpace(selector)
+					if selector != "" {
+						selectors = append(selectors, selector)
+					}
+				}
+			}
+			start = index + 1
+		case '}':
+			start = index + 1
+		}
+	}
+	return selectors
+}
+
+func hasBareChromeElementSelector(selector string) bool {
+	return bareChromeTagPattern.MatchString(selector)
 }
 
 func pageElements(root *html.Node) []*html.Node {

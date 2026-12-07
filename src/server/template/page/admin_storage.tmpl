@@ -48,16 +48,16 @@
     <form method="post" action="{{path $ (printf "/server/%v/storage" .AdminPath)}}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{.CSRF}}">
       <label for="storage-current-password">{{t .Language "admin.storage.current_password"}}</label>
-      <input id="storage-current-password" class="form-control" type="password" name="current_password" autocomplete="current-password" required>
+      <input id="storage-current-password" class="input" type="password" name="current_password" autocomplete="current-password" required>
       {{if .TOTPEnabled}}
       <p>{{t .Language "admin.storage.second_factor_help"}}</p>
       <label for="storage-totp-code">{{t .Language "admin.storage.totp_code"}}</label>
-      <input id="storage-totp-code" class="form-control" type="text" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
+      <input id="storage-totp-code" class="input" type="text" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
       <label for="storage-recovery-key">{{t .Language "admin.storage.recovery_key"}}</label>
-      <input id="storage-recovery-key" class="form-control" type="password" name="recovery_key" autocomplete="off">
+      <input id="storage-recovery-key" class="input" type="password" name="recovery_key" autocomplete="off">
       {{end}}
       <label for="storage-confirm">{{tf .Language "admin.storage.type_confirmation" "confirmation" "GARBAGE COLLECT"}}</label>
-      <input id="storage-confirm" class="form-control" type="text" name="confirm" autocomplete="off" required>
+      <input id="storage-confirm" class="input" type="text" name="confirm" autocomplete="off" required>
       <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.storage.start_gc"}}</button>
     </form>
   </section>

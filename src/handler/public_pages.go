@@ -434,7 +434,7 @@ func (p *PublicPages) Privacy() http.HandlerFunc {
 			Robots:      "index,follow",
 			Sections: []publicPageSection{
 				{ID: "summary", Title: "Summary", Paragraphs: []string{
-					name + " stores account, registry metadata, and image content needed to operate this instance. The server operator controls this installation and its retention practices.",
+					name + " stores account, registry metadata, and image content needed to operate this instance. The server operator controls this instance and its retention practices.",
 				}},
 				{ID: "cookies", Title: "Cookies", Items: []publicPageItem{
 					{Title: "Session cookies", Body: "Authentication cookies keep signed-in user and administrator sessions. They are HttpOnly and scoped to the routes that use them."},

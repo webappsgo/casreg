@@ -50,7 +50,7 @@
             <a href="{{path $ .NotificationCenterPath}}" class="dropdown-footer" role="menuitem">{{t .Language "common.view_all_notifications"}}</a>
           </div>
         </details>
-        <span class="sr-only" data-notification-live aria-live="polite" aria-atomic="true"></span>
+        <span class="visually-hidden" data-notification-live aria-live="polite" aria-atomic="true"></span>
         <details class="profile-menu">
           <summary class="profile-button" aria-haspopup="true" aria-label="{{tf .Language "common.user_menu" "username" .SignedInUsername}}">
             {{if .SignedInAvatarURL}}

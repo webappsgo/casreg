@@ -26,7 +26,7 @@
     </section>
     <section class="section-card support-section" aria-labelledby="conversation-heading">
       <h2 id="conversation-heading">{{t .Language "support.ticket.conversation"}}</h2>
-      {{if .Comments}}<ol class="support-comment-list">{{range .Comments}}{{if or $.SupportStaff (not .Internal)}}<li class="support-comment{{if .Internal}} support-comment-internal{{end}}"><header><h3>{{.Author}}{{if .Internal}} <span class="support-internal-label">{{t $.Language "support.ticket.internal_note"}}</span>{{end}}</h3><time>{{.CreatedAt}}</time></header><div class="support-message-body">{{.Comment}}</div></li>{{end}}{{end}}</ol>{{else if not .IsDraft}}<p class="support-empty-state">{{t .Language "support.ticket.no_replies"}}</p>{{end}}
+      {{if .Comments}}<ol class="support-comment-list">{{range .Comments}}{{if or $.SupportStaff (not .Internal)}}<li class="support-comment{{if .Internal}} support-comment-internal{{end}}"><header class="support-comment-header"><h3>{{.Author}}{{if .Internal}} <span class="support-internal-label">{{t $.Language "support.ticket.internal_note"}}</span>{{end}}</h3><time>{{.CreatedAt}}</time></header><div class="support-message-body">{{.Comment}}</div></li>{{end}}{{end}}</ol>{{else if not .IsDraft}}<p class="support-empty-state">{{t .Language "support.ticket.no_replies"}}</p>{{end}}
       {{if .IsDraft}}
         <form method="post" action="{{path $ (printf "/support/tickets/%v/comments" .Ticket.ID)}}" class="support-form" data-support-draft data-draft-id="{{.Ticket.ID}}" data-drafts-endpoint="{{path $ (printf "/api/%v/support/tickets/drafts" .APIVersion)}}" data-csrf="{{.CSRF}}">
           <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="draft" value="true">

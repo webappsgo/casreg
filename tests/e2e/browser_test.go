@@ -32,6 +32,7 @@ import (
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/remote"
+	htmlparser "golang.org/x/net/html"
 	"gopkg.in/yaml.v3"
 )
 
@@ -1385,6 +1386,9 @@ func browserFailures(ctx context.Context) []string {
 
 func crawlInternalPages(t *testing.T, ctx context.Context, base string) error {
 	t.Helper()
+	if err := chromedp.Do(ctx, chromedp.EmulateViewport(320, 800)); err != nil {
+		return fmt.Errorf("set 320 px page conformance viewport: %w", err)
+	}
 	origin := mustParseURL(nil, base)
 	queue := []string{base + "/", base + "/server/contact?type=privacy"}
 	visited := make(map[string]bool)
@@ -1425,9 +1429,26 @@ func crawlInternalPages(t *testing.T, ctx context.Context, base string) error {
 		if !strings.HasPrefix(mimeType, "text/html") {
 			continue
 		}
+		layout, err := chromedp.Run(ctx, chromedp.Evaluate[struct {
+			Overflow    bool     `json:"overflow"`
+			Overflowing []string `json:"overflowing"`
+		}](`(() => ({
+			overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+			overflowing: Array.from(document.body.querySelectorAll('*')).filter(element => {
+				const rect = element.getBoundingClientRect();
+				return rect.right > window.innerWidth + 1;
+			}).slice(0, 10).map(element => {
+				const rect = element.getBoundingClientRect();
+				return element.tagName.toLowerCase() + '.' + String(element.className).replaceAll(' ', '.') + ' right=' + Math.round(rect.right) + ' scroll=' + element.scrollWidth + '/' + element.clientWidth;
+			}),
+		}))()`))
+		if err != nil || layout.Overflow {
+			return fmt.Errorf("internal page %s exceeds the 320 px viewport: overflow=%t elements=%v err=%v", currentURL, layout.Overflow, layout.Overflowing, err)
+		}
 		if currentURL == "" || !strings.Contains(strings.ToLower(html), "<title") {
 			return fmt.Errorf("internal page %s did not render a document title", current)
 		}
+		assertNoInstallOutsideHelp(t, currentURL, html)
 		assertPageConformance(t, currentURL, html)
 		for _, match := range linkPattern.FindAllStringSubmatch(html, -1) {
 			link, err := url.Parse(strings.TrimSpace(match[1]))
@@ -1445,6 +1466,59 @@ func crawlInternalPages(t *testing.T, ctx context.Context, base string) error {
 		}
 	}
 	return nil
+}
+
+var installWordingPattern = regexp.MustCompile(`(?i)\binstall(?:ation|ing|ed)?\b`)
+
+func assertNoInstallOutsideHelp(t *testing.T, pageURL, document string) {
+	t.Helper()
+	parsedURL, err := url.Parse(pageURL)
+	if err != nil {
+		t.Errorf("parse page URL for install content check: %v", err)
+		return
+	}
+	root, err := htmlparser.Parse(strings.NewReader(document))
+	if err != nil {
+		t.Errorf("parse page for install content check: %v", err)
+		return
+	}
+	allowInstall := strings.HasSuffix(strings.TrimRight(parsedURL.Path, "/"), "/server/help")
+	insideInstallSection := func(node *htmlparser.Node) bool {
+		if !allowInstall {
+			return false
+		}
+		for ancestor := node; ancestor != nil; ancestor = ancestor.Parent {
+			if ancestor.Type != htmlparser.ElementNode || ancestor.Data != "section" {
+				continue
+			}
+			for _, attribute := range ancestor.Attr {
+				if attribute.Key == "id" && attribute.Val == "install" {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	var walk func(*htmlparser.Node)
+	walk = func(node *htmlparser.Node) {
+		if node.Type == htmlparser.TextNode && node.Parent != nil && node.Parent.Data != "script" && node.Parent.Data != "style" && installWordingPattern.MatchString(node.Data) && !insideInstallSection(node) {
+			t.Errorf("%s: install wording appears outside the help page's #install section", pageURL)
+		}
+		if node.Type == htmlparser.ElementNode {
+			for _, attribute := range node.Attr {
+				switch strings.ToLower(attribute.Key) {
+				case "alt", "aria-label", "title", "value":
+					if installWordingPattern.MatchString(attribute.Val) && !insideInstallSection(node) {
+						t.Errorf("%s: install control wording appears outside the help page's #install section", pageURL)
+					}
+				}
+			}
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
+		}
+	}
+	walk(root)
 }
 
 func browserDocumentInfo(ctx context.Context, pageURL string) (int64, string) {

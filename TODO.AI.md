@@ -499,11 +499,14 @@ required verification are complete.
   profile labels, member counts, and language metadata; other standalone page
   families remain open.
   browser crawl now applies shared HTML structure, skip-link, inline-code,
-  image-alt, form-label/CSRF, and table checks to linked public and authenticated
-  admin pages with JavaScript disabled; error-shell checks cover common 4xx and
-  5xx statuses. Header allow-list, breadcrumb cardinality,
-  accessibility/contrast, and the full responsive viewport matrix still need
-  coverage. The contact page now renders a chooser and type-specific forms,
+  image-alt, form-label/CSRF, table, same-origin link response, install-wording,
+  and 320px overflow checks to linked public and authenticated admin pages with
+  JavaScript disabled; it also checks breadcrumb destinations. Handler tests
+  verify CSS class selectors, chrome selectors, and ordered Help/Preferences
+  hub links with help JSON parity. Every registered page route still needs a
+  direct 200 HTML assertion, and authenticated/disabled-feature variants,
+  accessibility/contrast, and the full responsive viewport matrix remain open.
+  The contact page now renders a chooser and type-specific forms,
   exposes a versioned GET descriptor, supports the two-step API/HTML review,
   simple/provider CAPTCHA verification, and derives security IDs and links from
   the installation secret. Security report body and contact data are now
@@ -697,15 +700,15 @@ required verification are complete.
   final-image packages. The standard image upgrades Alpine packages during
   build, and Trivy reports zero OS or Go binary findings. The image package
   probe now validates Tor health/bootstrap status when outbound networking is
-  available and supports an explicit `REQUIRE_OVERLAY=1` release check. Both
-  standard and AIO images now make `/config` traversable by the dropped service
+  available and supports an explicit `REQUIRE_OVERLAY=1` release check. Standard,
+  development, and AIO images now make `/config` traversable by the dropped service
   account while retaining private modes under `/config/casreg`. AIO now uses
   the documented `/data/log/casreg` and `/data/backups/casreg` paths; its
   PostgreSQL migrations use portable binary column types and no longer create
   invalid foreign keys for polymorphic registry ownership. Standard and AIO
-  image package probes both pass locally. CI still reported Tor `unavailable`
-  after the bootstrap timeout in the devel image; that failure needs diagnosis
-  and correction. The remaining container integration scripts still cover
+  image package probes both pass locally. The devel image now creates `/config`
+  with mode `0755`, fixing Tor and I2P startup after privilege drop. The remaining
+  container integration scripts still cover
   only a subset of the required contracts.
   The browser E2E suite now passes its SSR/setup, no-JavaScript search and
   login, full-browser crawl, theme, responsive layout, and asset checks. The
