@@ -765,8 +765,19 @@ func TestPublicPagesRenderHTMLThroughRouter(t *testing.T) {
 		Version:     "test",
 		Application: config.ApplicationConfig{Name: "casreg"},
 		Server:      config.ServerConfig{APIVersion: "v1", AdminPath: "administration"},
+		Pages:       config.PagesConfig{Contact: config.ContactPageConfig{Enabled: true}},
 	}
-	router, err := NewRouter(cfg, nil, nil, metrics.NewStats(), metrics.NewExporter("test", "commit", "epoch", time.Now(), nil, cfg), time.Now())
+	db, err := gorm.Open(sqlite.Open("file:public-page-router-test?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&model.Registry{}, &model.Repository{}, &model.Manifest{}, &model.Tag{}, &model.ScanResult{}, &model.SignatureVerification{}, &model.SecurityThanks{}, &model.IncusImage{}, &model.PullStat{}, &model.IPBlock{}, &model.IPAllowlistEntry{}); err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	router, err := NewRouter(cfg, db, nil, metrics.NewStats(), metrics.NewExporter("test", "commit", "epoch", time.Now(), nil, cfg), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -774,12 +785,14 @@ func TestPublicPagesRenderHTMLThroughRouter(t *testing.T) {
 		path string
 		text string
 	}{
+		{path: "/", text: "page-home"},
 		{path: "/server/about", text: "About"},
 		{path: "/server/privacy", text: "Privacy"},
 		{path: "/server/terms", text: "Terms"},
 		{path: "/server/help", text: "Help"},
 		{path: "/server/security", text: "Security"},
 		{path: "/server/security/policy", text: "Security"},
+		{path: "/server/contact", text: "Report a concern"},
 		{path: "/server/docs/graphql", text: "GraphQL"},
 		{path: "/server/docs/swagger", text: "API"},
 	} {
