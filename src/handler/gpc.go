@@ -14,6 +14,7 @@ import (
 )
 
 type privacySignalContextKey struct{}
+type dntSignalContextKey struct{}
 
 // PrivacySignalMiddleware marks and audits requests carrying Global Privacy Control.
 func PrivacySignalMiddleware(cfg *config.Config, db *gorm.DB) func(http.Handler) http.Handler {
@@ -25,6 +26,15 @@ func PrivacySignalMiddleware(cfg *config.Config, db *gorm.DB) func(http.Handler)
 					event := model.AuditLog{ActorKind: "anonymous", Action: "compliance.gpc_honored", EntityType: "privacy_signal", EntityName: "gpc", Description: "Global Privacy Control opt-out honored", IPAddress: middleware.OriginalPeerIP(r), Method: r.Method, Path: r.URL.Path, Severity: model.AuditSeverityInfo, Category: model.AuditCategoryCompliance}
 					if err := db.Create(&event).Error; err != nil {
 						logrus.WithError(err).Warn("Unable to audit Global Privacy Control signal")
+					}
+				}
+			}
+			if cfg != nil && cfg.Web.Headers.HonorDNT && strings.TrimSpace(r.Header.Get("DNT")) == "1" {
+				r = r.WithContext(context.WithValue(r.Context(), dntSignalContextKey{}, true))
+				if db != nil {
+					event := model.AuditLog{ActorKind: "anonymous", Action: "compliance.dnt_honored", EntityType: "privacy_signal", EntityName: "dnt", Description: "Do Not Track opt-out honored", IPAddress: middleware.OriginalPeerIP(r), Method: r.Method, Path: r.URL.Path, Severity: model.AuditSeverityInfo, Category: model.AuditCategoryCompliance}
+					if err := db.Create(&event).Error; err != nil {
+						logrus.WithError(err).Warn("Unable to audit Do Not Track signal")
 					}
 				}
 			}

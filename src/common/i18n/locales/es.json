@@ -104,6 +104,7 @@
     "description": "Elige cómo se muestra {app_name} en este navegador y qué cookies opcionales acepta.",
     "consent_required": "Acepta las cookies de preferencias para guardar esta opción. Puedes cambiar el consentimiento de cookies abajo.",
     "gpc_received": "Se recibió Global Privacy Control. Las cookies opcionales y el intercambio de datos están desactivados para esta solicitud.",
+    "dnt_received": "Se recibió No rastrear. Las cookies opcionales están desactivadas para esta solicitud.",
     "essential_cookies": "Cookies esenciales (siempre activas)",
     "preference_cookies": "Cookies de preferencias",
     "analytics_cookies": "Cookies analíticas",

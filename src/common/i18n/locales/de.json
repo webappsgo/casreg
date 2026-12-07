@@ -104,6 +104,7 @@
     "description": "Wählen Sie, wie {app_name} in diesem Browser angezeigt wird und welche optionalen Cookies akzeptiert werden.",
     "consent_required": "Akzeptieren Sie Einstellungs-Cookies, um diese Auswahl zu speichern. Ihre Cookie-Einwilligung können Sie unten ändern.",
     "gpc_received": "Global Privacy Control wurde erkannt. Optionale Cookies und die Weitergabe von Daten sind für diese Anfrage deaktiviert.",
+    "dnt_received": "Do Not Track wurde erkannt. Optionale Cookies sind für diese Anfrage deaktiviert.",
     "essential_cookies": "Notwendige Cookies (immer aktiv)",
     "preference_cookies": "Einstellungs-Cookies",
     "analytics_cookies": "Analyse-Cookies",

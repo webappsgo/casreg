@@ -59,7 +59,7 @@ func (view *consentBannerView) applyDefaults(language string) {
 func ConsentBanner(cfg *config.Config) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method != http.MethodGet || !cfg.Privacy.Consent.ShowUntilAcknowledged || isConsentExcludedPath(cfg, r.URL.Path) || validConsentCookie(r) || guestGPCOptOut(r) {
+			if r.Method != http.MethodGet || !cfg.Privacy.Consent.ShowUntilAcknowledged || isConsentExcludedPath(cfg, r.URL.Path) || validConsentCookie(r) || guestPrivacyOptOut(r) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -145,7 +145,7 @@ func ConsentHandler(cfg *config.Config, db *gorm.DB) http.HandlerFunc {
 		}
 		consent := guestConsent{Essential: true, Timestamp: time.Now().Unix()}
 		choice := r.FormValue("choice")
-		if guestGPCOptOut(r) {
+		if guestPrivacyOptOut(r) {
 			choice = "decline"
 		}
 		switch choice {

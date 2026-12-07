@@ -950,7 +950,7 @@ func newRouter(cfg *config.Config, db *gorm.DB, store storage.Storage, stats *me
 	r.Use(handler.AdminTorMounted(torAdminMounted))
 	r.NotFound(pages.ErrorPage(http.StatusNotFound))
 	r.Use(appmiddleware.RequestLimits(cfg))
-	r.Use(chimiddleware.RequestID, appmiddleware.BuildStamp, handler.LanguageResolver(cfg), stats.Middleware, exporter.Middleware, appmiddleware.ProxyHeaders(cfg), handler.PrivacySignalMiddleware(cfg, db), appmiddleware.NonessentialCookieFilter(), appmiddleware.OverlayRequest(torAddressProvider, i2pAddressProvider))
+	r.Use(chimiddleware.RequestID, appmiddleware.BuildStamp, stats.Middleware, exporter.Middleware, appmiddleware.ProxyHeaders(cfg), handler.PrivacySignalMiddleware(cfg, db), handler.LanguageResolver(cfg), appmiddleware.NonessentialCookieFilter(cfg.Web.Headers.HonorDNT), appmiddleware.OverlayRequest(torAddressProvider, i2pAddressProvider))
 	r.Use(func(next http.Handler) http.Handler { return handler.RedirectFlash(cfg, next) })
 	r.Use(appmiddleware.IPSecurity(db), appmiddleware.BlocklistSecurity(cfg, blocklistManager))
 	if cfg.RateLimit.Enabled {

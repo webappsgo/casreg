@@ -291,6 +291,13 @@ func applyPreferenceValues(w http.ResponseWriter, r *http.Request, cfg *config.C
 	sort.Strings(ignored)
 	applied := make([]string, 0, len(valid))
 	consentRequired := len(valid) > 0 && !readGuestConsent(r).Preferences
+	if guestPrivacyOptOut(r) {
+		for key := range valid {
+			ignored = append(ignored, key)
+		}
+		sort.Strings(ignored)
+		return preferenceSyncResult{preferenceSyncState: readPreferenceSyncState(r, cfg), Ignored: ignored, validCount: len(valid)}
+	}
 	secure := middleware.CookieSecure(r)
 	if !consentRequired {
 		keys := make([]string, 0, len(valid))
@@ -374,6 +381,9 @@ func readPreferenceSyncState(r *http.Request, cfg *config.Config) preferenceSync
 	defaultLanguage := cfg.I18n.DefaultLanguage
 	if defaultLanguage == "" {
 		defaultLanguage = "en"
+	}
+	if guestPrivacyOptOut(r) {
+		return preferenceSyncState{Theme: "auto", Lang: defaultLanguage, Prefs: map[string]string{}}
 	}
 	state := preferenceSyncState{Theme: validThemeCookie(r), Lang: defaultLanguage, Prefs: map[string]string{}}
 	if cookie, err := r.Cookie("lang"); err == nil {

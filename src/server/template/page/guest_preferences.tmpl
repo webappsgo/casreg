@@ -3,6 +3,7 @@
 <div class="container container-md">
   <header class="page-header"><h1 class="page-title">{{t .Language "common.preferences"}}</h1><p class="page-lead">{{tf .Language "preferences.description" "app_name" .ApplicationName}}</p></header>
   {{if .GPCOptOut}}<p class="status-banner status-info" role="status">{{t .Language "preferences.gpc_received"}}</p>{{end}}
+  {{if and .DNTOptOut (not .GPCOptOut)}}<p class="status-banner status-info" role="status">{{t .Language "preferences.dnt_received"}}</p>{{end}}
   {{if .ConsentRequired}}<p class="status-banner status-info" role="status">{{t .Language "preferences.consent_required"}}</p>{{end}}
   <form method="post" action="{{path $ "/server/preferences"}}">
     <input type="hidden" name="csrf_token" value="{{.CSRF}}">

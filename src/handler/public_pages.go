@@ -449,7 +449,7 @@ func (p *PublicPages) Privacy() http.HandlerFunc {
 					"Data is used to authenticate accounts, apply access rules, serve and manage image content, operate the API, and protect the service. Optional integrations are controlled by the instance operator.",
 				}},
 				{ID: "privacy-signals", Title: "Privacy signals", Paragraphs: []string{
-					"Requests carrying the Sec-GPC: 1 Global Privacy Control signal are treated as opt-outs of data sale or sharing and optional cookies. The signal is honored server-side and recorded for compliance.",
+					"Requests carrying Sec-GPC: 1 are treated as opt-outs of data sale or sharing and optional cookies. When the instance operator enables DNT honoring, DNT: 1 disables optional cookies and personalization for that request; DNT does not signal a CCPA sale or sharing opt-out. Honored signals are recorded for compliance.",
 				}},
 				{ID: "storage", Title: "Storage and sharing", Paragraphs: []string{
 					"The operator chooses the database and storage configuration for this instance. Data may be processed by services the operator enables, such as configured email delivery. Ask the instance operator about the deployment's storage location and sharing practices.",
@@ -1660,7 +1660,7 @@ func (p *PublicPages) renderStatus(w http.ResponseWriter, r *http.Request, data 
 	}
 	data.Dir = languageDirection(data.Language)
 	if user != nil {
-		if user.Theme == "dark" || user.Theme == "light" || user.Theme == "auto" {
+		if !guestPrivacyOptOut(r) && (user.Theme == "dark" || user.Theme == "light" || user.Theme == "auto") {
 			data.Theme = user.Theme
 		}
 		if user.AvatarType == "upload" && user.AvatarURL != "" {
@@ -1676,10 +1676,12 @@ func (p *PublicPages) renderStatus(w http.ResponseWriter, r *http.Request, data 
 				data.NotificationReadAllPath = summary.ReadAllPath
 			}
 		}
-	} else if cookie, err := r.Cookie("theme"); err == nil {
-		switch cookie.Value {
-		case "dark", "light", "auto":
-			data.Theme = cookie.Value
+	} else if !guestPrivacyOptOut(r) {
+		if cookie, err := r.Cookie("theme"); err == nil {
+			switch cookie.Value {
+			case "dark", "light", "auto":
+				data.Theme = cookie.Value
+			}
 		}
 	}
 	data.NextTheme = nextPublicTheme(data.Theme)

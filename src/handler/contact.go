@@ -138,11 +138,7 @@ func ContactPage(cfg *config.Config, db *gorm.DB, assets fs.FS, api bool) http.H
 		if parsed, err := url.Parse(view.Canonical); err == nil {
 			view.FQDN = parsed.Hostname()
 		}
-		if cookie, err := r.Cookie("theme"); err == nil {
-			if cookie.Value == "dark" || cookie.Value == "light" || cookie.Value == "auto" {
-				view.Theme = cookie.Value
-			}
-		}
+		view.Theme = validThemeCookie(r)
 		view.NextTheme = nextPublicTheme(view.Theme)
 		view.Dir = languageDirection(view.Language)
 		selected := r.URL.Query().Get("type")

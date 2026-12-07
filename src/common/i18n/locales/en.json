@@ -201,6 +201,7 @@
     "description": "Choose how this browser displays {app_name} and which optional cookies it accepts.",
     "consent_required": "Accept preference cookies to save this choice. You can change cookie consent below.",
     "gpc_received": "Global Privacy Control was received. Optional cookies and data sharing are disabled for this request.",
+    "dnt_received": "Do Not Track was received. Optional cookies are disabled for this request.",
     "essential_cookies": "Essential cookies (always on)",
     "preference_cookies": "Preference cookies",
     "analytics_cookies": "Analytics cookies",

@@ -616,6 +616,21 @@ func TestServerProcessSettingsLoadAndPersist(t *testing.T) {
 	}
 }
 
+func TestDNTOptInLoadsFromCanonicalConfigPath(t *testing.T) {
+	dir := t.TempDir()
+	config := "web:\n  headers:\n    honor_dnt: true\n"
+	if err := os.WriteFile(filepath.Join(dir, "server.yml"), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadFromDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Web.Headers.HonorDNT {
+		t.Fatal("web.headers.honor_dnt was not loaded")
+	}
+}
+
 func TestWritePrivacySettingsWritesBaseFileAndMerges(t *testing.T) {
 	dir := t.TempDir()
 	if err := WritePrivacySettings(dir, map[string]any{"consent": map[string]any{"message": "Review the privacy notice."}}); err != nil {

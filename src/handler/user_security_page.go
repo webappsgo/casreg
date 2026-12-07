@@ -164,6 +164,9 @@ func UserSecurityPage(cfg *config.Config, db *gorm.DB, assets fs.FS, action stri
 }
 
 func accountTheme(r *http.Request, user *model.User) string {
+	if guestPrivacyOptOut(r) {
+		return "dark"
+	}
 	if user != nil && (user.Theme == "dark" || user.Theme == "light" || user.Theme == "auto") {
 		return user.Theme
 	}
@@ -174,6 +177,9 @@ func accountLanguage(cfg *config.Config, r *http.Request) string {
 	defaultLanguage := "en"
 	if cfg != nil && cfg.I18n.DefaultLanguage != "" {
 		defaultLanguage = cfg.I18n.DefaultLanguage
+	}
+	if guestPrivacyOptOut(r) {
+		return defaultLanguage
 	}
 	return i18n.LangFromRequestWithDefault(r, defaultLanguage)
 }

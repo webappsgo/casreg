@@ -21,6 +21,9 @@ resource_label_plural: images
 - Honor `Sec-GPC: 1` on every request as a privacy opt-out, disable optional
   cookies and tracking for that request, record the compliance event, and serve
   `/.well-known/gpc.json`.
+- Allow operators to opt in to `DNT: 1` handling; it disables personalization
+  and optional cookies for that request without setting CCPA sale-or-sharing
+  opt-out status.
 - Full Docker Registry HTTP API V2 (distribution spec) compliance
 - OCI Distribution Specification compliance including the OCI Referrers API
 - Incus REST API compliance (`/1.0/images`, `/1.0/operations`, `/1.0/` server info) for authenticated push and pull

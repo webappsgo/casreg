@@ -104,6 +104,7 @@
     "description": "Choisissez comment {app_name} s'affiche dans ce navigateur et quelles cookies facultatifs sont acceptés.",
     "consent_required": "Acceptez les cookies de préférences pour enregistrer ce choix. Vous pouvez modifier votre consentement ci-dessous.",
     "gpc_received": "Le signal Global Privacy Control a été reçu. Les cookies facultatifs et le partage des données sont désactivés pour cette requête.",
+    "dnt_received": "Ne pas suivre a été reçu. Les cookies facultatifs sont désactivés pour cette requête.",
     "essential_cookies": "Cookies essentiels (toujours activés)",
     "preference_cookies": "Cookies de préférences",
     "analytics_cookies": "Cookies analytiques",

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/webappsgo/casreg/src/config"
 	"github.com/webappsgo/casreg/src/model"
 )
 
@@ -27,6 +28,48 @@ func TestGlobalPrivacyControlWellKnown(t *testing.T) {
 	handler.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/.well-known/gpc.json", nil))
 	if head.Code != http.StatusOK || head.Body.Len() != 0 {
 		t.Fatalf("GPC HEAD response: status=%d body=%q", head.Code, head.Body.String())
+	}
+}
+
+func TestPrivacySignalMiddlewareHonorsOptedInDNTWithoutCCPAOptOut(t *testing.T) {
+	db := consentTestDB(t)
+	cfg := &config.Config{}
+	cfg.Web.Headers.HonorDNT = true
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !guestDNTOptOut(r) || guestCCPAOptOut(r) {
+			t.Error("DNT signal was not honored independently of CCPA opt-out")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	request := httptest.NewRequest(http.MethodGet, "/server/preferences", nil)
+	request.Header.Set("DNT", "1")
+	response := httptest.NewRecorder()
+	PrivacySignalMiddleware(cfg, db)(next).ServeHTTP(response, request)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("DNT middleware status=%d", response.Code)
+	}
+	var event model.AuditLog
+	if err := db.Where("action = ?", "compliance.dnt_honored").First(&event).Error; err != nil {
+		t.Fatal(err)
+	}
+	if event.EntityName != "dnt" || event.Category != model.AuditCategoryCompliance {
+		t.Fatalf("DNT audit event=%+v", event)
+	}
+}
+
+func TestPrivacySignalMiddlewareIgnoresDNTByDefault(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if guestDNTOptOut(r) {
+			t.Error("DNT signal was honored without opt-in")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	request := httptest.NewRequest(http.MethodGet, "/server/preferences", nil)
+	request.Header.Set("DNT", "1")
+	response := httptest.NewRecorder()
+	PrivacySignalMiddleware(&config.Config{}, nil)(next).ServeHTTP(response, request)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("DNT middleware status=%d", response.Code)
 	}
 }
 

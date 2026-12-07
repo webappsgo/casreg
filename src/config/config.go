@@ -348,6 +348,11 @@ type OutputConfig struct {
 type WebConfig struct {
 	HSTS     WebHSTSConfig
 	Security WebSecurityConfig
+	Headers  WebHeadersConfig
+}
+
+type WebHeadersConfig struct {
+	HonorDNT bool
 }
 
 type WebSecurityConfig struct {
@@ -6981,8 +6986,11 @@ func applyConfigMap(cfg *Config, values map[string]any) {
 		cfg.Web.HSTS.Enabled = cfg.Security.HSTSEnabled
 		cfg.Web.HSTS.MaxAgeSeconds = int64(cfg.Security.HSTSMaxAge / time.Second)
 	}
-	webHSTS := childMap(childMap(values, "web"), "hsts")
-	webSecurity := childMap(childMap(values, "web"), "security")
+	web := childMap(values, "web")
+	webHeaders := childMap(web, "headers")
+	webHSTS := childMap(web, "hsts")
+	webSecurity := childMap(web, "security")
+	assignBool(webHeaders, "honor_dnt", &cfg.Web.Headers.HonorDNT)
 	assignStringSlice(webSecurity, "keyservers", &cfg.Web.Security.Keyservers)
 	assignBool(webHSTS, "enabled", &cfg.Web.HSTS.Enabled)
 	assignInt64(webHSTS, "max_age_seconds", &cfg.Web.HSTS.MaxAgeSeconds)

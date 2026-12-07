@@ -1232,7 +1232,7 @@ a ten-minute minimum.
 | `web.headers.clear_site_data.on_account_delete` | Boolean | `true` | No | Sends Clear-Site-Data after account deletion. |
 | `web.headers.clear_site_data.on_consent_withdrawal` | Boolean | `true` | No | Clears site storage when consent is withdrawn. |
 | `web.headers.honor_sec_gpc` | Boolean | `true` | No | Honors `Sec-GPC: 1` as a privacy opt-out signal. |
-| `web.headers.honor_dnt` | Boolean | `false` | No | Reserved setting; DNT opt-in handling is not implemented yet, so `DNT: 1` is currently ignored. |
+| `web.headers.honor_dnt` | Boolean | `false` | No | When enabled, honors `DNT: 1` by disabling personalization and non-essential cookies for the request and records an audit event. It does not signal a CCPA sale or sharing opt-out. |
 | `web.headers.sec_fetch_validation` | Boolean | `true` | No | Validates browser `Sec-Fetch-*` request headers on frontend routes. |
 | `web.headers.coop` | Enum string | `unsafe-none` | No | Cross-Origin-Opener-Policy value. |
 | `web.headers.coep` | Enum string | `unsafe-none` | No | Cross-Origin-Embedder-Policy value. |

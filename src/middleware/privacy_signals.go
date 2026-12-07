@@ -10,16 +10,18 @@ import (
 )
 
 // NonessentialCookieFilter permits only required response cookies when the
-// visitor sends Sec-GPC: 1.
-func NonessentialCookieFilter() func(http.Handler) http.Handler {
+// visitor sends Sec-GPC: 1 or an opted-in Do Not Track signal.
+func NonessentialCookieFilter(honorDNT ...bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if strings.TrimSpace(r.Header.Get("Sec-GPC")) != "1" {
+			dntEnabled := len(honorDNT) > 0 && honorDNT[0] && strings.TrimSpace(r.Header.Get("DNT")) == "1"
+			if strings.TrimSpace(r.Header.Get("Sec-GPC")) != "1" && !dntEnabled {
 				next.ServeHTTP(w, r)
 				return
 			}
 			filter := &nonessentialCookieResponseWriter{ResponseWriter: w}
 			next.ServeHTTP(filter, r)
+			filter.commitHeaders()
 		})
 	}
 }

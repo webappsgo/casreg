@@ -60,6 +60,37 @@ func TestNonessentialCookieFilterHonorsGPC(t *testing.T) {
 	}
 }
 
+func TestNonessentialCookieFilterHonorsDNTOnlyWhenEnabled(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "theme", Value: "dark", Path: "/"})
+		http.SetCookie(w, &http.Cookie{Name: "session", Value: "abc", Path: "/"})
+	})
+	for _, test := range []struct {
+		name      string
+		enabled   bool
+		wantTheme bool
+	}{
+		{name: "disabled", enabled: false, wantTheme: true},
+		{name: "enabled", enabled: true, wantTheme: false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			request.Header.Set("DNT", "1")
+			response := httptest.NewRecorder()
+			NonessentialCookieFilter(test.enabled)(next).ServeHTTP(response, request)
+			hasTheme := false
+			for _, cookie := range response.Result().Cookies() {
+				if cookie.Name == "theme" {
+					hasTheme = true
+				}
+			}
+			if hasTheme != test.wantTheme {
+				t.Fatalf("theme cookie present=%t, want %t", hasTheme, test.wantTheme)
+			}
+		})
+	}
+}
+
 func TestNonessentialCookieFilterPreservesDeletionAndIgnoresRequestsWithoutGPC(t *testing.T) {
 	for _, test := range []struct {
 		name string

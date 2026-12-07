@@ -61,6 +61,7 @@ func (p *PublicPages) Preferences() http.HandlerFunc {
 			"Languages":    languages,
 			"ConsentPrefs": consent.Preferences, "ConsentAnalytics": consent.Analytics,
 			"GPCOptOut":          guestGPCOptOut(r),
+			"DNTOptOut":          guestDNTOptOut(r),
 			"PreferencesEnabled": p.cfg.Privacy.Cookies.PreferencesEnabled, "AnalyticsEnabled": p.cfg.Privacy.Cookies.AnalyticsEnabled,
 			"CCPAOptOut": guestCCPAOptOut(r), "DataSold": p.cfg.Privacy.DataSold,
 			"ConsentRequired": consentRequired, "CancelURL": preferenceRedirect(r),
@@ -88,7 +89,7 @@ func (p *PublicPages) savePreferences(w http.ResponseWriter, r *http.Request) {
 	} else if consentForm, _ := config.ParseBool(r.FormValue("consent_form"), false); consentForm {
 		preferences, _ := config.ParseBool(r.FormValue("consent_preferences"), false)
 		analytics, _ := config.ParseBool(r.FormValue("consent_analytics"), false)
-		if guestGPCOptOut(r) {
+		if guestPrivacyOptOut(r) {
 			preferences = false
 			analytics = false
 		}
@@ -101,7 +102,7 @@ func (p *PublicPages) savePreferences(w http.ResponseWriter, r *http.Request) {
 		if err == nil {
 			http.SetCookie(w, &http.Cookie{Name: "cookie_consent", Value: url.PathEscape(string(encoded)), Path: "/", MaxAge: 31536000, Secure: secure, SameSite: http.SameSiteLaxMode})
 		}
-		if consent.Preferences && !guestGPCOptOut(r) {
+		if consent.Preferences && !guestPrivacyOptOut(r) {
 			p.writePreferenceCookies(w, r, secure)
 		} else if r.FormValue("theme") != "" || r.FormValue("lang") != "" {
 			consentRequired = true
@@ -115,7 +116,7 @@ func (p *PublicPages) savePreferences(w http.ResponseWriter, r *http.Request) {
 				http.SetCookie(w, &http.Cookie{Name: "ccpa_opt_out", Value: "", Path: "/", MaxAge: -1, Expires: time.Unix(1, 0), Secure: secure, SameSite: http.SameSiteLaxMode})
 			}
 		}
-	} else if readGuestConsent(r).Preferences && !guestGPCOptOut(r) {
+	} else if readGuestConsent(r).Preferences && !guestPrivacyOptOut(r) {
 		p.writePreferenceCookies(w, r, secure)
 	} else {
 		consentRequired = true
@@ -142,7 +143,7 @@ func (p *PublicPages) writePreferenceCookies(w http.ResponseWriter, r *http.Requ
 }
 
 func readGuestConsent(r *http.Request) guestConsent {
-	if guestGPCOptOut(r) {
+	if guestPrivacyOptOut(r) {
 		return guestConsent{Essential: true}
 	}
 	cookie, err := r.Cookie("cookie_consent")
@@ -170,6 +171,18 @@ func guestCCPAOptOut(r *http.Request) bool {
 	}
 	value, parseErr := config.ParseBool(cookie.Value, false)
 	return parseErr == nil && value
+}
+
+func guestPrivacyOptOut(r *http.Request) bool {
+	return guestGPCOptOut(r) || guestDNTOptOut(r)
+}
+
+func guestDNTOptOut(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	enabled, _ := r.Context().Value(dntSignalContextKey{}).(bool)
+	return enabled
 }
 
 func guestGPCOptOut(r *http.Request) bool {
@@ -219,6 +232,9 @@ func canonicalLanguage(languages []preferenceLanguage, requested string) (string
 }
 
 func validThemeCookie(r *http.Request) string {
+	if guestPrivacyOptOut(r) {
+		return "dark"
+	}
 	if cookie, err := r.Cookie("theme"); err == nil {
 		if cookie.Value == "light" || cookie.Value == "auto" {
 			return cookie.Value
