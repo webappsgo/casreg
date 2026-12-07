@@ -42,6 +42,8 @@ The official project site is the [casreg GitHub repository](https://github.com/w
   TLS, scheduling, logs, and audit history.
 - Trusted-proxy-aware URL discovery with validated `DOMAIN` hosts, persistent
   learned proxy origins, and configured-origin protections for browser handoffs.
+- Global Privacy Control requests suppress nonessential cookies. DNT opt-in
+  handling and tracking-provider suppression remain in progress.
 - Optional OIDC, LDAP, and SAML sign-in for users and server administrators,
   with mapped identities, browser handoffs, and first-login username
   confirmation.

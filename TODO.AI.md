@@ -744,9 +744,12 @@ required verification are complete.
   `Sec-GPC: 1` overrides stored consent in request-time consent checks. GPC
   requests now receive a compliance audit event, the preferences page displays
   the signal, consent writes are forced to essential-only, and
-  `/.well-known/gpc.json` is mounted. Full request-wide opt-out enforcement
-  remains unfinished: suppress nonessential cookies on every response path and
-  disable tracking scripts or providers for GPC requests.
+  `/.well-known/gpc.json` is mounted. A response middleware now suppresses
+  theme, language, preference, build-stamp, announcement-dismissal, and flash
+  and unknown cookies on every Sec-GPC response while preserving essential
+  cookies and deletion headers. The configured `DNT: 1` opt-in path
+  (`web.headers.honor_dnt`), its audit signal, and its preference notice remain
+  unfinished; tracking scripts and providers also remain unfinished.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered
   admin pages; user token management lives on `/users/tokens`, and shared
   browser login sessions are implemented. Server-admin token controls and
