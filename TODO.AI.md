@@ -336,8 +336,11 @@ required verification are complete.
   the deletion worker consumes it for registered direct-row cleanup, and a
   schema test checks tables with `user_id` columns. Avatar cleanup now uses a
   durable deletion outbox, keeps the request processing until the action
-  succeeds, and drains no more than 32 rows per worker invocation. Missing
-  storage retries the claimed action instead of silently skipping it. The
+  succeeds, and drains no more than 32 rows per worker invocation. It now writes
+  one outbox action per unique avatar digest, with focused coverage proving
+  duplicate variants do not duplicate file cleanup; malformed metadata or a
+  missing digest stays retryable instead of being silently skipped. Missing
+  storage also retries the claimed action instead of silently skipping it. The
   registry deletion dispatcher applies user-type, personal-response, and
   direct ownership filters with a fresh query per table; focused tests cover
   polymorphic-admin preservation, shared canned-response preservation, and the

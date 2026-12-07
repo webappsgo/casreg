@@ -803,8 +803,11 @@ func privacyAvatarHandlers(value any) (func(uint, string) (map[string]string, er
 			return err
 		}
 		seen := map[string]bool{}
-		for _, avatar := range variants {
-			if avatar.Digest == "" || seen[avatar.Digest] {
+		for name, avatar := range variants {
+			if avatar.Digest == "" {
+				return fmt.Errorf("avatar variant %q has no storage digest", name)
+			}
+			if seen[avatar.Digest] {
 				continue
 			}
 			if err := store.Delete("avatars", fmt.Sprintf("users/%d", userID), avatar.Digest); err != nil {

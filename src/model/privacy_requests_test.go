@@ -355,7 +355,7 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 	}
 	now := time.Now().UTC().Truncate(time.Second)
 	owner := User{Username: "privacy-owner", Email: "privacy-owner@example.test", PasswordHash: "owner-hash"}
-	user := User{Username: "privacy-delete", Email: "privacy-delete@example.test", PasswordHash: "delete-hash", AvatarFiles: `{"profile":{"avatar":"avatar/profile.webp"}}`}
+	user := User{Username: "privacy-delete", Email: "privacy-delete@example.test", PasswordHash: "delete-hash", AvatarFiles: `{"original":{"content_type":"image/png","digest":"avatar-original"}}`}
 	if err := db.Create(&owner).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -485,6 +485,55 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 	var auditCount int64
 	if err := db.Model(&AuditLog{}).Where("action = ? AND entity_name = ?", "compliance.data_deletion_completed", request.ID).Count(&auditCount).Error; err != nil || auditCount != 1 {
 		t.Fatalf("deletion audit count=%d err=%v", auditCount, err)
+	}
+}
+
+func TestPrivacyAvatarCleanupPayloadsSplitUniqueFiles(t *testing.T) {
+	raw := `{"original":{"digest":"avatar-a","content_type":"image/png"},"256":{"digest":"avatar-a","content_type":"image/png"},"128":{"digest":"avatar-b","content_type":"image/png"}}`
+	cleanups, err := privacyAvatarCleanupPayloads(17, raw)
+	if err != nil {
+		t.Fatalf("privacyAvatarCleanupPayloads() error = %v", err)
+	}
+	if len(cleanups) != 2 {
+		t.Fatalf("cleanup count = %d, want one per unique file", len(cleanups))
+	}
+	seen := map[string]bool{}
+	for _, cleanup := range cleanups {
+		if cleanup.OwnerID != 17 {
+			t.Fatalf("cleanup owner = %d, want 17", cleanup.OwnerID)
+		}
+		var variants map[string]struct {
+			Digest string `json:"digest"`
+		}
+		if err := json.Unmarshal([]byte(cleanup.Files), &variants); err != nil {
+			t.Fatalf("cleanup payload is invalid JSON: %v", err)
+		}
+		if len(variants) != 1 {
+			t.Fatalf("cleanup payload has %d variants, want one", len(variants))
+		}
+		for _, variant := range variants {
+			if variant.Digest == "" || seen[variant.Digest] {
+				t.Fatalf("cleanup digest %q is empty or duplicated", variant.Digest)
+			}
+			seen[variant.Digest] = true
+		}
+	}
+}
+
+func TestPrivacyAvatarCleanupPayloadsRetainUndecryptableMetadata(t *testing.T) {
+	raw := `{"original":{"content_type":"image/png"}}`
+	cleanups, err := privacyAvatarCleanupPayloads(17, raw)
+	if err != nil {
+		t.Fatalf("privacyAvatarCleanupPayloads() error = %v", err)
+	}
+	if len(cleanups) != 1 || cleanups[0].OwnerID != 17 {
+		t.Fatalf("cleanup payloads = %+v, want one retained cleanup", cleanups)
+	}
+	var variants map[string]struct {
+		Digest string `json:"digest"`
+	}
+	if err := json.Unmarshal([]byte(cleanups[0].Files), &variants); err != nil || variants["original"].Digest != "" {
+		t.Fatalf("malformed avatar metadata was not retained for retry: payload=%q err=%v", cleanups[0].Files, err)
 	}
 }
 

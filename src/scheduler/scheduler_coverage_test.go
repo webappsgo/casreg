@@ -317,3 +317,14 @@ func (s *schedulerStorageStub) List(string, string) ([]string, error) {
 }
 
 var _ storage.Storage = (*schedulerStorageStub)(nil)
+
+func TestPrivacyAvatarCleanupRejectsMissingDigest(t *testing.T) {
+	store := &schedulerStorageStub{}
+	_, cleanup := privacyAvatarHandlers(store)
+	if err := cleanup(7, `{"original":{"content_type":"image/png"}}`); err == nil {
+		t.Fatal("avatar cleanup accepted metadata without a storage digest")
+	}
+	if len(store.deleted) != 0 {
+		t.Fatalf("deleted objects = %v, want none", store.deleted)
+	}
+}

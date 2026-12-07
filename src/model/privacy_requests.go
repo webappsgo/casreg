@@ -1145,8 +1145,12 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 				return err
 			}
 		}
-		if avatarFiles != "" && avatarFiles != "{}" {
-			payload, err := json.Marshal(privacyAvatarCleanup{OwnerID: avatarOwnerID, Files: avatarFiles})
+		avatarCleanups, err := privacyAvatarCleanupPayloads(avatarOwnerID, avatarFiles)
+		if err != nil {
+			return err
+		}
+		for _, cleanup := range avatarCleanups {
+			payload, err := json.Marshal(cleanup)
 			if err != nil {
 				return err
 			}
@@ -1158,9 +1162,8 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 			if err := unscoped().Create(&outbox).Error; err != nil {
 				return err
 			}
-			return nil
 		}
-		if len(attachmentCleanup) > 0 {
+		if len(attachmentCleanup) > 0 || len(avatarCleanups) > 0 {
 			return nil
 		}
 		return completePrivacyDeletionRequest(unscoped(), request.ID, now)
@@ -1174,6 +1177,37 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 	}
 	_, err = DrainPrivacyDeletionOutbox(db, requestID, "privacy-request", now, cleanupAvatar, cleanupAttachment)
 	return err
+}
+
+func privacyAvatarCleanupPayloads(ownerID uint, raw string) ([]privacyAvatarCleanup, error) {
+	if ownerID == 0 || raw == "" || raw == "{}" {
+		return nil, nil
+	}
+	var variants map[string]struct {
+		Digest      string `json:"digest"`
+		ContentType string `json:"content_type"`
+	}
+	if err := json.Unmarshal([]byte(raw), &variants); err != nil {
+		return []privacyAvatarCleanup{{OwnerID: ownerID, Files: raw}}, nil
+	}
+	seen := make(map[string]bool, len(variants))
+	cleanups := make([]privacyAvatarCleanup, 0, len(variants))
+	for name, variant := range variants {
+		if variant.Digest != "" && seen[variant.Digest] {
+			continue
+		}
+		files, err := json.Marshal(map[string]any{name: map[string]string{
+			"digest": variant.Digest, "content_type": variant.ContentType,
+		}})
+		if err != nil {
+			return nil, err
+		}
+		cleanups = append(cleanups, privacyAvatarCleanup{OwnerID: ownerID, Files: string(files)})
+		if variant.Digest != "" {
+			seen[variant.Digest] = true
+		}
+	}
+	return cleanups, nil
 }
 
 func deleteRegisteredPrivacyRows(tx *gorm.DB, userID uint) error {
