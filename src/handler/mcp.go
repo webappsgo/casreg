@@ -74,6 +74,10 @@ func MCPHandler(cfg *config.Config, db *gorm.DB, router http.Handler, registry *
 			mcpRPCError(w, r, http.StatusBadRequest, request.ID, -32021, "Unsupported protocol version", map[string]any{"supported": []string{mcpProtocolVersion}})
 			return
 		}
+		if len(request.ID) == 0 {
+			mcpRPCError(w, r, http.StatusBadRequest, nil, -32600, "Invalid Request", nil)
+			return
+		}
 		if r.Header.Get("Mcp-Method") == "" || r.Header.Get("Mcp-Method") != request.Method {
 			mcpRPCError(w, r, http.StatusBadRequest, request.ID, -32020, "HeaderMismatch", nil)
 			return
