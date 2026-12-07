@@ -26,6 +26,7 @@ resource_label_plural: images
 - Incus REST API compliance (`/1.0/images`, `/1.0/operations`, `/1.0/` server info) for authenticated push and pull
 - Simplestreams protocol for anonymous public Incus image discovery and pull
 - Public-first anonymous browsing, searching, and pulling of public registries — no account required
+- Self-service data exports and account deletion; after the cooling-off period, deletion removes all account-owned data and associated stored files, while request metadata is retained only for its defined privacy period
 - Docker Hub-style public landing page with three mutually exclusive sections — each public image appears in at most one, assigned by priority: (1) **Spotlight**: images with a non-empty description, no critical CVEs, and pull count above the configured threshold, recalculated daily; an admin `is_pinned` flag forces an image into Spotlight regardless of metrics; (2) **Newest**: images pushed within the last 7 days that did not qualify for Spotlight; (3) **Most Pulled**: images in the top-N by rolling 30-day pull count that aged out of Newest and did not qualify for Spotlight — plus a global search bar with filters (image type, OS, architecture); all browsable without login
 - Image detail pages showing markdown description, available tags with digest/size/platform metadata, a copy-ready pull command, vulnerability scan summary, and signature verification status
 - Organization and user profile pages listing public registries, member count, and featured images

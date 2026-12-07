@@ -259,6 +259,20 @@ func TestSecurityDataTaskRegistrationAndFailureReporting(t *testing.T) {
 	}
 }
 
+func TestPrivacyAttachmentHandlerDeletesTicketScopedObject(t *testing.T) {
+	store := &schedulerStorageStub{}
+	cleanup := privacyAttachmentHandler(store)
+	if cleanup == nil {
+		t.Fatal("privacyAttachmentHandler() returned nil for configured storage")
+	}
+	if err := cleanup(42, "sha256:attachment-digest"); err != nil {
+		t.Fatalf("cleanup() error = %v", err)
+	}
+	if len(store.deleted) != 1 || store.deleted[0] != "support/42/sha256:attachment-digest" {
+		t.Fatalf("deleted storage keys = %v", store.deleted)
+	}
+}
+
 func schedulerCoverageDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})

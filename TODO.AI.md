@@ -341,18 +341,20 @@ required verification are complete.
   registry deletion dispatcher applies user-type, personal-response, and
   direct ownership filters with a fresh query per table; focused tests cover
   polymorphic-admin preservation, shared canned-response preservation, and the
-  complete model deletion path. Cross-database identity and file attachment
-  outbox execution remain incomplete. Focused regressions cover unavailable
-  cleanup and the batch bound. The request model now uses AI.md's canonical
-  `privacy_requests` columns with Unix-second timestamps and nullable status
-  hashes; active keys become request-specific after queued/processing, including
-  when an export becomes ready. An idempotent, transactional migration preserves
-  legacy requests and removes `privacy_data_requests`. Focused model and
-  export-handler tests cover the schema, legacy data, retention metadata,
+  complete model deletion path. Avatar and support-ticket attachment files now
+  use durable, retryable outbox actions; attachment metadata is removed in the
+  users.db transaction and the request remains processing until storage cleanup
+  succeeds. Focused regressions cover attachment retry/completion, unavailable
+  cleanup and the batch bound. Cross-database identity and external-provider
+  outbox execution remain incomplete. The request model now uses AI.md's
+  canonical `privacy_requests` columns with Unix-second timestamps and nullable
+  status hashes; active keys become request-specific after queued/processing,
+  including when an export becomes ready. An idempotent, transactional
+  migration preserves legacy requests and removes `privacy_data_requests`.
+  Focused model and export-handler tests cover the schema, legacy data, retention metadata,
   capability use, new requests after ready exports, and cancellation.
   The registry is not yet complete for every declared owner foreign key, and
-  cross-database/file/provider outbox actions remain incomplete beyond avatar
-  files.
+  cross-database and external-provider outbox actions remain incomplete.
   The admin chrome now shows the count and usernames of currently logged-in
   administrators from active, unexpired sessions; it excludes IP, session
   duration, last activity, and device details. Verification remains open.

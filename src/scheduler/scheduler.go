@@ -521,7 +521,8 @@ func (s *Scheduler) RegisterCoreTasks() error {
 			return fmt.Errorf("privacy export encryption key is unavailable")
 		}
 		readAvatar, cleanupAvatar := privacyAvatarHandlers(s.storage)
-		_, err = model.RunPrivacyRequest(s.db, filepath.Join(s.cfg.DataDir, "privacy", "exports"), key, s.nodeID, time.Now().UTC(), readAvatar, cleanupAvatar)
+		cleanupAttachment := privacyAttachmentHandler(s.storage)
+		_, err = model.RunPrivacyRequest(s.db, filepath.Join(s.cfg.DataDir, "privacy", "exports"), key, s.nodeID, time.Now().UTC(), readAvatar, cleanupAvatar, cleanupAttachment)
 		return err
 	}); err != nil {
 		return err
@@ -814,6 +815,16 @@ func privacyAvatarHandlers(value any) (func(uint, string) (map[string]string, er
 		return nil
 	}
 	return read, cleanup
+}
+
+func privacyAttachmentHandler(value any) func(uint, string) error {
+	store, ok := value.(storage.Storage)
+	if !ok || store == nil {
+		return nil
+	}
+	return func(ticketID uint, digest string) error {
+		return store.Delete("support", strconv.FormatUint(uint64(ticketID), 10), digest)
+	}
 }
 
 // Start loads task state and starts the scheduler loop exactly once.

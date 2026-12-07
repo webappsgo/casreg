@@ -199,7 +199,7 @@ func TestPrivacyDeletionOutboxDrainIsBounded(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	handled, err := DrainPrivacyDeletionOutbox(db, requestID, "bounded-test", now, func(uint, string) error { return nil })
+	handled, err := DrainPrivacyDeletionOutbox(db, requestID, "bounded-test", now, func(uint, string) error { return nil }, nil)
 	if err != nil || !handled {
 		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v", handled, err)
 	}
@@ -229,7 +229,7 @@ func TestPrivacyDeletionOutboxRetriesWhenCleanupIsUnavailable(t *testing.T) {
 	if err := db.Create(&row).Error; err != nil {
 		t.Fatal(err)
 	}
-	handled, err := DrainPrivacyDeletionOutbox(db, requestID, "storage-unavailable", now, nil)
+	handled, err := DrainPrivacyDeletionOutbox(db, requestID, "storage-unavailable", now, nil, nil)
 	if err == nil || !handled {
 		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v; want retryable cleanup failure", handled, err)
 	}
@@ -264,7 +264,7 @@ func TestRunPrivacyRequestCreatesEncryptedExportAndIncludesAvatarAssets(t *testi
 			t.Fatalf("avatar callback owner=%d files=%q", owner, files)
 		}
 		return map[string]string{"avatars/profile.webp": "data:image/webp;base64,AA=="}, nil
-	}, nil)
+	}, nil, nil)
 	if err != nil || !run {
 		t.Fatalf("RunPrivacyRequest() run=%t err=%v", run, err)
 	}
@@ -303,7 +303,7 @@ func TestRunPrivacyRequestMarksFailedExportsAndCleansExpiredFiles(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := RunPrivacyRequest(db, privacyRequestTempDir(t), []byte("0123456789abcdef0123456789abcdef"), "privacy-test-worker", now.Add(time.Second), nil, nil)
+	run, err := RunPrivacyRequest(db, privacyRequestTempDir(t), []byte("0123456789abcdef0123456789abcdef"), "privacy-test-worker", now.Add(time.Second), nil, nil, nil)
 	if err == nil || !run {
 		t.Fatalf("RunPrivacyRequest() run=%t err=%v, want missing-user failure", run, err)
 	}
@@ -370,7 +370,7 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 		t.Fatal(err)
 	}
 	ownerRequest := insertPrivacyDeletionRequest(t, db, owner.ID, "00000000-0000-4000-8000-000000000081", now)
-	if err := ProcessPrivacyDeletion(db, ownerRequest.ID, now, nil); !errors.Is(err, ErrPrivacyRequest) {
+	if err := ProcessPrivacyDeletion(db, ownerRequest.ID, now, nil, nil); !errors.Is(err, ErrPrivacyRequest) {
 		t.Fatalf("ProcessPrivacyDeletion() for last owner error = %v", err)
 	}
 	var survivingOwner User
@@ -423,7 +423,7 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 		cleanupOwner, cleanupFiles = ownerID, files
 		cleanupAttempts++
 		return errors.New("temporary cleanup failure")
-	})
+	}, nil)
 	if processErr == nil {
 		t.Fatal("ProcessPrivacyDeletion() succeeded despite failed external cleanup")
 	}
@@ -439,7 +439,7 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 		cleanupOwner, cleanupFiles = ownerID, files
 		cleanupAttempts++
 		return nil
-	})
+	}, nil)
 	if err != nil || !handled {
 		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v", handled, err)
 	}
@@ -485,6 +485,60 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 	var auditCount int64
 	if err := db.Model(&AuditLog{}).Where("action = ? AND entity_name = ?", "compliance.data_deletion_completed", request.ID).Count(&auditCount).Error; err != nil || auditCount != 1 {
 		t.Fatalf("deletion audit count=%d err=%v", auditCount, err)
+	}
+}
+
+func TestProcessPrivacyDeletionDrainsTicketAttachmentStorageOutbox(t *testing.T) {
+	db := behaviorDB(t)
+	if err := RunMigrations(db); err != nil {
+		t.Fatalf("RunMigrations() error = %v", err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	user := User{Username: "privacy-attachment", Email: "privacy-attachment@example.test", PasswordHash: "delete-hash"}
+	if err := db.Create(&user).Error; err != nil {
+		t.Fatal(err)
+	}
+	ticket := Ticket{UserID: user.ID, Title: "Attachment cleanup", Description: "Stored support file"}
+	if err := db.Create(&ticket).Error; err != nil {
+		t.Fatal(err)
+	}
+	attachment := TicketAttachment{TicketID: ticket.ID, OwnerID: user.ID, Name: "report.txt", MediaType: "text/plain", Size: 4, Digest: "sha256:" + strings.Repeat("a", 64)}
+	if err := db.Create(&attachment).Error; err != nil {
+		t.Fatal(err)
+	}
+	request := insertPrivacyDeletionRequest(t, db, user.ID, "00000000-0000-4000-8000-000000000083", now)
+	cleanupAttempts := 0
+	cleanup := func(ticketID uint, digest string) error {
+		cleanupAttempts++
+		if ticketID != ticket.ID || digest != attachment.Digest {
+			t.Fatalf("attachment cleanup ticket=%d digest=%q", ticketID, digest)
+		}
+		if cleanupAttempts == 1 {
+			return errors.New("temporary storage failure")
+		}
+		return nil
+	}
+	if err := ProcessPrivacyDeletion(db, request.ID, now, nil, cleanup); err == nil {
+		t.Fatal("ProcessPrivacyDeletion() succeeded despite failed attachment cleanup")
+	}
+	var processing PrivacyDataRequest
+	if err := db.First(&processing, "id = ?", request.ID).Error; err != nil || processing.Status != PrivacyRequestProcess {
+		t.Fatalf("request advanced before attachment cleanup: status=%q err=%v", processing.Status, err)
+	}
+	var attachmentRows int64
+	if err := db.Unscoped().Model(&TicketAttachment{}).Where("id = ?", attachment.ID).Count(&attachmentRows).Error; err != nil || attachmentRows != 0 {
+		t.Fatalf("attachment metadata count=%d err=%v", attachmentRows, err)
+	}
+	handled, err := DrainPrivacyDeletionOutbox(db, request.ID, "attachment-retry", now.Add(2*time.Minute), nil, cleanup)
+	if err != nil || !handled {
+		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v", handled, err)
+	}
+	var completed PrivacyDataRequest
+	if err := db.First(&completed, "id = ?", request.ID).Error; err != nil || completed.Status != PrivacyRequestComplete {
+		t.Fatalf("completed request=%+v err=%v", completed, err)
+	}
+	if cleanupAttempts != 2 {
+		t.Fatalf("attachment cleanup attempts=%d, want 2", cleanupAttempts)
 	}
 }
 

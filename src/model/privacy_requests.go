@@ -207,6 +207,11 @@ type privacyAvatarCleanup struct {
 	Files   string `json:"files"`
 }
 
+type privacyAttachmentCleanup struct {
+	TicketID uint   `json:"ticket_id"`
+	Digest   string `json:"digest"`
+}
+
 // TableName pins the subject mapping to the users database schema.
 func (PrivacySubject) TableName() string { return "privacy_subjects" }
 
@@ -737,14 +742,15 @@ func BuildUserPrivacyExport(db *gorm.DB, userID uint) (map[string]any, error) {
 	}, nil
 }
 
-// ProcessPrivacyDeletion atomically removes account-owned state and completes its request.
-func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanupAvatar func(uint, string) error) error {
+// ProcessPrivacyDeletion removes account data and queues external cleanup atomically.
+func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanupAvatar, cleanupAttachment func(uint, string) error) error {
 	if !isUUID(requestID) {
 		return ErrPrivacyRequest
 	}
 	now = now.UTC()
 	avatarFiles := ""
 	avatarOwnerID := uint(0)
+	var attachmentCleanup []privacyAttachmentCleanup
 	err := db.Transaction(func(tx *gorm.DB) error {
 		var request PrivacyDataRequest
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND kind = ? AND status = ? AND run_after <= ?", requestID, PrivacyRequestDeletion, PrivacyRequestProcess, now.Unix()).First(&request).Error; err != nil {
@@ -845,9 +851,6 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 		if err := unscoped().Where("user_id = ?", request.UserID).Delete(&BlobUpload{}).Error; err != nil {
 			return err
 		}
-		if err := unscoped().Where("owner_id = ?", request.UserID).Delete(&TicketAttachment{}).Error; err != nil {
-			return err
-		}
 		if err := unscoped().Where("author_id = ?", request.UserID).Delete(&SupportArticle{}).Error; err != nil {
 			return err
 		}
@@ -890,10 +893,32 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 		if err := unscoped().Model(&Ticket{}).Unscoped().Where("user_id = ?", request.UserID).Pluck("id", &ownedTickets).Error; err != nil {
 			return err
 		}
-		if len(ownedTickets) > 0 {
-			if err := unscoped().Where("ticket_id IN ?", ownedTickets).Delete(&TicketAttachment{}).Error; err != nil {
+		if unscoped().Migrator().HasTable(&TicketAttachment{}) {
+			attachmentQuery := unscoped().Model(&TicketAttachment{}).Where("owner_id = ?", request.UserID)
+			if len(ownedTickets) > 0 {
+				attachmentQuery = attachmentQuery.Or("ticket_id IN ?", ownedTickets)
+			}
+			var attachments []TicketAttachment
+			if err := attachmentQuery.Order("id ASC").Find(&attachments).Error; err != nil {
 				return err
 			}
+			for _, attachment := range attachments {
+				if attachment.TicketID == 0 || attachment.Digest == "" {
+					return fmt.Errorf("invalid privacy attachment cleanup metadata")
+				}
+				attachmentCleanup = append(attachmentCleanup, privacyAttachmentCleanup{TicketID: attachment.TicketID, Digest: attachment.Digest})
+			}
+			if len(attachments) > 0 {
+				attachmentIDs := make([]uint, 0, len(attachments))
+				for _, attachment := range attachments {
+					attachmentIDs = append(attachmentIDs, attachment.ID)
+				}
+				if err := unscoped().Where("id IN ?", attachmentIDs).Delete(&TicketAttachment{}).Error; err != nil {
+					return err
+				}
+			}
+		}
+		if len(ownedTickets) > 0 {
 			if err := unscoped().Where("ticket_id IN ?", ownedTickets).Delete(&GuestSupportTicket{}).Error; err != nil {
 				return err
 			}
@@ -1106,6 +1131,20 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 		if err := unscoped().Where("user_id = ?", request.UserID).Delete(&PrivacySubject{}).Error; err != nil {
 			return err
 		}
+		for _, attachment := range attachmentCleanup {
+			payload, err := json.Marshal(attachment)
+			if err != nil {
+				return err
+			}
+			outbox := PrivacyDeletionOutbox{
+				ID: uuid.NewString(), RequestID: request.ID, Action: "ticket_attachment_cleanup",
+				Payload: string(payload), Status: "queued", RunAfter: now.Unix(),
+				CreatedAt: now.Unix(), UpdatedAt: now.Unix(),
+			}
+			if err := unscoped().Create(&outbox).Error; err != nil {
+				return err
+			}
+		}
 		if avatarFiles != "" && avatarFiles != "{}" {
 			payload, err := json.Marshal(privacyAvatarCleanup{OwnerID: avatarOwnerID, Files: avatarFiles})
 			if err != nil {
@@ -1121,16 +1160,19 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 			}
 			return nil
 		}
+		if len(attachmentCleanup) > 0 {
+			return nil
+		}
 		return completePrivacyDeletionRequest(unscoped(), request.ID, now)
 	})
 	if err != nil {
 		_ = MarkPrivacyRequestFailed(db, requestID, "deletion_failed", now)
 		return err
 	}
-	if avatarFiles == "" || avatarFiles == "{}" {
+	if (avatarFiles == "" || avatarFiles == "{}") && len(attachmentCleanup) == 0 {
 		return nil
 	}
-	_, err = DrainPrivacyDeletionOutbox(db, requestID, "privacy-request", now, cleanupAvatar)
+	_, err = DrainPrivacyDeletionOutbox(db, requestID, "privacy-request", now, cleanupAvatar, cleanupAttachment)
 	return err
 }
 
@@ -1190,7 +1232,7 @@ func deleteRegisteredPrivacyRow(tx *gorm.DB, userID uint, entry PrivacyOwnership
 }
 
 // DrainPrivacyDeletionOutbox retries external cleanup idempotently before completing deletion.
-func DrainPrivacyDeletionOutbox(db *gorm.DB, requestID, worker string, now time.Time, cleanupAvatar func(uint, string) error) (bool, error) {
+func DrainPrivacyDeletionOutbox(db *gorm.DB, requestID, worker string, now time.Time, cleanupAvatar, cleanupAttachment func(uint, string) error) (bool, error) {
 	if db == nil {
 		return false, ErrPrivacyRequest
 	}
@@ -1222,20 +1264,43 @@ func DrainPrivacyDeletionOutbox(db *gorm.DB, requestID, worker string, now time.
 			return handled, claimErr
 		}
 		handled = true
-		var payload privacyAvatarCleanup
-		if outbox.Action != "avatar_cleanup" || json.Unmarshal([]byte(outbox.Payload), &payload) != nil || payload.OwnerID == 0 || payload.Files == "" {
-			if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "invalid_cleanup_payload"); err != nil {
+		var cleanup func() error
+		switch outbox.Action {
+		case "avatar_cleanup":
+			var payload privacyAvatarCleanup
+			if json.Unmarshal([]byte(outbox.Payload), &payload) != nil || payload.OwnerID == 0 || payload.Files == "" {
+				if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "invalid_cleanup_payload"); err != nil {
+					return handled, err
+				}
+				return handled, ErrPrivacyRequest
+			}
+			if cleanupAvatar != nil {
+				cleanup = func() error { return cleanupAvatar(payload.OwnerID, payload.Files) }
+			}
+		case "ticket_attachment_cleanup":
+			var payload privacyAttachmentCleanup
+			if json.Unmarshal([]byte(outbox.Payload), &payload) != nil || payload.TicketID == 0 || payload.Digest == "" {
+				if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "invalid_cleanup_payload"); err != nil {
+					return handled, err
+				}
+				return handled, ErrPrivacyRequest
+			}
+			if cleanupAttachment != nil {
+				cleanup = func() error { return cleanupAttachment(payload.TicketID, payload.Digest) }
+			}
+		default:
+			if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "invalid_cleanup_action"); err != nil {
 				return handled, err
 			}
 			return handled, ErrPrivacyRequest
 		}
-		if cleanupAvatar == nil {
+		if cleanup == nil {
 			if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "external_cleanup_unavailable"); err != nil {
 				return handled, err
 			}
 			return handled, errors.New("privacy external cleanup unavailable")
 		}
-		if err := cleanupAvatar(payload.OwnerID, payload.Files); err != nil {
+		if err := cleanup(); err != nil {
 			if updateErr := retryPrivacyDeletionOutbox(db, outbox.ID, now, "external_cleanup_failed"); updateErr != nil {
 				return handled, updateErr
 			}
@@ -1304,8 +1369,8 @@ func completePrivacyDeletionRequest(tx *gorm.DB, requestID string, now time.Time
 }
 
 // RunPrivacyRequest claims and executes one eligible request.
-func RunPrivacyRequest(db *gorm.DB, exportRoot string, encryptionKey []byte, worker string, now time.Time, readAvatar func(uint, string) (map[string]string, error), cleanupAvatar func(uint, string) error) (bool, error) {
-	handled, err := DrainPrivacyDeletionOutbox(db, "", worker, now, cleanupAvatar)
+func RunPrivacyRequest(db *gorm.DB, exportRoot string, encryptionKey []byte, worker string, now time.Time, readAvatar func(uint, string) (map[string]string, error), cleanupAvatar, cleanupAttachment func(uint, string) error) (bool, error) {
+	handled, err := DrainPrivacyDeletionOutbox(db, "", worker, now, cleanupAvatar, cleanupAttachment)
 	if err != nil || handled {
 		return handled, err
 	}
@@ -1320,7 +1385,7 @@ func RunPrivacyRequest(db *gorm.DB, exportRoot string, encryptionKey []byte, wor
 		return true, nil
 	}
 	if request.Kind == PrivacyRequestDeletion {
-		return true, ProcessPrivacyDeletion(db, request.ID, now, cleanupAvatar)
+		return true, ProcessPrivacyDeletion(db, request.ID, now, cleanupAvatar, cleanupAttachment)
 	}
 	if request.Kind != PrivacyRequestExport {
 		_ = MarkPrivacyRequestFailed(db, request.ID, "invalid_request_kind", now)

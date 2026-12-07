@@ -110,6 +110,9 @@ account and expires seven days after readiness. Deletion requires recent
 identity verification, explicit confirmation, and a 24-hour cooling-off
 period. The account can cancel while the request remains queued. Organization
 ownership must be transferred before deletion can be requested.
+Deletion also removes account-owned avatar and support-ticket attachment
+objects from storage. The request stays processing until those file cleanups
+succeed.
 
 While signed in, the owner can review an individual request at
 `/users/data/requests/{request_id}`. After account removal, the separate
