@@ -453,8 +453,10 @@ required verification are complete.
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
   Statistics, URL Detection, security disclosure policy, and account preferences
   now use the shared admin layout with breadcrumbs inside the page header;
-  their visible labels are translated across all six catalogs. Other server
-  page families and their full AI.md contracts remain unfinished.
+  their visible labels and page status/error messages are translated across all
+  six catalogs. Spanish URL Detection and French security-policy render tests
+  pass. Other server page families and their full AI.md contracts remain
+  unfinished.
   Login and user token management use the shared public layout. The central public
   template, user profiles, and organization profiles use
   `layout/public.tmpl` with the required head, scripts, and public

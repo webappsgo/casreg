@@ -37,7 +37,7 @@ func AdminURLDetectionPage(cfg *config.Config, db *gorm.DB, templates fs.FS, bra
 			return
 		}
 		if templateErr != nil {
-			http.Error(w, "URL detection page unavailable", http.StatusInternalServerError)
+			http.Error(w, i18n.Translate(requestLanguage(r), "admin.url_detection.error_page_unavailable"), http.StatusInternalServerError)
 			return
 		}
 		admin := middleware.GetServerAdminFromContext(r.Context())
@@ -46,7 +46,7 @@ func AdminURLDetectionPage(cfg *config.Config, db *gorm.DB, templates fs.FS, bra
 			return
 		}
 		if cfg == nil || db == nil {
-			http.Error(w, "URL detection configuration is unavailable", http.StatusServiceUnavailable)
+			http.Error(w, i18n.Translate(requestLanguage(r), "admin.url_detection.error_configuration_unavailable"), http.StatusServiceUnavailable)
 			return
 		}
 		language := accountLanguage(cfg, r)
@@ -58,7 +58,7 @@ func AdminURLDetectionPage(cfg *config.Config, db *gorm.DB, templates fs.FS, bra
 			var err error
 			learned, err = model.ReadLearnedOrigins(db, time.Now().UTC())
 			if err != nil {
-				http.Error(w, "Learned URL origins are unavailable", http.StatusInternalServerError)
+				http.Error(w, i18n.Translate(language, "admin.url_detection.error_origins_unavailable"), http.StatusInternalServerError)
 				return
 			}
 			for _, origin := range learned {
@@ -99,7 +99,7 @@ func AdminURLDetectionPage(cfg *config.Config, db *gorm.DB, templates fs.FS, bra
 			view.Notice = i18n.Translate(language, "admin.metrics.notice_invalid")
 		}
 		if err := loadAdminPreferences(db, admin, &view.adminPageView); err != nil {
-			http.Error(w, "Administration preferences are unavailable", http.StatusInternalServerError)
+			http.Error(w, i18n.Translate(language, "admin.url_detection.error_preferences_unavailable"), http.StatusInternalServerError)
 			return
 		}
 		renderAdminTemplate(w, page, view, r, cfg)
@@ -123,11 +123,11 @@ func AdminURLDetectionWebAction(cfg *config.Config) http.HandlerFunc {
 		}
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			http.Error(w, i18n.Translate(requestLanguage(r), "admin.url_detection.error_method_not_allowed"), http.StatusMethodNotAllowed)
 			return
 		}
 		if cfg == nil {
-			http.Error(w, "URL detection configuration is unavailable", http.StatusServiceUnavailable)
+			http.Error(w, i18n.Translate(requestLanguage(r), "admin.url_detection.error_configuration_unavailable"), http.StatusServiceUnavailable)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
@@ -137,7 +137,7 @@ func AdminURLDetectionWebAction(cfg *config.Config) http.HandlerFunc {
 		}
 		if publicOrigin := strings.TrimSpace(r.Form.Get("public_origin")); publicOrigin != "" {
 			if _, err := config.NormalizePublicOrigin(publicOrigin, isDevelopmentConfig(cfg)); err != nil {
-				http.Error(w, "Invalid server.public_origin", http.StatusUnprocessableEntity)
+				http.Error(w, i18n.Translate(requestLanguage(r), "admin.url_detection.error_invalid_origin"), http.StatusUnprocessableEntity)
 				return
 			}
 		}

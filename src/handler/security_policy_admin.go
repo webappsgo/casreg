@@ -40,27 +40,27 @@ func SecurityPolicyAdminPage(cfg *config.Config, db *gorm.DB, assets fs.FS) http
 			return
 		}
 		if cfg == nil || db == nil || templateErr != nil {
-			http.Error(w, "Security policy administration is unavailable", http.StatusServiceUnavailable)
+			http.Error(w, i18n.Translate(requestLanguage(r), "admin.security_policy.error_unavailable"), http.StatusServiceUnavailable)
 			return
 		}
 		if r.Method == http.MethodPost {
 			if err := r.ParseForm(); err != nil {
-				http.Error(w, "Security policy could not be saved", http.StatusBadRequest)
+				http.Error(w, i18n.Translate(requestLanguage(r), "admin.security_policy.error_invalid_form"), http.StatusBadRequest)
 				return
 			}
 			value := r.FormValue("policy")
 			if strings.HasSuffix(r.URL.Path, "/reset") {
 				value = ""
 			} else if !validSecurityPolicy(value) {
-				http.Error(w, "Security policy must be valid UTF-8 and no larger than 65,536 bytes", http.StatusUnprocessableEntity)
+				http.Error(w, i18n.Translate(requestLanguage(r), "admin.security_policy.error_invalid_policy"), http.StatusUnprocessableEntity)
 				return
 			}
 			if err := saveSecurityPolicy(cfg, db, value); err != nil {
-				http.Error(w, "Security policy could not be saved", http.StatusInternalServerError)
+				http.Error(w, i18n.Translate(requestLanguage(r), "admin.security_policy.error_save"), http.StatusInternalServerError)
 				return
 			}
 			if err := auditSecurityPolicyChange(db, r, admin.ID, len(value)); err != nil {
-				http.Error(w, "Security policy update could not be audited", http.StatusInternalServerError)
+				http.Error(w, i18n.Translate(requestLanguage(r), "admin.security_policy.error_audit"), http.StatusInternalServerError)
 				return
 			}
 			http.Redirect(w, r, pagePath(r, cfg, "/server/"+cfg.Server.AdminPath+"/security/policy?notice=saved"), http.StatusSeeOther)
@@ -76,11 +76,11 @@ func SecurityPolicyAdminPage(cfg *config.Config, db *gorm.DB, assets fs.FS) http
 		}
 		view := securityPolicyPageView{adminPageView: newAdminPageView(cfg, r, admin, i18n.Translate(requestLanguage(r), "admin.security_policy.title")), Policy: policy}
 		if err := loadAdminPreferences(db, admin, &view.adminPageView); err != nil {
-			http.Error(w, "Administration preferences are unavailable", http.StatusInternalServerError)
+			http.Error(w, i18n.Translate(requestLanguage(r), "admin.security_policy.error_preferences"), http.StatusInternalServerError)
 			return
 		}
 		if r.URL.Query().Get("notice") == "saved" {
-			view.Notice = "Security disclosure policy saved."
+			view.Notice = i18n.Translate(requestLanguage(r), "admin.security_policy.notice_saved")
 		}
 		renderAdminTemplate(w, page, view, r, cfg)
 	}

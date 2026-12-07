@@ -18,11 +18,11 @@ func TestAdminURLDetectionPageRendersSettings(t *testing.T) {
 	db, cfg, token, _ := newAdminPageFlow(t)
 	cfg.Server.URLDetection = config.URLDetectionConfig{Learning: true, MinSamples: 3, SampleWindow: 5 * time.Minute, LogChanges: true, LiveReload: true}
 	page := protectedAdminPage(cfg, db, AdminURLDetectionPage(cfg, db, os.DirFS("..")))
-	request := httptest.NewRequest(http.MethodGet, "/server/administration/url", nil)
+	request := httptest.NewRequest(http.MethodGet, "/server/administration/url?lang=es", nil)
 	request.AddCookie(&http.Cookie{Name: middleware.AdminSessionCookie, Value: token})
 	response := httptest.NewRecorder()
 	page.ServeHTTP(response, request)
-	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "Minimum samples") || !strings.Contains(response.Body.String(), "Public origin for activation links") {
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "Muestras mínimas") || !strings.Contains(response.Body.String(), "Origen público para enlaces de activación") {
 		t.Fatalf("URL detection page status=%d body=%s", response.Code, response.Body.String())
 	}
 }

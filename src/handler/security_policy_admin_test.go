@@ -3,11 +3,13 @@ package handler
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/glebarez/sqlite"
 	"github.com/webappsgo/casreg/src/config"
+	"github.com/webappsgo/casreg/src/middleware"
 	"github.com/webappsgo/casreg/src/model"
 	"gorm.io/gorm"
 )
@@ -46,6 +48,18 @@ func TestSecurityPolicyAdminAPIUpdatesAndResetsPolicy(t *testing.T) {
 	}
 	if cfg.Web.Security.Policy != "" {
 		t.Fatalf("policy was not reset: %q", cfg.Web.Security.Policy)
+	}
+}
+
+func TestSecurityPolicyAdminPageUsesResolvedLanguage(t *testing.T) {
+	db, cfg, token, _ := newAdminPageFlow(t)
+	page := protectedAdminPage(cfg, db, SecurityPolicyAdminPage(cfg, db, os.DirFS("..")))
+	request := httptest.NewRequest(http.MethodGet, "/server/administration/security/policy?lang=fr", nil)
+	request.AddCookie(&http.Cookie{Name: middleware.AdminSessionCookie, Value: token})
+	response := httptest.NewRecorder()
+	page.ServeHTTP(response, request)
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "Politique de divulgation de sécurité") || !strings.Contains(response.Body.String(), "Enregistrer la politique") {
+		t.Fatalf("security policy page status=%d body=%s", response.Code, response.Body.String())
 	}
 }
 
