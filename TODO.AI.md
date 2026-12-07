@@ -498,9 +498,10 @@ required verification are complete.
   profile labels, member counts, and language metadata; other standalone page
   families remain open.
   A live-router test now asserts `200 text/html` plus visible page markers for
-  the homepage, Search, About, Privacy, Terms, Help, Security, Security Policy,
-  Contact, GraphQL, and Swagger, using a migrated in-memory database. Dynamic,
-  authenticated, and feature-gated page route assertions still remain open.
+  unauthenticated administrator login and passkey pages, the homepage, Search,
+  About, Privacy, Terms, Help, Security, Security Policy, Contact, GraphQL, and
+  Swagger, using an in-memory database. Dynamic, authenticated, and
+  feature-gated page route assertions still remain open.
   The browser crawl now
   applies shared HTML structure, skip-link, inline-code,
   image-alt, form-label/CSRF, table, same-origin link response, install-wording,

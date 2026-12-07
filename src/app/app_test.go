@@ -785,6 +785,8 @@ func TestPublicPagesRenderHTMLThroughRouter(t *testing.T) {
 		path string
 		text string
 	}{
+		{path: "/server/auth/login", text: "Sign in"},
+		{path: "/server/auth/passkey", text: "Sign in"},
 		{path: "/", text: "page-home"},
 		{path: "/search", text: "Search public images"},
 		{path: "/server/about", text: "About"},
