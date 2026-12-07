@@ -685,8 +685,9 @@ required verification are complete.
   metadata validation now checks registered-page completeness, unique paths
   and orders, configured predicates, and mounted GET handlers. It still cannot
   identify unregistered non-server rendered routes. Every active GET `/server/`
-  page route now requires a metadata declaration. Explicit API
-  auth/request-response schemas and an embedded build-time OpenAPI artifact
+  page route now requires a metadata declaration. API GETs now explicitly
+  default to public auth metadata unless a scoped auth class is declared; broad
+  request/response schema coverage and an embedded build-time OpenAPI artifact
   remain incomplete. The AI.md/IDEA.md route drift checker compares API,
   page, action, and PageRegistry inventories and passed after the metrics routes
   were mounted. Route unit tests now verify that every GET route, including

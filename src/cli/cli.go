@@ -440,7 +440,7 @@ Options:
   --shell --help               Show shell integration help
   --debug                      Enable debug output
   --color {auto|on|off}        Color output (default: auto; accepts truthy/falsey values)
-  --lang CODE                  Language for output (default: auto)
+  --lang CODE                  Language for output (default: auto from LANG)
   --help, -h         Show help
   --version, -v      Show version
 

@@ -41,7 +41,7 @@ func TestClientStartupBannerOmitsUnauthenticatedUsername(t *testing.T) {
 
 func TestRunHelpVersionAndUsageErrors(t *testing.T) {
 	var out, stderr bytes.Buffer
-	if code := Run([]string{"--help"}, &out, &stderr); code != 0 || !strings.Contains(out.String(), "health") || !strings.Contains(out.String(), "--token-file") || !strings.Contains(out.String(), "screen-reader path") || !strings.Contains(out.String(), "plain, line-oriented output") {
+	if code := Run([]string{"--help"}, &out, &stderr); code != 0 || !strings.Contains(out.String(), "health") || !strings.Contains(out.String(), "--token-file") || !strings.Contains(out.String(), "screen-reader path") || !strings.Contains(out.String(), "plain, line-oriented output") || !strings.Contains(out.String(), "--lang CODE") || !strings.Contains(out.String(), "default: auto from LANG") {
 		t.Fatalf("help output incorrect: code=%d out=%q err=%q", code, out.String(), stderr.String())
 	}
 	out.Reset()

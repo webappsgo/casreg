@@ -82,6 +82,26 @@ func TestSetAPIContractUpdatesMountedAndDeclaredRouteMetadata(t *testing.T) {
 	}
 }
 
+func TestRegistrarGetSetsExplicitAPIAuthorization(t *testing.T) {
+	registry := NewRouteRegistry(nil)
+	router := Wrap(registry, chi.NewRouter())
+	router.Get("/api/v1/public", http.NotFound)
+	router.WithAuth("bearer").Get("/api/v1/private", http.NotFound)
+
+	authByPath := make(map[string]string)
+	for _, declaration := range registry.Declarations() {
+		if declaration.Method == http.MethodGet {
+			authByPath[declaration.Path] = declaration.Auth
+		}
+	}
+	if authByPath["/api/v1/public"] != "none" {
+		t.Errorf("public GET auth = %q, want none", authByPath["/api/v1/public"])
+	}
+	if authByPath["/api/v1/private"] != "bearer" {
+		t.Errorf("scoped GET auth = %q, want bearer", authByPath["/api/v1/private"])
+	}
+}
+
 func TestAdminDownloadRoutesAreNotClassifiedAsHTMLPages(t *testing.T) {
 	for _, path := range []string{
 		"/locales/en.json",

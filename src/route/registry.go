@@ -869,7 +869,11 @@ func (r *Registrar) Connect(path string, h http.HandlerFunc)            { r.Meth
 func (r *Registrar) Delete(path string, h http.HandlerFunc)             { r.Method(http.MethodDelete, path, h) }
 func (r *Registrar) Get(path string, h http.HandlerFunc) {
 	fullPath := join(r.prefix, path)
-	declaration := Route{Method: http.MethodGet, Path: fullPath, Kind: Classify(fullPath), OperationID: OperationID(http.MethodGet, fullPath), Summary: http.MethodGet + " " + fullPath, Auth: r.auth, MountedWhen: MountedCondition(fullPath), Handler: h, mountPath: path}
+	auth := r.auth
+	if auth == "" && Classify(fullPath) == KindAPI {
+		auth = "none"
+	}
+	declaration := Route{Method: http.MethodGet, Path: fullPath, Kind: Classify(fullPath), OperationID: OperationID(http.MethodGet, fullPath), Summary: http.MethodGet + " " + fullPath, Auth: auth, MountedWhen: MountedCondition(fullPath), Handler: h, mountPath: path}
 	r.registry.Add(r.router, declaration)
 }
 func (r *Registrar) Head(path string, h http.HandlerFunc) {

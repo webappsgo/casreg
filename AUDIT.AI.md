@@ -72,11 +72,13 @@ findings are fixed and committed.
 - [ ] Route and page contract: PART 14 lines 29361–29397 now has a
   `RouteRegistry` used by the chi router and an API operation registry derived
   from its declarations. `APIOperationRegistry` now maps explicit request and
-  response models to OpenAPI/MCP schemas, but `Registrar.mount` does not supply
-  those models for the application's route declarations, so production
-  operations still receive generic schemas. `RouteRegistry.Add` infers only
-  operator and service auth; other operations keep empty `Auth` metadata and
-  inherit global bearer security, including public routes. The registry
+  response models to OpenAPI/MCP schemas, but production operations still
+  receive generic schemas unless a route has an explicit contract. `Registrar.Get`
+  left API `Auth` empty when no explicit auth scope was applied, unlike
+  `Registrar.mount`, which defaulted API operations to `none`; OpenAPI therefore
+  inherited global bearer security for those GETs. GET registration now records
+  the same explicit public default, and a focused route test covers public and
+  bearer-scoped GET metadata. The registry
   carries primary/message/binary metadata, but no application route declares
   it. `PageRegistry.ValidatePageRoutes` checks declared page completeness,
   unique paths/orders, enable predicates, and mounted GET handlers. Every
