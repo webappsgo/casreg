@@ -1,0 +1,73 @@
+name: casreg
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "1"
+
+services:
+  casreg:
+    image: ghcr.io/webappsgo/casreg:devel
+    container_name: casreg-app
+    hostname: casreg
+    restart: "no"
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      DEBUG: true
+      MODE: development
+      PORT: 80
+      TZ: ${TZ:-America/New_York}
+      CACHE_URL: valkey://casreg-cache:6379
+    volumes:
+      - ./volumes/config:/config
+      - ./volumes/data:/data
+    ports:
+      - target: 80
+        published: "0"
+        host_ip: 172.17.0.1
+        protocol: tcp
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/casreg", "--status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    depends_on:
+      casreg-cache:
+        condition: service_healthy
+    networks:
+      - casreg
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2g
+
+  casreg-cache:
+    image: valkey/valkey:alpine
+    container_name: casreg-cache
+    restart: "no"
+    pull_policy: always
+    logging: *default-logging
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - casreg
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+
+networks:
+  casreg:
+    driver: bridge
+    name: casreg

@@ -1,0 +1,8 @@
+Subject: {app_name} Started - {app_name}
+---
+{app_name} ({fqdn}) started at {timestamp}.
+
+Version: {version}
+Mode: {mode}
+
+{app_url}

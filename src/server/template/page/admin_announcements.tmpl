@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}"><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin.web.description"}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card stack" aria-labelledby="announcement-settings-heading">
+    <h2 id="announcement-settings-heading">{{t .Language "admin.web.announcement_settings"}}</h2>
+    <form class="stack" method="post" action="{{path $ (printf "/server/%v/announcements" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="announcements-enabled">{{t .Language "admin.web.announcements_enabled"}}
+        <select class="input" id="announcements-enabled" name="enabled"><option value="true"{{if index .Settings "enabled"}} selected{{end}}>{{t .Language "common.enabled"}}</option><option value="false"{{if not (index .Settings "enabled")}} selected{{end}}>{{t .Language "common.disabled"}}</option></select>
+      </label>
+      <h3>{{t .Language "admin.web.announcement_list"}}</h3>
+      {{range $index, $message := .Messages}}
+      <fieldset class="section-card stack"><legend>{{if $message.ID}}{{t $.Language "admin.web.announcement_existing"}}{{else}}{{t $.Language "admin.web.announcement_new"}}{{end}}</legend>
+        <label class="form-group" for="announcement-id-{{$index}}">{{t $.Language "admin.web.announcement_id"}}<input class="input" id="announcement-id-{{$index}}" name="id" value="{{$message.ID}}" maxlength="80" autocomplete="off"></label>
+        <label class="form-group" for="announcement-type-{{$index}}">{{t $.Language "admin.web.announcement_type"}}<select class="input" id="announcement-type-{{$index}}" name="type"><option value="info"{{if eq $message.Type "info"}} selected{{end}}>Info</option><option value="warning"{{if eq $message.Type "warning"}} selected{{end}}>Warning</option><option value="error"{{if eq $message.Type "error"}} selected{{end}}>Error</option><option value="success"{{if eq $message.Type "success"}} selected{{end}}>Success</option></select></label>
+        <label class="form-group" for="announcement-title-{{$index}}">{{t $.Language "admin.web.announcement_title"}}<input class="input" id="announcement-title-{{$index}}" name="title" value="{{$message.Title}}" maxlength="160"></label>
+        <label class="form-group" for="announcement-message-{{$index}}">{{t $.Language "admin.web.announcement_message"}}<textarea class="input" id="announcement-message-{{$index}}" name="message" rows="3" maxlength="4000">{{$message.Message}}</textarea></label>
+        <label class="form-group" for="announcement-start-{{$index}}">{{t $.Language "admin.web.announcement_start"}}<input class="input" id="announcement-start-{{$index}}" name="start" value="{{$message.Start}}" placeholder="2026-01-01T00:00:00Z"></label>
+        <label class="form-group" for="announcement-end-{{$index}}">{{t $.Language "admin.web.announcement_end"}}<input class="input" id="announcement-end-{{$index}}" name="end" value="{{$message.End}}" placeholder="2026-01-02T00:00:00Z"></label>
+        <label class="form-group" for="announcement-dismissible-{{$index}}">{{t $.Language "admin.web.announcement_dismissible"}}<select class="input" id="announcement-dismissible-{{$index}}" name="dismissible"><option value="false"{{if not $message.Dismissible}} selected{{end}}>{{t $.Language "common.no"}}</option><option value="true"{{if $message.Dismissible}} selected{{end}}>{{t $.Language "common.yes"}}</option></select></label>
+      </fieldset>
+      {{end}}
+      <p>{{t .Language "admin.web.announcement_remove_help"}}</p>
+      <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button></div>
+    </form>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

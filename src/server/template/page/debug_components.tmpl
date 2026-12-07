@@ -1,0 +1,172 @@
+{{template "layout/public" .}}
+{{define "content"}}
+  <div class="container container-lg stack">
+    <header class="page-header">
+      <h1 class="page-title">Component gallery</h1>
+      <p class="page-lead">Operator-only previews of the shared components, documented sizes, and interaction states. Examples are inert unless a state requires normal keyboard or pointer interaction.</p>
+    </header>
+    {{range .Frames}}{{$frame := .}}
+    <section class="section-card stack" data-theme="{{.Theme}}" dir="{{.Direction}}" aria-labelledby="gallery-{{.Theme}}-{{.Direction}}">
+      <h2 id="gallery-{{.Theme}}-{{.Direction}}">{{.Theme}} theme · {{.Direction}} direction</h2>
+
+      <section class="stack" aria-labelledby="buttons-{{.Theme}}-{{.Direction}}">
+        <h3 id="buttons-{{.Theme}}-{{.Direction}}">Buttons</h3>
+        <div class="cluster" aria-label="Button variants and sizes">
+          {{range $.ButtonVariants}}{{$variant := .}}{{range $.ButtonSizes}}
+          <button class="btn btn-{{$variant}} btn-{{.}}" type="button" aria-label="{{$variant}} button, {{.}} size">{{$variant}} · {{.}}</button>
+          {{end}}{{end}}
+          <button class="btn btn-primary" type="button" disabled>Disabled</button>
+          <button class="btn btn-primary" type="button" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading</button>
+          <button class="btn btn-secondary" type="button" aria-pressed="true">Pressed</button>
+          <button class="btn btn-ghost" type="button" data-state="focus">Focus visible</button>
+          <button class="btn btn-primary btn-block" type="button">Block action</button>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="links-{{.Theme}}-{{.Direction}}">
+        <h3 id="links-{{.Theme}}-{{.Direction}}">Links</h3>
+        <nav class="nav-links" aria-label="Link state previews">
+          <a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}">Default link</a>
+          <a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}" data-state="hover">Hover the pointer here</a>
+          <a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}" data-state="focus">Focus-visible link</a>
+          <a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}" aria-current="page">Current page</a>
+        </nav>
+      </section>
+
+      <section class="stack" aria-labelledby="fields-{{.Theme}}-{{.Direction}}">
+        <h3 id="fields-{{.Theme}}-{{.Direction}}">Inputs, selects, and textareas</h3>
+        <div class="grid">
+          {{range $.Controls}}
+          <div class="form-group{{if .Invalid}} form-group--error{{end}}" data-state="{{.State}}">
+            <label class="form-group-label" for="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}">{{.Label}}</label>
+            {{if eq .Kind "select"}}
+              <select class="input input-{{.Size}}" id="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}" aria-invalid="{{.Invalid}}" {{if .Invalid}}aria-describedby="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}-error"{{end}} {{if .Disabled}}disabled{{end}} data-state="{{.State}}">
+                <option value="sample">Sample option</option><option value="second">Second option</option>
+              </select>
+            {{else if eq .Kind "textarea"}}
+              <textarea class="input input-{{.Size}}" id="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}" aria-invalid="{{.Invalid}}" {{if .Invalid}}aria-describedby="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}-error"{{end}} {{if .Disabled}}disabled{{end}} {{if .ReadOnly}}readonly{{end}} data-state="{{.State}}">{{.Value}}</textarea>
+            {{else}}
+              <input class="input input-{{.Size}}" type="text" id="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}" value="{{.Value}}" aria-invalid="{{.Invalid}}" {{if .Invalid}}aria-describedby="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}-error"{{end}} {{if .Disabled}}disabled{{end}} {{if .ReadOnly}}readonly{{end}} data-state="{{.State}}">
+            {{end}}
+            {{if .Invalid}}<p class="form-group-error" id="{{$frame.Theme}}-{{$frame.Direction}}-{{.ID}}-error">Enter a valid value.</p>{{else}}<p class="form-group-help">{{.Help}}</p>{{end}}
+          </div>
+          {{end}}
+          <div class="form-group form-group--success"><label class="form-group-label" for="success-{{.Theme}}-{{.Direction}}">Successful validation</label><input class="input" id="success-{{.Theme}}-{{.Direction}}" value="Verified" aria-describedby="success-help-{{.Theme}}-{{.Direction}}"><p class="form-group-help" id="success-help-{{.Theme}}-{{.Direction}}">This value passed validation.</p></div>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="toggles-{{.Theme}}-{{.Direction}}">
+        <h3 id="toggles-{{.Theme}}-{{.Direction}}">Toggles, checkboxes, and radios</h3>
+        <div class="cluster">
+          {{range $.ToggleSizes}}{{$size := .}}
+          <label class="toggle toggle-{{$size}}"><input type="checkbox"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-label">Off · {{$size}}</span></label>
+          <label class="toggle toggle-{{$size}}"><input type="checkbox" checked><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-label">On · {{$size}}</span></label>
+          <label class="toggle toggle-{{$size}}"><input type="checkbox" disabled><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-label">Off disabled</span></label>
+          <label class="toggle toggle-{{$size}}"><input type="checkbox" checked disabled><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-label">On disabled</span></label>
+          <label class="toggle toggle-{{$size}}"><input type="checkbox" data-state="focus"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-label">Keyboard focus</span></label>
+          {{end}}
+          <label class="check"><input type="checkbox"><span class="check-box" aria-hidden="true"></span><span class="check-label">Unchecked</span></label>
+          <label class="check"><input type="checkbox" checked><span class="check-box" aria-hidden="true"></span><span class="check-label">Checked</span></label>
+          <label class="check"><input type="checkbox" data-state="focus"><span class="check-box" aria-hidden="true"></span><span class="check-label">Keyboard focus</span></label>
+          <label class="check"><input type="checkbox" disabled><span class="check-box" aria-hidden="true"></span><span class="check-label">Disabled</span></label>
+          <label class="check"><input type="radio" name="gallery-radio-{{.Theme}}-{{.Direction}}"><span class="check-box" aria-hidden="true"></span><span class="check-label">Radio off</span></label>
+          <label class="check"><input type="radio" name="gallery-radio-focus-{{.Theme}}-{{.Direction}}" data-state="focus"><span class="check-box" aria-hidden="true"></span><span class="check-label">Radio focus</span></label>
+          <label class="check"><input type="radio" name="gallery-radio-{{.Theme}}-{{.Direction}}" checked><span class="check-box" aria-hidden="true"></span><span class="check-label">Radio on</span></label>
+          <label class="check"><input type="radio" disabled><span class="check-box" aria-hidden="true"></span><span class="check-label">Radio disabled</span></label>
+          <span class="check"><span class="check-box" role="checkbox" aria-checked="mixed" aria-disabled="true"></span><span class="check-label">Indeterminate checkbox</span></span>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="tiles-{{.Theme}}-{{.Direction}}">
+        <h3 id="tiles-{{.Theme}}-{{.Direction}}">Picker tiles</h3>
+        <div class="cluster">
+          {{range $.TileSizes}}{{$size := .}}
+          <button class="tile tile-{{$size}}" type="button"><span class="tile-icon" aria-hidden="true">◇</span><span class="tile-label">Default · {{$size}}</span></button>
+          <button class="tile tile-{{$size}}" type="button" data-state="hover"><span class="tile-icon" aria-hidden="true">◇</span><span class="tile-label">Hover · {{$size}}</span></button>
+          <button class="tile tile-{{$size}}" type="button" aria-checked="true" aria-pressed="true"><span class="tile-icon" aria-hidden="true">✓</span><span class="tile-label">Selected · {{$size}}</span></button>
+          <button class="tile tile-{{$size}}" type="button" data-state="focus"><span class="tile-icon" aria-hidden="true">◇</span><span class="tile-label">Focus · {{$size}}</span></button>
+          <button class="tile tile-{{$size}}" type="button" disabled><span class="tile-icon" aria-hidden="true">◇</span><span class="tile-label">Disabled · {{$size}}</span></button>
+          {{end}}
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="badges-{{.Theme}}-{{.Direction}}">
+        <h3 id="badges-{{.Theme}}-{{.Direction}}">Badges and status labels</h3>
+        <div class="cluster">
+          {{range $.BadgeVariants}}{{$variant := .}}{{range $.BadgeSizes}}<span class="badge badge-{{$variant}} badge-{{.}}">{{$variant}} · {{.}}</span>{{end}}{{end}}
+          <span class="badge badge-ok">✓ Healthy</span><span class="badge badge-warning">! Degraded</span><span class="badge badge-error">× Unavailable</span><span class="badge badge-info">i Information</span><span class="badge badge-neutral">— Not configured</span>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="alerts-{{.Theme}}-{{.Direction}}">
+        <h3 id="alerts-{{.Theme}}-{{.Direction}}">Alerts</h3>
+        <div class="stack">
+          {{range $.AlertVariants}}<div class="alert alert-{{.}}" role="status"><strong class="alert-title">{{.}}</strong><p>This is a {{.}} message with text in addition to its status styling.</p></div>{{end}}
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="toasts-{{.Theme}}-{{.Direction}}">
+        <h3 id="toasts-{{.Theme}}-{{.Direction}}">Toasts</h3>
+        <div class="stack" aria-label="Toast state previews">
+          {{range $.AlertVariants}}<div class="toast toast-{{.}}" role="status"><span class="toast-icon" aria-hidden="true">{{if eq . "success"}}✓{{else if eq . "warning"}}!{{else if eq . "error"}}×{{else}}i{{end}}</span><span class="toast-message">{{.}} message</span><span class="toast-progress" aria-hidden="true"></span><button class="toast-close" type="button" aria-label="Dismiss {{.}} message">×</button></div>{{end}}
+          <div class="toast toast-info toast-removing" role="status"><span class="toast-icon" aria-hidden="true">i</span><span class="toast-message">Closing toast preview</span></div>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="dialogs-{{.Theme}}-{{.Direction}}">
+        <h3 id="dialogs-{{.Theme}}-{{.Direction}}">Modal and popover surfaces</h3>
+        <div class="grid">
+          <dialog class="modal" open aria-labelledby="modal-open-{{.Theme}}-{{.Direction}}"><h4 id="modal-open-{{.Theme}}-{{.Direction}}">Open dialog</h4><div class="modal-body"><p>Native dialog content with a clear title and an explanatory message.</p></div><div class="modal-actions"><button class="btn btn-secondary" type="button">Cancel example</button><button class="btn btn-primary" type="button">Primary action</button></div></dialog>
+          <div class="modal" popover="manual" id="popover-{{.Theme}}-{{.Direction}}"><h4>Popover surface</h4><p>Popover content remains readable without scripting.</p></div>
+        </div>
+        <p class="text-muted">Browser interaction checks exercise the native focus trap, Escape dismissal, backdrop, and closing transition.</p>
+      </section>
+
+      <section class="stack" aria-labelledby="tables-{{.Theme}}-{{.Direction}}">
+        <h3 id="tables-{{.Theme}}-{{.Direction}}">Tables</h3>
+        <div class="table-wrapper"><table class="data-table"><caption>Empty state</caption><thead><tr><th scope="col">Name</th><th scope="col">Status</th></tr></thead><tbody><tr><td colspan="2"><div class="empty-state"><h4 class="empty-state-title">No records</h4><p class="empty-state-message">There are no rows to display.</p></div></td></tr></tbody></table></div>
+        <div class="table-wrapper"><table class="data-table"><caption>One row</caption><thead><tr><th scope="col">Name</th><th scope="col">Status</th></tr></thead><tbody><tr><th scope="row">Example item</th><td><span class="badge badge-ok">Healthy</span></td></tr></tbody></table></div>
+        <div class="table-wrapper"><table class="data-table"><caption>Many rows with a sorted column</caption><thead><tr><th scope="col" aria-sort="ascending">Name</th><th scope="col">Status</th></tr></thead><tbody><tr><th scope="row">Alpha</th><td>Healthy</td></tr><tr><th scope="row">Beta</th><td>Degraded</td></tr><tr><th scope="row">Gamma</th><td>Unavailable</td></tr><tr><th scope="row">Delta</th><td>Healthy</td></tr></tbody></table></div>
+      </section>
+
+      <section class="stack" aria-labelledby="navigation-{{.Theme}}-{{.Direction}}">
+        <h3 id="navigation-{{.Theme}}-{{.Direction}}">Navigation and drawer</h3>
+        <nav class="nav-links" aria-label="Navigation component preview"><a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}">Overview</a><a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}" aria-current="page">Current section</a></nav>
+        <input type="checkbox" class="nav-checkbox" id="drawer-{{.Theme}}-{{.Direction}}" aria-label="Toggle preview navigation">
+        <label class="nav-toggle btn btn-secondary" for="drawer-{{.Theme}}-{{.Direction}}">Open navigation preview</label>
+        <label class="nav-overlay" for="drawer-{{.Theme}}-{{.Direction}}" aria-label="Close navigation preview"></label>
+        <nav class="nav-panel" aria-label="Drawer navigation preview"><label class="nav-close btn btn-ghost" for="drawer-{{.Theme}}-{{.Direction}}">Close navigation</label><a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}">Gallery home</a><a class="nav-link" href="#gallery-{{.Theme}}-{{.Direction}}" aria-current="page">Gallery components</a></nav>
+      </section>
+
+      <section class="stack" aria-labelledby="chrome-{{.Theme}}-{{.Direction}}">
+        <h3 id="chrome-{{.Theme}}-{{.Direction}}">Header and footer</h3>
+        <div class="site-header" role="group" aria-label="Header component preview"><div class="header-inner"><a class="site-brand" href="#gallery-{{.Theme}}-{{.Direction}}">Casreg component preview</a><nav class="site-header-actions" aria-label="Header actions"><a class="site-header-link" href="#gallery-{{.Theme}}-{{.Direction}}">Documentation</a><a class="site-header-link" href="#gallery-{{.Theme}}-{{.Direction}}">Account</a></nav></div></div>
+        <footer class="site-footer"><a href="#gallery-{{.Theme}}-{{.Direction}}">About</a><a class="footer-onion" href="#gallery-{{.Theme}}-{{.Direction}}">Overlay service</a><a class="footer-i2p" href="#gallery-{{.Theme}}-{{.Direction}}">I2P service</a></footer>
+      </section>
+
+      <section class="stack" aria-labelledby="lists-{{.Theme}}-{{.Direction}}">
+        <h3 id="lists-{{.Theme}}-{{.Direction}}">Hub list and information list</h3>
+        <ul class="hub-list"><li class="hub-item"><a class="hub-link" href="#gallery-{{.Theme}}-{{.Direction}}"><span class="hub-title">Repositories</span><span class="hub-desc">Browse public images and tags.</span></a></li><li class="hub-item"><a class="hub-link" href="#gallery-{{.Theme}}-{{.Direction}}" data-state="focus"><span class="hub-title">Security reports</span><span class="hub-desc">Review disclosure status.</span></a></li></ul>
+        <dl class="info-list"><dt class="info-label">Status</dt><dd class="info-value">Operational</dd><dt class="info-label">Last checked</dt><dd class="info-value">Just now</dd></dl>
+      </section>
+
+      <section class="stack" aria-labelledby="empty-{{.Theme}}-{{.Direction}}">
+        <h3 id="empty-{{.Theme}}-{{.Direction}}">Empty state sizes</h3>
+        {{range $.EmptyStateSizes}}<div class="empty-state empty-state-{{.}}"><span class="empty-state-icon" aria-hidden="true">◇</span><h4 class="empty-state-title">No items yet · {{.}}</h4><p class="empty-state-message">Items will appear here when they are available.</p></div>{{end}}
+      </section>
+
+      <section class="stack" aria-labelledby="icons-{{.Theme}}-{{.Direction}}">
+        <h3 id="icons-{{.Theme}}-{{.Direction}}">Icons</h3>
+        <div class="cluster">{{range $.IconSizes}}<span class="icon icon-{{.}}" role="img" aria-label="Directional arrow, {{.}} size">→</span><span class="icon icon-{{.}} icon--mirror" role="img" aria-label="Mirrored directional arrow, {{.}} size">→</span>{{end}}</div>
+      </section>
+
+      <section class="stack" aria-labelledby="features-{{.Theme}}-{{.Direction}}">
+        <h3 id="features-{{.Theme}}-{{.Direction}}">Project feature components</h3>
+        <div class="cluster" aria-label="Site banner variants">{{range $.SiteBannerVariants}}<div class="site-banner site-banner-{{.}}"><span class="site-banner-icon" aria-hidden="true">{{if eq . "success"}}✓{{else if eq . "warning"}}!{{else if eq . "error"}}×{{else}}i{{end}}</span><span class="site-banner-text">{{.}} site banner variant</span><span class="site-banner-dismiss" aria-hidden="true">×</span></div>{{end}}</div>
+        <section class="section-card" aria-labelledby="search-feature-{{.Theme}}-{{.Direction}}"><h4 id="search-feature-{{.Theme}}-{{.Direction}}">Public image search</h4><form method="get" action="/search" class="stack"><div class="form-group"><label class="form-group-label" for="search-query-{{.Theme}}-{{.Direction}}">Image name</label><input class="input" id="search-query-{{.Theme}}-{{.Direction}}" name="q" type="search" value="alpine"></div><div class="grid"><div class="form-group"><label class="form-group-label" for="search-type-{{.Theme}}-{{.Direction}}">Image type</label><select class="input" id="search-type-{{.Theme}}-{{.Direction}}" name="type"><option value="">All types</option><option>Container image</option><option>Virtual machine image</option></select></div><div class="form-group"><label class="form-group-label" for="search-os-{{.Theme}}-{{.Direction}}">Operating system</label><select class="input" id="search-os-{{.Theme}}-{{.Direction}}" name="os"><option value="">Any operating system</option><option>Alpine Linux</option><option>Debian</option></select></div><div class="form-group"><label class="form-group-label" for="search-arch-{{.Theme}}-{{.Direction}}">Architecture</label><select class="input" id="search-arch-{{.Theme}}-{{.Direction}}" name="architecture"><option value="">Any architecture</option><option>amd64</option><option>arm64</option></select></div></div><div class="cluster"><button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Search public images</button><a class="btn btn-ghost" href="/search">Clear filters</a></div></form></section>
+      </section>
+    </section>
+    {{end}}
+  </div>
+  <div class="banner-dock" aria-label="Banner dock component preview"><div class="site-banner site-banner-info"><span class="site-banner-icon" aria-hidden="true">i</span><span class="site-banner-text">Informational site banner dock preview</span><span class="site-banner-dismiss" aria-hidden="true">×</span></div></div>
+{{end}}

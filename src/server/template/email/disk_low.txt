@@ -1,0 +1,8 @@
+Subject: Disk Space Low - {app_name}
+---
+Disk space is low on {path}.
+
+Used: {used_percent}
+Free: {free_space}
+Threshold: {threshold}
+Time: {timestamp}

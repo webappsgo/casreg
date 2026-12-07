@@ -1,0 +1,71 @@
+{{define "user_passkeys.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}"><ol><li><a href="{{path $ "/users/security"}}">{{t .Language "common.security"}}</a></li><li aria-current="page">{{t .Language "user_account.security.passkeys_title"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.security.passkeys_title"}}</h1><p class="page-lead">{{t .Language "user_account.security.passkeys_description"}}</p></header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    {{if .RecoveryKeys}}
+      <section class="section-card" aria-labelledby="recovery-keys-heading">
+        <h2 id="recovery-keys-heading">{{t .Language "user_account.security.save_keys"}}</h2>
+        <p role="status">{{t .Language "user_account.security.one_time_keys"}}</p>
+        <ol>{{range .RecoveryKeys}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ol>
+        <form method="post" action="{{path $ "/users/security/recovery-keys/ack"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="acknowledgement_id" value="{{.Acknowledgement}}">
+          <label><input type="checkbox" name="acknowledged" required> {{t .Language "user_account.security.ack_saved"}}</label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.ack_enable"}}</button>
+        </form>
+      </section>
+    {{else if .Options}}
+      <section class="section-card" aria-labelledby="register-passkey-heading">
+        <h2 id="register-passkey-heading">{{t .Language "user_account.security.register_passkey"}}</h2>
+        <p>{{t .Language "user_account.security.passkey_prompt"}}</p>
+        <form data-passkey-ceremony data-passkey-options="{{.Options}}" data-challenge-id="{{.ChallengeID}}">
+          <div data-passkey-error role="alert" aria-live="assertive"></div>
+          <label class="form-group">{{t .Language "user_account.security.passkey_name"}} <input class="input" name="name" maxlength="64" autocomplete="off" required></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.register_passkey"}}</button>
+        </form>
+        <form hidden method="post" action="{{path $ "/users/security/passkeys/registration/complete"}}" data-passkey-complete>
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="challenge_id" value="{{.ChallengeID}}">
+          <input type="hidden" name="name">
+          <input type="hidden" name="credential">
+        </form>
+      </section>
+    {{else}}
+      <section class="section-card" aria-labelledby="registered-passkeys-heading">
+        <h2 id="registered-passkeys-heading">{{t .Language "user_account.security.registered_passkeys"}}</h2>
+        {{if .Passkeys}}
+          <ul class="list-plain">
+            {{range .Passkeys}}
+              <li class="section-card">
+                <h3>{{.Name}}</h3>
+                <p>{{tf $.Language "user_account.security.passkey_created" "date" (formatTime $.Language $.Timezone $.Tor $.DateFormat $.TimeFormat $.ServerTimezone .CreatedAt)}}</p>
+                <form method="post" action="{{path $ (printf "/users/security/passkeys/%s/revoke" .ID)}}">
+                  <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                  <label class="form-group">{{t $.Language "user_account.password.current"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+                  <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_account.security.revoke_passkey"}}</button>
+                </form>
+              </li>
+            {{end}}
+          </ul>
+        {{else}}
+          <p>{{t .Language "user_account.security.no_passkeys"}}</p>
+        {{end}}
+      </section>
+      {{if .PasskeysEnabled}}
+        <section class="section-card" aria-labelledby="new-passkey-heading">
+          <h2 id="new-passkey-heading">{{t .Language "user_account.security.register_passkey"}}</h2>
+          <form method="post" action="{{path $ "/users/security/passkeys/registration/start"}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <label class="form-group">{{t .Language "user_account.password.current"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.register_passkey"}}</button>
+          </form>
+        </section>
+      {{else}}
+        <p class="status-banner">{{t .Language "user_account.security.passkeys_disabled"}}</p>
+      {{end}}
+    {{end}}
+  </div>
+{{end}}

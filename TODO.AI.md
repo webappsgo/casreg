@@ -6,32 +6,6 @@ required verification are complete.
 
 ## Critical (P0)
 
-- [ ] Complete startup banner behavior for every enabled binary. The shared
-  width-aware renderer and server mapping now render Plain, Micro, Minimal,
-  Compact, and boxed layouts; first-start admin-token disclosure and the
-  setup URL follow the banner, and setup-token plaintext is limited to an
-  interactive TTY. Server-side console locking and banner integration are
-  present. The client now prints its shared startup banner only when its TUI
-  starts, and its TUI header uses the same client lines; one-shot commands stay
-  banner-free. Server startup URLs now use actual bound listener ports and
-  protocols, and the first-run setup URL reuses that resolved listener origin;
-  focused tests cover dual listeners and setup-link origin/path preservation.
-  The shared Micro layout now wraps an overlong startup URL without
-  overflowing narrow terminals. Server and client banners now apply the shared ANSI color policy
-  without changing layout; focused tests cover color and Micro rendering. The
-  server starts a context-bound terminal size watcher (SIGWINCH on Unix,
-  polling on Windows), and the renderer reads the shared size snapshot; focused
-  tests cover the snapshot. The shared `src/mode` AppMode package now applies
-  the `MODE=debug` default and explicit `DEBUG`/`--debug` precedence, drives
-  debug profiling, and supplies the normalized startup mode string; debug is
-  no longer read from `server.yml`. Focused mode, config, and startup-log tests
-  pass. Startup logging emits each bound listener and the operating mode once
-  before the banner. The project does not
-  enable PART 33's remote agent binary. Browser E2E captures the real server
-  console and verifies one plain startup event per listener/mode/I2P warning,
-  no ANSI or emoji in structured logs, and one contiguous banner with the
-  resolved listener URL. An E2E fixture uses a valid public origin for startup
-  reporting and `.localhost` after setup for browser secure-context behavior.
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for

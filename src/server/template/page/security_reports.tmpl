@@ -1,0 +1,49 @@
+{{define "security_reports.tmpl"}}{{template "layout/admin" .}}{{end}}
+{{define "content"}}
+<div class="container container-lg">
+    <nav class="breadcrumb" aria-label="Breadcrumb">{{if .Detail}}<a href="{{path $ (printf "/server/%v/security/reports" .AdminPath)}}">← Security reports</a>{{else}}<a href="{{path $ (printf "/server/%v" .AdminPath)}}">← Overview</a>{{end}}</nav>
+    <header class="page-header"><h1 class="page-title">{{if .Detail}}Security report {{.Report.TrackingID}}{{else}}Security reports{{end}}</h1><p class="page-lead">Review sensitive vulnerability reports. Decrypted content is displayed only in this authenticated session.</p></header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+    {{if .Detail}}
+      <section class="section-card" aria-labelledby="metadata-heading">
+        <h2 id="metadata-heading">Report metadata</h2>
+        <dl class="metadata-list"><dt>Tracking ID</dt><dd><code>{{.Report.TrackingID}}</code></dd><dt>Status</dt><dd>{{.Report.Status}}</dd><dt>Severity</dt><dd>{{.Report.Severity}}</dd><dt>Component</dt><dd>{{.Report.Component}}</dd><dt>Researcher email</dt><dd>{{index .Contact "email"}}</dd><dt>Received</dt><dd><time>{{.Report.CreatedAt}}</time></dd></dl>
+      </section>
+      <section class="section-card" aria-labelledby="report-body-heading">
+        <h2 id="report-body-heading">Vulnerability report</h2>
+        <dl class="metadata-list">
+          {{range $key, $value := .Body}}<dt>{{$key}}</dt><dd><pre class="long-string">{{$value}}</pre></dd>{{end}}
+        </dl>
+      </section>
+      <section class="section-card" aria-labelledby="report-update-heading">
+        <h2 id="report-update-heading">Triage update</h2>
+        <form method="post" action="{{path $ (printf "/server/%v/security/reports/%v" .AdminPath .Report.TrackingID)}}" class="form-stack">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group" for="report-status">Status<select class="input" id="report-status" name="status" required>
+            {{range $status := $.Statuses}}<option value="{{$status}}"{{if eq $.Report.Status $status}} selected{{end}}>{{$status}}</option>{{end}}
+          </select></label>
+          <label class="form-group" for="report-severity">Severity<select class="input" id="report-severity" name="severity" required>
+            {{range $severity := $.Severities}}<option value="{{$severity}}"{{if eq $.Report.Severity $severity}} selected{{end}}>{{$severity}}</option>{{end}}
+          </select></label>
+          <label class="form-group" for="researcher-comment">Researcher-visible comment<textarea class="input" id="researcher-comment" name="researcher_comment" maxlength="2000" rows="5">{{.Report.ResearcherComment}}</textarea></label>
+          <label class="form-group" for="disclosure-date">Expected disclosure date<input class="input" id="disclosure-date" name="disclosure_date" type="date" value="{{if .Report.DisclosureDate}}{{.Report.DisclosureDate.Format "2006-01-02"}}{{end}}"></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Save triage update</button>
+        </form>
+      </section>
+    {{else}}
+      <section class="section-card" aria-labelledby="reports-heading">
+        <h2 id="reports-heading">Incoming reports</h2>
+        <form method="get" action="{{path $ (printf "/server/%v/security/reports" .AdminPath)}}" class="form-inline">
+          <label for="report-filter">Filter by status</label>
+          <select class="input" id="report-filter" name="status"><option value="">All statuses</option>{{range $status := $.Statuses}}<option value="{{$status}}"{{if eq $.Filter $status}} selected{{end}}>{{$status}}</option>{{end}}</select>
+          <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Filter</button>
+        </form>
+        {{if .Reports}}
+          <div class="table-wrapper"><table class="data-table"><caption>Security reports, newest first</caption><thead><tr><th scope="col">Tracking ID</th><th scope="col">Summary</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead><tbody>
+            {{range .Reports}}<tr><th scope="row"><a href="{{path $ (printf "/server/%v/security/reports/%v" $.AdminPath .TrackingID)}}">{{.TrackingID}}</a></th><td>{{.Summary}}</td><td>{{.Severity}}</td><td>{{.Status}}</td><td><time>{{.CreatedAt}}</time></td></tr>{{end}}
+          </tbody></table></div>
+        {{else}}<p>No security reports match this filter.</p>{{end}}
+      </section>
+    {{end}}
+  </div>
+{{end}}

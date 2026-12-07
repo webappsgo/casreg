@@ -1,0 +1,33 @@
+{{define "maintenance_health.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <header class="page-header">
+      <p class="status-banner status-error" role="status">{{t .Language "maintenance.title"}}</p>
+      <h1 class="page-title">{{t .Language "maintenance.title"}}</h1>
+      <p class="page-lead">{{t .Language "maintenance.description"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="maintenance-status-heading">
+      <h2 id="maintenance-status-heading">{{t .Language "maintenance.status_heading"}}</h2>
+      <dl class="status-list">
+        <dt>{{t .Language "maintenance.status"}}</dt><dd>{{t .Language "maintenance.status_value"}}</dd>
+        {{if .ShowMode}}<dt>{{t .Language "maintenance.mode"}}</dt><dd>{{.Mode}}</dd>{{end}}
+        <dt>{{t .Language "maintenance.reason"}}</dt><dd class="maintenance-value">{{.Reason}}</dd>
+        <dt>{{t .Language "maintenance.message"}}</dt><dd>{{.Message}}</dd>
+        <dt>{{t .Language "maintenance.since"}}</dt><dd><time datetime="{{.SinceISO}}">{{.SinceDisplay}}</time></dd>
+        <dt>{{t .Language "maintenance.recovery"}}</dt>
+        <dd>{{if .Exhausted}}{{t .Language "maintenance.recovery_exhausted"}}{{else}}{{t .Language "maintenance.recovery_retrying"}}{{end}}</dd>
+        <dt>{{t .Language "maintenance.attempts"}}</dt><dd>{{tf .Language "maintenance.attempt_count" "count" .Attempts}}</dd>
+        <dt>{{t .Language "maintenance.self_healing"}}</dt><dd>{{if .Enabled}}{{t .Language "maintenance.enabled"}}{{else}}{{t .Language "maintenance.disabled"}}{{end}}</dd>
+        <dt>{{t .Language "maintenance.last_attempt"}}</dt>
+        <dd>{{if .LastAttempt}}<time datetime="{{.LastAttemptISO}}">{{.LastAttempt}}</time>{{else}}{{t .Language "maintenance.not_available"}}{{end}}</dd>
+        <dt>{{t .Language "maintenance.next_attempt"}}</dt>
+        <dd>{{if .NextAttempt}}<time datetime="{{.NextAttemptISO}}">{{.NextAttempt}}</time>{{else}}{{t .Language "maintenance.not_scheduled"}}{{end}}</dd>
+      </dl>
+    </section>
+    <section class="section-card" aria-labelledby="maintenance-guidance-heading">
+      <h2 id="maintenance-guidance-heading">{{t .Language "maintenance.guidance_heading"}}</h2>
+      <p>{{if eq .Reason "database_connection"}}{{t .Language "maintenance.guidance.database_connection"}}{{else if eq .Reason "database_write"}}{{t .Language "maintenance.guidance.database_write"}}{{else if eq .Reason "filesystem_read"}}{{t .Language "maintenance.guidance.filesystem_read"}}{{else if eq .Reason "filesystem_write"}}{{t .Language "maintenance.guidance.filesystem_write"}}{{else if eq .Reason "disk_full"}}{{t .Language "maintenance.guidance.disk_full"}}{{else}}{{t .Language "maintenance.guidance.general"}}{{end}}</p>
+      <p>{{if .Exhausted}}{{t .Language "maintenance.restart_guidance"}}{{else}}{{t .Language "maintenance.recovery_guidance"}}{{end}}</p>
+    </section>
+  </div>
+{{end}}

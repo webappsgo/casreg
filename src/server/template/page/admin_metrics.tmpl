@@ -1,0 +1,45 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{.Description}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card" aria-labelledby="endpoint-heading">
+    <h2 id="endpoint-heading">{{t .Language "admin.stats.configured_services"}}</h2>
+    <p>{{if .MetricsEnabled}}{{t .Language "admin.scheduler.enabled"}}{{else}}{{t .Language "admin.scheduler.disabled"}}{{end}}</p>
+    <div class="grid">{{range .Endpoints}}
+      <article class="section-card"><h3>{{.Name}}</h3><dl class="status-list">
+        <dt><code>endpoint</code></dt><dd><code class="long-string">{{.Path}}</code></dd>
+        <dt><code>status</code></dt><dd>{{if $.MetricsEnabled}}{{t $.Language "admin.scheduler.enabled"}}{{else}}{{t $.Language "admin.scheduler.disabled"}}{{end}}</dd>
+        <dt><code>bearer_token</code></dt><dd>{{if .TokenConfigured}}{{t $.Language "admin.nodes.api_key.configured"}}{{else}}{{t $.Language "admin.nodes.api_key.not_configured"}}{{end}}</dd>
+      </dl></article>
+    {{end}}</div>
+  </section>
+  <section class="section-card" aria-labelledby="settings-heading">
+    <h2 id="settings-heading">{{t .Language "admin.stats.activity"}}</h2>
+    <form method="post" action="{{path $ (printf "/server/%v/metrics" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <input type="hidden" name="enabled" value="0"><label><input type="checkbox" name="enabled" value="1"{{if .MetricsEnabled}} checked{{end}}>{{t .Language "admin.metrics.enabled"}}</label>
+      <input type="hidden" name="root_enabled" value="0"><label><input type="checkbox" name="root_enabled" value="1"{{if .RootAliasesEnabled}} checked{{end}}>{{t .Language "admin.metrics.root_enabled"}}</label>
+      <input type="hidden" name="include_system" value="0"><label><input type="checkbox" name="include_system" value="1"{{if .IncludeSystemMetrics}} checked{{end}}>{{t .Language "admin.metrics.include_system"}}</label>
+      <input type="hidden" name="include_runtime" value="0"><label><input type="checkbox" name="include_runtime" value="1"{{if .IncludeRuntimeMetrics}} checked{{end}}>{{t .Language "admin.metrics.include_runtime"}}</label>
+      <input type="hidden" name="allow_unauthenticated" value="0"><label><input type="checkbox" name="allow_unauthenticated" value="1"{{if .AllowUnauthenticated}} checked{{end}}>{{t .Language "admin.metrics.allow_unauthenticated"}}</label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.metrics.save"}}</button>
+    </form>
+    <dl class="status-list">
+      <dt><code>server.metrics.enabled</code></dt><dd>{{if .MetricsEnabled}}{{t .Language "admin.scheduler.enabled"}}{{else}}{{t .Language "admin.scheduler.disabled"}}{{end}}</dd>
+      <dt><code>server.metrics.root.enabled</code></dt><dd>{{if .RootAliasesEnabled}}{{t .Language "admin.scheduler.enabled"}}{{else}}{{t .Language "admin.scheduler.disabled"}}{{end}}</dd>
+      <dt><code>server.metrics.include_system</code></dt><dd>{{if .IncludeSystemMetrics}}{{t .Language "admin.scheduler.enabled"}}{{else}}{{t .Language "admin.scheduler.disabled"}}{{end}}</dd>
+      <dt><code>server.metrics.include_runtime</code></dt><dd>{{if .IncludeRuntimeMetrics}}{{t .Language "admin.scheduler.enabled"}}{{else}}{{t .Language "admin.scheduler.disabled"}}{{end}}</dd>
+      <dt><code>server.metrics.auth.allow_unauthenticated</code></dt><dd>{{if .AllowUnauthenticated}}{{t .Language "admin.scheduler.enabled"}}{{else}}{{t .Language "admin.scheduler.disabled"}}{{end}}</dd>
+      <dt><code>server.metrics.auth.tokens.prometheus</code></dt><dd>{{if .PrometheusTokenSet}}{{t .Language "admin.nodes.api_key.configured"}}{{else}}{{t .Language "admin.nodes.api_key.not_configured"}}{{end}}</dd>
+      <dt><code>server.metrics.auth.tokens.grafana</code></dt><dd>{{if .GrafanaTokenSet}}{{t .Language "admin.nodes.api_key.configured"}}{{else}}{{t .Language "admin.nodes.api_key.not_configured"}}{{end}}</dd>
+      <dt><code>server.metrics.auth.tokens.loki</code></dt><dd>{{if .LokiTokenSet}}{{t .Language "admin.nodes.api_key.configured"}}{{else}}{{t .Language "admin.nodes.api_key.not_configured"}}{{end}}</dd>
+    </dl>
+  </section>
+  <section class="section-card" aria-labelledby="activity-heading">
+    <h2 id="activity-heading">{{t .Language "admin.stats.database_records"}}</h2>
+    <dl class="status-list"><dt>{{t .Language "admin.stats.activity"}}</dt><dd>{{.RequestStats.RequestsTotal}}</dd><dt>{{t .Language "admin.stats.active_goroutines"}}</dt><dd>{{.RequestStats.ActiveConnections}}</dd></dl>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

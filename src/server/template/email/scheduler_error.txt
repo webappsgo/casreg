@@ -1,0 +1,7 @@
+Subject: Scheduled Task Failed - {app_name}
+---
+Scheduled task {task_name} failed at {timestamp}.
+
+Error: {error}
+
+Review the scheduler at {admin_url}.

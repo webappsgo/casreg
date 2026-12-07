@@ -1,0 +1,115 @@
+{{define "content"}}
+<div class="container container-lg">
+    <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.account_pages.security_title"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "admin.account_pages.security_title"}}</h1><p class="page-lead">{{t .Language "admin.account_pages.security_description"}}</p></header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="totp-heading"><h2 id="totp-heading">{{t .Language "admin.account_pages.two_factor"}}</h2>
+      <p>{{t .Language "admin.network.status"}}: {{if .TOTPEnabled}}{{t .Language "admin.account_pages.enabled"}}{{else}}{{t .Language "admin.account_pages.not_enabled"}}{{end}}. {{tf .Language "admin.account_pages.recovery_keys_remaining" "count" .RecoveryCount}}</p>
+      {{if .Secret}}
+        {{if .QRCode}}
+          <p>{{t .Language "admin.account_pages.authenticator_uri"}}</p><p><code class="copy-value">{{.QRCode}}</code></p><p>{{t .Language "admin.account_pages.setup_key"}} <code class="copy-value">{{.Secret}}</code></p>
+          <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/totp/verify" .AdminPath .Admin)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "admin.account_pages.authenticator_code"}} <input class="input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.verify_authenticator"}}</button></form>
+        {{else}}
+          <h3>{{t .Language "admin.account_pages.save_recovery_keys"}}</h3><p role="status">{{t .Language "admin.account_pages.recovery_once"}}</p><ol>{{range .Keys}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ol>
+          <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/recovery-keys/ack" .AdminPath .Admin)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="acknowledgement_id" value="{{.Secret}}"><label><input type="checkbox" name="acknowledged" required> {{t .Language "admin.account_pages.ack_recovery"}}</label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.ack_enable"}}</button></form>
+        {{end}}
+      {{else if .Keys}}
+        <h3>{{t .Language "admin.account_pages.replacement_keys"}}</h3><p role="status">{{.Notice}}</p><ol>{{range .Keys}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ol>
+      {{else if .TOTPEnabled}}
+        <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/totp/recovery-keys" .AdminPath .Admin)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "admin.account_pages.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label><label class="form-group">{{t .Language "admin.account_pages.current_auth_or_recovery"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code" required></label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.regen_recovery"}}</button></form>
+        <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/totp/disable" .AdminPath .Admin)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "admin.account_pages.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label><label class="form-group">{{t .Language "admin.account_pages.authenticator_code"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label><label class="form-group">{{t .Language "common.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label><button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.disable_2fa"}}</button></form>
+      {{else}}
+        <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/totp/setup" .AdminPath .Admin)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "admin.account_pages.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.setup_authenticator"}}</button></form>
+      {{end}}
+    </section>
+    <section class="section-card" aria-labelledby="passkeys-heading">
+      <h2 id="passkeys-heading">{{t .Language "admin.account_pages.passkeys"}}</h2>
+      {{if .PasskeyRecoveryKeys}}
+        <h3>{{t .Language "admin.account_pages.save_recovery_keys"}}</h3>
+        <p role="status">{{t .Language "admin.account_pages.recovery_once"}}</p>
+        <ol>{{range .PasskeyRecoveryKeys}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ol>
+        <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/recovery-keys/ack" .AdminPath .Admin)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="acknowledgement_id" value="{{.PasskeyAcknowledgement}}">
+          <label><input type="checkbox" name="acknowledged" required> {{t .Language "admin.account_pages.ack_recovery"}}</label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.ack_enable"}}</button>
+        </form>
+      {{else if .PasskeyOptions}}
+        <form data-passkey-ceremony data-passkey-options="{{.PasskeyOptions}}" data-challenge-id="{{.PasskeyChallengeID}}">
+          <div data-passkey-error role="alert" aria-live="assertive"></div>
+          <label class="form-group">{{t .Language "admin.account_pages.passkey_name"}} <input class="input" name="name" maxlength="64" autocomplete="off" required></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.register_passkey"}}</button>
+        </form>
+        <form hidden method="post" action="{{path $ (printf "/server/%v/%v/profile/security/passkey/register" .AdminPath .Admin)}}" data-passkey-complete>
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="challenge_id" value="{{.PasskeyChallengeID}}"><input type="hidden" name="name"><input type="hidden" name="credential">
+        </form>
+      {{else}}
+        {{if .Passkeys}}
+          <ul class="list-plain">{{range .Passkeys}}
+            <li class="section-card"><h3>{{.Name}}</h3><p>{{tf $.Language "admin.account_pages.passkey_created" "date" (formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .CreatedAt)}}</p>
+              <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/passkey/%s/rename" $.AdminPath $.Admin .ID)}}">
+                <input type="hidden" name="csrf_token" value="{{$.CSRF}}"><label class="form-group">{{t $.Language "admin.account_pages.passkey_name"}} <input class="input" name="name" value="{{.Name}}" maxlength="64" required></label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.account_pages.rename_passkey"}}</button>
+              </form>
+              <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/passkey/%s/delete" $.AdminPath $.Admin .ID)}}">
+                <input type="hidden" name="csrf_token" value="{{$.CSRF}}"><label class="form-group">{{t $.Language "admin.account_pages.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label><button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.account_pages.revoke_passkey"}}</button>
+              </form>
+            </li>
+          {{end}}</ul>
+        {{else}}<p>{{t .Language "admin.account_pages.no_passkeys"}}</p>{{end}}
+        {{if .PasskeysEnabled}}
+          <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/passkey/setup" .AdminPath .Admin)}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "admin.account_pages.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.account_pages.setup_passkey"}}</button>
+          </form>
+        {{else}}<p>{{t .Language "admin.account_pages.passkeys_disabled"}}</p>{{end}}
+      {{end}}
+    </section>
+    <section class="section-card" aria-labelledby="admin-sessions-heading">
+      <h2 id="admin-sessions-heading">{{t .Language "admin.account_pages.sessions_heading"}}</h2>
+      <p>{{t .Language "admin.account_pages.sessions_description"}}</p>
+      {{if .AdminSessions}}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>{{t .Language "admin.account_pages.sessions_heading"}}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{t .Language "admin.account_pages.session_type"}}</th>
+                <th scope="col">{{t .Language "admin.account_pages.session_started"}}</th>
+                <th scope="col">{{t .Language "admin.account_pages.session_last_seen"}}</th>
+                <th scope="col">{{t .Language "admin.account_pages.session_ip"}}</th>
+                <th scope="col">{{t .Language "admin.account_pages.session_user_agent"}}</th>
+                <th scope="col">{{t .Language "admin.account_pages.session_actions"}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .AdminSessions}}
+                <tr>
+                  <th scope="row">{{if .Current}}{{t $.Language "admin.account_pages.session_current"}}{{else}}{{t $.Language "admin.account_pages.session_other"}}{{end}}</th>
+                  <td><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .CreatedAt}}</time></td>
+                  <td><time datetime="{{.LastSeenAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .LastSeenAt}}</time></td>
+                  <td>{{if .IP}}<code class="ip-address">{{.IP}}</code>{{else}}<span aria-label="{{t $.Language "admin.account_pages.session_unavailable"}}">—</span>{{end}}</td>
+                  <td>{{if .UserAgent}}<span class="long-string">{{.UserAgent}}</span>{{else}}<span aria-label="{{t $.Language "admin.account_pages.session_unavailable"}}">—</span>{{end}}</td>
+                  <td>
+                    {{if .Current}}
+                      <span class="status-banner status-info">{{t $.Language "admin.account_pages.session_current_badge"}}</span>
+                    {{else}}
+                      <form method="post" action="{{path $ (printf "/server/%v/%v/profile/security/sessions/%v/revoke" $.AdminPath $.Admin .ID)}}">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                        <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.account_pages.session_revoke"}}</button>
+                      </form>
+                    {{end}}
+                  </td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">
+          <h3>{{t .Language "admin.account_pages.sessions_empty_heading"}}</h3>
+          <p>{{t .Language "admin.account_pages.sessions_empty"}}</p>
+        </div>
+      {{end}}
+    </section>
+  </div>
+{{end}}
+{{template "layout/admin" .}}

@@ -11,21 +11,21 @@ import (
 // Webhook represents a webhook configuration
 type Webhook struct {
 	Base
-	Name           string `gorm:"not null" json:"name"`
-	URL            string `gorm:"not null" json:"url"`
-	Secret         string `json:"-"` // HMAC secret for signature validation
-	Events         string `gorm:"type:text;not null" json:"events"` // comma-separated event types
-	EntityType     string `gorm:"index" json:"entity_type"` // user, organization, registry, repository
-	EntityID       uint   `gorm:"index" json:"entity_id"`
-	IsActive       bool   `gorm:"not null;default:true;index" json:"is_active"`
-	SSLVerify      bool   `gorm:"not null;default:true" json:"ssl_verify"`
-	ContentType    string `gorm:"default:'application/json'" json:"content_type"`
-	CustomHeaders  string `gorm:"type:jsonb" json:"custom_headers,omitempty"` // JSON object
-	Timeout        int    `gorm:"default:30" json:"timeout"` // seconds
-	RetryCount     int    `gorm:"default:3" json:"retry_count"`
+	Name           string     `gorm:"not null" json:"name"`
+	URL            string     `gorm:"not null" json:"url"`
+	Secret         string     `json:"-"`                                // HMAC secret for signature validation
+	Events         string     `gorm:"type:text;not null" json:"events"` // comma-separated event types
+	EntityType     string     `gorm:"index" json:"entity_type"`         // user, organization, registry, repository
+	EntityID       uint       `gorm:"index" json:"entity_id"`
+	IsActive       bool       `gorm:"not null;default:true;index" json:"is_active"`
+	SSLVerify      bool       `gorm:"not null;default:true" json:"ssl_verify"`
+	ContentType    string     `gorm:"default:'application/json'" json:"content_type"`
+	CustomHeaders  string     `gorm:"type:jsonb" json:"custom_headers,omitempty"` // JSON object
+	Timeout        int        `gorm:"default:30" json:"timeout"`                  // seconds
+	RetryCount     int        `gorm:"default:3" json:"retry_count"`
 	LastDeliveryAt *time.Time `json:"last_delivery_at,omitempty"`
-	LastStatus     string `json:"last_status,omitempty"`
-	FailureCount   int    `gorm:"default:0" json:"failure_count"`
+	LastStatus     string     `json:"last_status,omitempty"`
+	FailureCount   int        `gorm:"default:0" json:"failure_count"`
 
 	// Relationships
 	Deliveries []WebhookDelivery `gorm:"foreignKey:WebhookID;constraint:OnDelete:CASCADE" json:"-"`
@@ -34,19 +34,19 @@ type Webhook struct {
 // WebhookDelivery represents a webhook delivery attempt
 type WebhookDelivery struct {
 	Base
-	WebhookID      uint       `gorm:"not null;index" json:"webhook_id"`
-	Event          string     `gorm:"not null;index" json:"event"`
-	PayloadHash    string     `gorm:"index" json:"payload_hash"`
-	Payload        string     `gorm:"type:jsonb;not null" json:"-"`
-	Status         string     `gorm:"not null;default:'pending';index" json:"status"`
-	StatusCode     int        `json:"status_code,omitempty"`
-	RequestHeaders string     `gorm:"type:jsonb" json:"request_headers,omitempty"`
-	ResponseBody   string     `gorm:"type:text" json:"response_body,omitempty"`
-	ResponseHeaders string    `gorm:"type:jsonb" json:"response_headers,omitempty"`
-	ErrorMessage   string     `gorm:"type:text" json:"error_message,omitempty"`
-	DeliveredAt    *time.Time `json:"delivered_at,omitempty"`
-	Duration       int64      `json:"duration,omitempty"` // milliseconds
-	AttemptNumber  int        `gorm:"default:1" json:"attempt_number"`
+	WebhookID       uint       `gorm:"not null;index" json:"webhook_id"`
+	Event           string     `gorm:"not null;index" json:"event"`
+	PayloadHash     string     `gorm:"index" json:"payload_hash"`
+	Payload         string     `gorm:"type:jsonb;not null" json:"-"`
+	Status          string     `gorm:"not null;default:'pending';index" json:"status"`
+	StatusCode      int        `json:"status_code,omitempty"`
+	RequestHeaders  string     `gorm:"type:jsonb" json:"request_headers,omitempty"`
+	ResponseBody    string     `gorm:"type:text" json:"response_body,omitempty"`
+	ResponseHeaders string     `gorm:"type:jsonb" json:"response_headers,omitempty"`
+	ErrorMessage    string     `gorm:"type:text" json:"error_message,omitempty"`
+	DeliveredAt     *time.Time `json:"delivered_at,omitempty"`
+	Duration        int64      `json:"duration,omitempty"` // milliseconds
+	AttemptNumber   int        `gorm:"default:1" json:"attempt_number"`
 
 	// Relationships
 	Webhook Webhook `gorm:"foreignKey:WebhookID" json:"-"`
@@ -187,9 +187,10 @@ func (w *Webhook) RecordDelivery(db *gorm.DB, status string) error {
 	w.LastDeliveryAt = &now
 	w.LastStatus = status
 
-	if status == DeliveryStatusFailed {
+	switch status {
+	case DeliveryStatusFailed:
 		w.FailureCount++
-	} else if status == DeliveryStatusDelivered {
+	case DeliveryStatusDelivered:
 		w.FailureCount = 0
 	}
 

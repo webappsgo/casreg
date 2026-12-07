@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and installation help
+    url: https://github.com/webappsgo/casreg/tree/main/docs
+    about: Check the project documentation. For a running instance, use its support ticket/contact page.
+  - name: Report a security vulnerability privately
+    url: https://github.com/webappsgo/casreg/security/advisories/new
+    about: Do not report vulnerabilities in public issues; use GitHub private vulnerability reporting.

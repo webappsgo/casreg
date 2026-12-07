@@ -1,0 +1,23 @@
+{{define "content"}}
+  <div class="container container-sm">
+<header class="page-header">
+  <h1 class="page-title">{{tf .Language "auth.pages.activate_title" "app_name" .ApplicationName}}</h1>
+  <p class="page-lead">{{t .Language "auth.pages.activate_description"}}</p>
+</header>
+{{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+<section class="section-card" aria-labelledby="activation-heading">
+  <h2 id="activation-heading">{{t .Language "auth.pages.set_password"}}</h2>
+  <form method="post" action="{{path $ (printf "/server/auth/activate/%v" .Token)}}">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <label class="form-group" for="password">{{t .Language "auth.pages.password"}}
+      <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    </label>
+    <label class="form-group" for="password-confirm">{{t .Language "auth.pages.confirm_password"}}
+      <input class="input" id="password-confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8" required>
+    </label>
+    <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.activate_account"}}</button>
+  </form>
+</section>
+  </div>
+{{end}}
+{{template "layout/public" .}}

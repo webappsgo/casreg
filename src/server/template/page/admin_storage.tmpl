@@ -1,0 +1,70 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}">
+    <ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.shell.storage"}}</li></ol>
+  </nav>
+  <header class="page-header">
+    <h1 class="page-title">{{t .Language "admin.shell.storage"}}</h1>
+    <p class="page-lead">{{t .Language "admin.storage.description"}}</p>
+  </header>
+  {{if .Notice}}<p class="status-banner status-success" role="status">{{.Notice}}</p>{{end}}
+  {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+  <section class="section-card" aria-labelledby="storage-summary-heading">
+    <h2 id="storage-summary-heading">{{t .Language "admin.storage.summary"}}</h2>
+    <dl class="status-list">
+      <dt>{{t .Language "admin.storage.cataloged_bytes"}}</dt><dd>{{.TotalBytes}}</dd>
+      <dt>{{t .Language "admin.storage.blob_count"}}</dt><dd>{{.BlobCount}}</dd>
+      <dt>{{t .Language "admin.storage.reclaimable_bytes"}}</dt><dd>{{.ReclaimableBytes}}</dd>
+      <dt>{{t .Language "admin.storage.reclaimable_count"}}</dt><dd>{{.ReclaimableBlobs}}</dd>
+    </dl>
+  </section>
+  <section class="section-card" aria-labelledby="registry-storage-heading">
+    <h2 id="registry-storage-heading">{{t .Language "admin.storage.by_registry"}}</h2>
+    {{if .ByRegistry}}
+    <div class="table-responsive"><table class="data-table">
+      <caption>{{t .Language "admin.storage.registry_caption"}}</caption>
+      <thead><tr><th scope="col">{{t .Language "admin.storage.registry"}}</th><th scope="col">{{t .Language "admin.storage.owner"}}</th><th scope="col">{{t .Language "admin.storage.blob_count"}}</th><th scope="col">{{t .Language "admin.storage.cataloged_bytes"}}</th><th scope="col">{{t .Language "admin.storage.reclaimable_bytes"}}</th></tr></thead>
+      <tbody>{{range .ByRegistry}}<tr><th scope="row">{{.Registry}}</th><td>{{.OwnerType}} {{.OwnerName}} ({{.OwnerID}})</td><td>{{.BlobCount}}</td><td>{{.TotalBytes}}</td><td>{{.ReclaimableBytes}}</td></tr>{{end}}</tbody>
+    </table></div>
+    {{else}}<p>{{t .Language "admin.storage.empty"}}</p>{{end}}
+  </section>
+  <div class="grid grid-2">
+    <section class="section-card" aria-labelledby="user-storage-heading">
+      <h2 id="user-storage-heading">{{t .Language "admin.storage.by_user"}}</h2>
+      {{if .ByUser}}<div class="table-responsive"><table class="data-table"><thead><tr><th scope="col">{{t .Language "admin.storage.owner"}}</th><th scope="col">{{t .Language "admin.storage.cataloged_bytes"}}</th><th scope="col">{{t .Language "admin.storage.reclaimable_bytes"}}</th></tr></thead><tbody>{{range .ByUser}}<tr><th scope="row">{{.OwnerName}} ({{.OwnerID}})</th><td>{{.TotalBytes}}</td><td>{{.ReclaimableBytes}}</td></tr>{{end}}</tbody></table></div>{{else}}<p>{{t .Language "admin.storage.empty"}}</p>{{end}}
+    </section>
+    <section class="section-card" aria-labelledby="organization-storage-heading">
+      <h2 id="organization-storage-heading">{{t .Language "admin.storage.by_organization"}}</h2>
+      {{if .ByOrganization}}<div class="table-responsive"><table class="data-table"><thead><tr><th scope="col">{{t .Language "admin.storage.owner"}}</th><th scope="col">{{t .Language "admin.storage.cataloged_bytes"}}</th><th scope="col">{{t .Language "admin.storage.reclaimable_bytes"}}</th></tr></thead><tbody>{{range .ByOrganization}}<tr><th scope="row">{{.OwnerName}} ({{.OwnerID}})</th><td>{{.TotalBytes}}</td><td>{{.ReclaimableBytes}}</td></tr>{{end}}</tbody></table></div>{{else}}<p>{{t .Language "admin.storage.empty"}}</p>{{end}}
+    </section>
+  </div>
+  <section class="section-card" aria-labelledby="reclaimable-heading">
+    <h2 id="reclaimable-heading">{{t .Language "admin.storage.reclaimable_blobs"}}</h2>
+    {{if .Reclaimable}}<div class="table-responsive"><table class="data-table"><thead><tr><th scope="col">{{t .Language "admin.storage.registry"}}</th><th scope="col">{{t .Language "admin.storage.repository"}}</th><th scope="col">{{t .Language "admin.storage.digest"}}</th><th scope="col">{{t .Language "admin.storage.size_bytes"}}</th></tr></thead><tbody>{{range .Reclaimable}}<tr><td>{{.Registry}}</td><td>{{.Repository}}</td><td class="long-string">{{.Digest}}</td><td>{{.Size}}</td></tr>{{end}}</tbody></table></div>{{else}}<p>{{t .Language "admin.storage.no_reclaimable_blobs"}}</p>{{end}}
+  </section>
+  <section class="section-card" aria-labelledby="gc-heading">
+    <h2 id="gc-heading">{{t .Language "admin.storage.garbage_collection"}}</h2>
+    <p>{{t .Language "admin.storage.gc_warning"}}</p>
+    <form method="post" action="{{path $ (printf "/server/%v/storage" .AdminPath)}}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label for="storage-current-password">{{t .Language "admin.storage.current_password"}}</label>
+      <input id="storage-current-password" class="form-control" type="password" name="current_password" autocomplete="current-password" required>
+      {{if .TOTPEnabled}}
+      <p>{{t .Language "admin.storage.second_factor_help"}}</p>
+      <label for="storage-totp-code">{{t .Language "admin.storage.totp_code"}}</label>
+      <input id="storage-totp-code" class="form-control" type="text" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
+      <label for="storage-recovery-key">{{t .Language "admin.storage.recovery_key"}}</label>
+      <input id="storage-recovery-key" class="form-control" type="password" name="recovery_key" autocomplete="off">
+      {{end}}
+      <label for="storage-confirm">{{tf .Language "admin.storage.type_confirmation" "confirmation" "GARBAGE COLLECT"}}</label>
+      <input id="storage-confirm" class="form-control" type="text" name="confirm" autocomplete="off" required>
+      <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.storage.start_gc"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="gc-history-heading">
+    <h2 id="gc-history-heading">{{t .Language "admin.storage.recent_operations"}}</h2>
+    {{if .Operations}}<div class="table-responsive"><table class="data-table"><thead><tr><th scope="col">{{t .Language "admin.storage.operation"}}</th><th scope="col">{{t .Language "admin.storage.status"}}</th><th scope="col">{{t .Language "admin.storage.deleted_blobs"}}</th><th scope="col">{{t .Language "admin.storage.reclaimed_bytes"}}</th><th scope="col">{{t .Language "admin.storage.created_at"}}</th></tr></thead><tbody>{{range .Operations}}<tr><th scope="row" class="long-string">{{.ID}}</th><td>{{.Status}}</td><td>{{.DeletedBlobs}}</td><td>{{.ReclaimedBytes}}</td><td>{{formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .CreatedAt}}</td></tr>{{end}}</tbody></table></div>{{else}}<p>{{t .Language "admin.storage.no_operations"}}</p>{{end}}
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

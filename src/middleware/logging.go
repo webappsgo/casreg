@@ -1,9 +1,14 @@
 package middleware
 
 import (
+	"bufio"
+	"crypto/tls"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/sirupsen/logrus"
 )
@@ -26,6 +31,18 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 	return n, err
 }
 
+func (rw *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	hijacker, ok := rw.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, http.ErrNotSupported
+	}
+	return hijacker.Hijack()
+}
+
+func (rw *responseWriter) Unwrap() http.ResponseWriter {
+	return rw.ResponseWriter
+}
+
 // Logging middleware logs all HTTP requests with structured logging
 func Logging(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -42,20 +59,24 @@ func Logging(next http.Handler) http.Handler {
 
 		// Process request
 		next.ServeHTTP(ww, r)
+		if ww.statusCode >= http.StatusOK && ww.statusCode < http.StatusMultipleChoices && isSuccessfulHealthCheck(r) {
+			return
+		}
 
 		// Calculate request duration
 		duration := time.Since(start)
 
 		// Get user from context if authenticated
-		var username string
+		var userID uint
 		user := GetUserFromContext(r.Context())
 		if user != nil {
-			username = user.Username
+			userID = user.ID
 		}
+		route := routePattern(r)
 
 		// Get real IP from context (set by proxy middleware)
 		realIP := r.RemoteAddr
-		if ip := r.Context().Value("real_ip"); ip != nil {
+		if ip := r.Context().Value(clientIPContextKey{}); ip != nil {
 			if ipStr, ok := ip.(string); ok {
 				realIP = ipStr
 			}
@@ -63,19 +84,23 @@ func Logging(next http.Handler) http.Handler {
 
 		// Log with structured fields
 		logrus.WithFields(logrus.Fields{
-			"request_id":   requestID,
-			"method":       r.Method,
-			"uri":          r.RequestURI,
-			"path":         r.URL.Path,
-			"query":        r.URL.RawQuery,
-			"status":       ww.statusCode,
-			"duration_ms":  duration.Milliseconds(),
-			"bytes":        ww.written,
-			"remote_addr":  realIP,
-			"user_agent":   r.UserAgent(),
-			"referer":      r.Referer(),
-			"username":     username,
-			"proto":        r.Proto,
+			"request_id":  requestID,
+			"method":      r.Method,
+			"route":       route,
+			"path":        r.URL.EscapedPath(),
+			"query":       r.URL.RawQuery,
+			"status":      ww.statusCode,
+			"duration_ms": duration.Milliseconds(),
+			"bytes":       ww.written,
+			"remote_addr": realIP,
+			"user_agent":  r.UserAgent(),
+			"referer":     r.Referer(),
+			"host":        r.Host,
+			"user_id":     userID,
+			"proto":       r.Proto,
+			"tls_version": requestTLSVersion(r),
+			"country":     "",
+			"asn":         "",
 		}).Info("HTTP request")
 
 		// Log warnings for slow requests (>1s)
@@ -83,7 +108,7 @@ func Logging(next http.Handler) http.Handler {
 			logrus.WithFields(logrus.Fields{
 				"request_id":  requestID,
 				"method":      r.Method,
-				"uri":         r.RequestURI,
+				"route":       route,
 				"duration_ms": duration.Milliseconds(),
 			}).Warn("Slow request detected")
 		}
@@ -93,11 +118,27 @@ func Logging(next http.Handler) http.Handler {
 			logrus.WithFields(logrus.Fields{
 				"request_id": requestID,
 				"method":     r.Method,
-				"uri":        r.RequestURI,
+				"route":      route,
 				"status":     ww.statusCode,
 			}).Error("Server error response")
 		}
 	})
+}
+
+func requestTLSVersion(r *http.Request) string {
+	if r.TLS == nil {
+		return ""
+	}
+	return map[uint16]string{tls.VersionTLS10: "TLS1.0", tls.VersionTLS11: "TLS1.1", tls.VersionTLS12: "TLS1.2", tls.VersionTLS13: "TLS1.3"}[r.TLS.Version]
+}
+
+func isSuccessfulHealthCheck(r *http.Request) bool {
+	if r.Method != http.MethodGet {
+		return false
+	}
+	path := r.URL.Path
+	return path == "/server/healthz" || path == "/healthz" || path == "/api/healthz" ||
+		strings.HasPrefix(path, "/api/") && strings.HasSuffix(path, "/server/healthz")
 }
 
 // LogEntry logs a custom message with request context
@@ -107,14 +148,21 @@ func LogEntry(r *http.Request) *logrus.Entry {
 	fields := logrus.Fields{
 		"request_id": requestID,
 		"method":     r.Method,
-		"uri":        r.RequestURI,
+		"route":      routePattern(r),
 	}
 
 	user := GetUserFromContext(r.Context())
 	if user != nil {
-		fields["username"] = user.Username
 		fields["user_id"] = user.ID
 	}
 
 	return logrus.WithFields(fields)
+}
+
+func routePattern(r *http.Request) string {
+	routeContext := chi.RouteContext(r.Context())
+	if routeContext == nil || routeContext.RoutePattern() == "" {
+		return "<unmatched>"
+	}
+	return routeContext.RoutePattern()
 }

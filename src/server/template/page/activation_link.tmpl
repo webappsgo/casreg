@@ -1,0 +1,23 @@
+{{define "activation_link.tmpl"}}{{template "layout/admin" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <nav class="breadcrumb" aria-label="{{t .Language "admin.users.breadcrumb"}}">
+      <ol><li><a href="{{path $ (printf "/server/%v/users" .AdminPath)}}">{{t .Language "admin.shell.users"}}</a></li><li aria-current="page">{{.Title}}</li></ol>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{.Title}}</h1>
+      <p class="page-lead">{{.Description}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="activation-link-heading">
+      <h2 id="activation-link-heading">{{t .Language "auth.account_created"}}</h2>
+      <p>{{t .Language "auth.delivery_unavailable"}}</p>
+      <div class="code-block">
+        <pre id="activation-url"><code class="api-token">{{.URL}}</code></pre>
+        <button class="btn btn-secondary copy-btn" type="button" data-copy="activation-url">{{t .Language "auth.copy_activation_link"}}</button>
+      </div>
+      <p class="copy-feedback" data-copy-feedback aria-live="polite"></p>
+      <p>{{t .Language "auth.activation_link_expiry"}}</p>
+      <a class="btn btn-secondary" href="{{path $ (printf "/server/%v/users" .AdminPath)}}">{{t .Language "auth.return_users"}}</a>
+    </section>
+  </div>
+{{end}}

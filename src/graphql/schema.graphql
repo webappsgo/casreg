@@ -1,0 +1,584 @@
+"The APIDiscovery data type in the public API."
+type APIDiscovery {
+  "The agentVersions field returned by APIDiscovery."
+  agentVersions: [KeyValue!]!
+  "The api field returned by APIDiscovery."
+  api: APIVersion!
+  "The cliVersions field returned by APIDiscovery."
+  cliVersions: [KeyValue!]!
+  "The i2p field returned by APIDiscovery."
+  i2p: String
+  "The name field returned by APIDiscovery."
+  name: String!
+  "The onion field returned by APIDiscovery."
+  onion: String
+  "The urls field returned by APIDiscovery."
+  urls: [String!]!
+  "The version field returned by APIDiscovery."
+  version: String!
+}
+
+"The APIVersion data type in the public API."
+type APIVersion {
+  "The currentVersion field returned by APIVersion."
+  currentVersion: String!
+}
+
+"The Health data type in the public API."
+type Health {
+  "The build field returned by Health."
+  build: HealthBuild!
+  "The checks field returned by Health."
+  checks: [HealthCheck!]!
+  "The cluster field returned by Health."
+  cluster: HealthCluster!
+  "The features field returned by Health."
+  features: [HealthFeatureEntry!]!
+  "The goVersion field returned by Health."
+  goVersion: String
+  "The maintenance field returned by Health."
+  maintenance: HealthMaintenance
+  "The mode field returned by Health."
+  mode: String
+  "The pendingRestart field returned by Health."
+  pendingRestart: Boolean
+  "The project field returned by Health."
+  project: HealthProject!
+  "The restartReason field returned by Health."
+  restartReason: [String]
+  "The stats field returned by Health."
+  stats: [HealthStat!]!
+  "The status field returned by Health."
+  status: String
+  "The timestamp field returned by Health."
+  timestamp: String
+  "The uptime field returned by Health."
+  uptime: String
+  "The version field returned by Health."
+  version: String
+}
+
+"The HealthBuild data type in the public API."
+type HealthBuild {
+  "The commit field returned by HealthBuild."
+  commit: String
+  "The date field returned by HealthBuild."
+  date: String
+}
+
+"The HealthCheck data type in the public API."
+type HealthCheck {
+  "The message field returned by HealthCheck."
+  message: String
+  "The name field returned by HealthCheck."
+  name: String!
+  "The status field returned by HealthCheck."
+  status: String!
+}
+
+"The HealthCluster data type in the public API."
+type HealthCluster {
+  "The enabled field returned by HealthCluster."
+  enabled: Boolean
+  "The nodeCount field returned by HealthCluster."
+  nodeCount: Int
+  "The nodes field returned by HealthCluster."
+  nodes: [String!]
+  "The primary field returned by HealthCluster."
+  primary: String
+  "The role field returned by HealthCluster."
+  role: String
+  "The status field returned by HealthCluster."
+  status: String
+}
+
+"The HealthFeature data type in the public API."
+type HealthFeature {
+  "The booleanValue field returned by HealthFeature."
+  booleanValue: Boolean
+  "The enabled field returned by HealthFeature."
+  enabled: Boolean
+  "The fallback field returned by HealthFeature."
+  fallback: Boolean
+  "The hostname field returned by HealthFeature."
+  hostname: String
+  "The provider field returned by HealthFeature."
+  provider: String
+  "The running field returned by HealthFeature."
+  running: Boolean
+  "The state field returned by HealthFeature."
+  state: String
+  "The status field returned by HealthFeature."
+  status: String
+  "The stringValue field returned by HealthFeature."
+  stringValue: String
+}
+
+"The HealthFeatureEntry data type in the public API."
+type HealthFeatureEntry {
+  "The name field returned by HealthFeatureEntry."
+  name: String!
+  "The value field returned by HealthFeatureEntry."
+  value: HealthFeature!
+}
+
+"The HealthMaintenance data type in the public API."
+type HealthMaintenance {
+  "The message field returned by HealthMaintenance."
+  message: String
+  "The reason field returned by HealthMaintenance."
+  reason: String
+}
+
+"The HealthProject data type in the public API."
+type HealthProject {
+  "The description field returned by HealthProject."
+  description: String
+  "The name field returned by HealthProject."
+  name: String!
+  "The tagline field returned by HealthProject."
+  tagline: String
+}
+
+"The HealthStat data type in the public API."
+type HealthStat {
+  "The name field returned by HealthStat."
+  name: String!
+  "The value field returned by HealthStat."
+  value: Long!
+}
+
+"The KeyValue data type in the public API."
+type KeyValue {
+  "The key field returned by KeyValue."
+  key: String!
+  "The value field returned by KeyValue."
+  value: String!
+}
+
+"The Long data type in the public API."
+scalar Long
+
+"The OrganizationMember data type in the public API."
+type OrganizationMember {
+  "The avatarUrl field returned by OrganizationMember."
+  avatarUrl: String
+  "The displayName field returned by OrganizationMember."
+  displayName: String
+  "The role field returned by OrganizationMember."
+  role: String
+  "The username field returned by OrganizationMember."
+  username: String!
+}
+
+"The PublicImage data type in the public API."
+type PublicImage {
+  "The architectures field returned by PublicImage."
+  architectures: [String!]
+  "The createdAt field returned by PublicImage."
+  createdAt: String!
+  "The description field returned by PublicImage."
+  description: String
+  "The lastPushed field returned by PublicImage."
+  lastPushed: String
+  "The name field returned by PublicImage."
+  name: String!
+  "The os field returned by PublicImage."
+  os: [String!]
+  "The pullCount field returned by PublicImage."
+  pullCount: Long!
+  "The pullReference field returned by PublicImage."
+  pullReference: String
+  "The registry field returned by PublicImage."
+  registry: String!
+  "The size field returned by PublicImage."
+  size: Long!
+  "The tagCount field returned by PublicImage."
+  tagCount: Int!
+  "The tags field returned by PublicImage."
+  tags: [PublicImageTag!]
+  "The title field returned by PublicImage."
+  title: String!
+  "The type field returned by PublicImage."
+  type: String!
+  "The updatedAt field returned by PublicImage."
+  updatedAt: String!
+  "The url field returned by PublicImage."
+  url: String!
+}
+
+"The PublicImageTag data type in the public API."
+type PublicImageTag {
+  "The architecture field returned by PublicImageTag."
+  architecture: String
+  "The criticalCount field returned by PublicImageTag."
+  criticalCount: Int!
+  "The digest field returned by PublicImageTag."
+  digest: String
+  "The name field returned by PublicImageTag."
+  name: String!
+  "The os field returned by PublicImageTag."
+  os: String
+  "The scanStatus field returned by PublicImageTag."
+  scanStatus: String
+  "The signature field returned by PublicImageTag."
+  signature: String
+  "The size field returned by PublicImageTag."
+  size: Long!
+}
+
+"The PublicOrganization data type in the public API."
+type PublicOrganization {
+  "The avatarUrl field returned by PublicOrganization."
+  avatarUrl: String!
+  "The createdAt field returned by PublicOrganization."
+  createdAt: String!
+  "The description field returned by PublicOrganization."
+  description: String
+  "The location field returned by PublicOrganization."
+  location: String
+  "The memberCount field returned by PublicOrganization."
+  memberCount: Long!
+  "The name field returned by PublicOrganization."
+  name: String!
+  "The slug field returned by PublicOrganization."
+  slug: String!
+  "The website field returned by PublicOrganization."
+  website: String
+}
+
+"The PublicPage data type in the public API."
+type PublicPage {
+  "The content field returned by PublicPage."
+  content: String!
+  "The format field returned by PublicPage."
+  format: String!
+  "The pages field returned by PublicPage."
+  pages: [PublicPageLink!]
+  "The title field returned by PublicPage."
+  title: String!
+}
+
+"The PublicPageLink data type in the public API."
+type PublicPageLink {
+  "The descriptionKey field returned by PublicPageLink."
+  descriptionKey: String!
+  "The enabled field returned by PublicPageLink."
+  enabled: String
+  "The order field returned by PublicPageLink."
+  order: Int!
+  "The path field returned by PublicPageLink."
+  path: String!
+  "The titleKey field returned by PublicPageLink."
+  titleKey: String!
+}
+
+"The PublicRegistry data type in the public API."
+type PublicRegistry {
+  "The createdAt field returned by PublicRegistry."
+  createdAt: String!
+  "The description field returned by PublicRegistry."
+  description: String
+  "The displayName field returned by PublicRegistry."
+  displayName: String
+  "The enableScanning field returned by PublicRegistry."
+  enableScanning: Boolean!
+  "The enableSigning field returned by PublicRegistry."
+  enableSigning: Boolean!
+  "The id field returned by PublicRegistry."
+  id: Long!
+  "The imageType field returned by PublicRegistry."
+  imageType: String!
+  "The isPublic field returned by PublicRegistry."
+  isPublic: Boolean!
+  "The name field returned by PublicRegistry."
+  name: String!
+  "The ownerId field returned by PublicRegistry."
+  ownerId: Long!
+  "The ownerType field returned by PublicRegistry."
+  ownerType: String!
+  "The quotaLimit field returned by PublicRegistry."
+  quotaLimit: Long!
+  "The quotaUsed field returned by PublicRegistry."
+  quotaUsed: Long!
+  "The updatedAt field returned by PublicRegistry."
+  updatedAt: String!
+  "The visibility field returned by PublicRegistry."
+  visibility: String!
+}
+
+"The PublicUserProfile data type in the public API."
+type PublicUserProfile {
+  "The avatarUrl field returned by PublicUserProfile."
+  avatarUrl: String!
+  "The bio field returned by PublicUserProfile."
+  bio: String
+  "The createdAt field returned by PublicUserProfile."
+  createdAt: String!
+  "The displayName field returned by PublicUserProfile."
+  displayName: String
+  "The email field returned by PublicUserProfile."
+  email: String
+  "The location field returned by PublicUserProfile."
+  location: String
+  "The username field returned by PublicUserProfile."
+  username: String!
+  "The verified field returned by PublicUserProfile."
+  verified: Boolean!
+  "The website field returned by PublicUserProfile."
+  website: String
+}
+
+"The Query data type in the public API."
+type Query {
+  "The about field returned by Query."
+  about: PublicPage
+  "The apiRoot field returned by Query."
+  apiRoot: APIDiscovery
+  "The apiV1DiscoveryMostPulled field returned by Query."
+  apiV1DiscoveryMostPulled(page: Int, perPage: Int): [PublicImage!]!
+  "The apiV1DiscoveryNewest field returned by Query."
+  apiV1DiscoveryNewest(page: Int, perPage: Int): [PublicImage!]!
+  "The apiV1DiscoverySpotlight field returned by Query."
+  apiV1DiscoverySpotlight(page: Int, perPage: Int): [PublicImage!]!
+  "The apiV1OrgsBySlug field returned by Query."
+  apiV1OrgsBySlug(slug: String!): PublicOrganization
+  "The apiV1OrgsBySlugMembers field returned by Query."
+  apiV1OrgsBySlugMembers(slug: String!): [OrganizationMember!]!
+  "The apiV1OrgsBySlugRegistries field returned by Query."
+  apiV1OrgsBySlugRegistries(slug: String!): [PublicRegistry!]!
+  "The apiV1RegistriesByRegistry field returned by Query."
+  apiV1RegistriesByRegistry(registry: String!): PublicRegistry
+  "The apiV1RegistriesByRegistryRepositories field returned by Query."
+  apiV1RegistriesByRegistryRepositories(registry: String!): [Repository!]!
+  "The apiV1RegistriesByRegistryRepositoriesByRepository field returned by Query."
+  apiV1RegistriesByRegistryRepositoriesByRepository(registry: String!, repository: String!): Repository
+  "The apiV1RegistriesByRegistryRepositoriesByRepositoryTags field returned by Query."
+  apiV1RegistriesByRegistryRepositoriesByRepositoryTags(registry: String!, repository: String!): [RepositoryTag!]!
+  "The apiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTag field returned by Query."
+  apiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTag(registry: String!, repository: String!, tag: String!): RepositoryTag
+  "The apiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTagScans field returned by Query."
+  apiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTagScans(registry: String!, repository: String!, tag: String!): ScanResults
+  "The apiV1Search field returned by Query."
+  apiV1Search(architecture: String, os: String, page: Int, perPage: Int, q: String, type: String): [PublicImage!]!
+  "The apiV1SupportChatStatus field returned by Query."
+  apiV1SupportChatStatus: SupportChatStatus
+  "The apiV1SupportDocs field returned by Query."
+  apiV1SupportDocs(category: String, q: String, state: String): [SupportArticle!]!
+  "The apiV1SupportDocsById field returned by Query."
+  apiV1SupportDocsById(id: String!): SupportArticleDetail
+  "The apiV1UsersByUsername field returned by Query."
+  apiV1UsersByUsername(username: String!): PublicUserProfile
+  "The dpo field returned by Query."
+  dpo: PublicPage
+  "The health field returned by Query."
+  health: Health
+  "The help field returned by Query."
+  help: PublicPage
+  "The privacy field returned by Query."
+  privacy: PublicPage
+  "The terms field returned by Query."
+  terms: PublicPage
+}
+
+"The Repository data type in the public API."
+type Repository {
+  "The createdAt field returned by Repository."
+  createdAt: String!
+  "The description field returned by Repository."
+  description: String!
+  "The enableScanning field returned by Repository."
+  enableScanning: Boolean!
+  "The enableSigning field returned by Repository."
+  enableSigning: Boolean!
+  "The id field returned by Repository."
+  id: Long!
+  "The isPublic field returned by Repository."
+  isPublic: Boolean!
+  "The lastPushed field returned by Repository."
+  lastPushed: String
+  "The name field returned by Repository."
+  name: String!
+  "The pullCount field returned by Repository."
+  pullCount: Long!
+  "The pushCount field returned by Repository."
+  pushCount: Long!
+  "The readme field returned by Repository."
+  readme: String
+  "The registryId field returned by Repository."
+  registryId: Long!
+  "The size field returned by Repository."
+  size: Long!
+  "The tagCount field returned by Repository."
+  tagCount: Int!
+  "The updatedAt field returned by Repository."
+  updatedAt: String!
+  "The visibility field returned by Repository."
+  visibility: String!
+}
+
+"The RepositoryTag data type in the public API."
+type RepositoryTag {
+  "The createdAt field returned by RepositoryTag."
+  createdAt: String!
+  "The id field returned by RepositoryTag."
+  id: Long!
+  "The isProtected field returned by RepositoryTag."
+  isProtected: Boolean!
+  "The lastPulled field returned by RepositoryTag."
+  lastPulled: String
+  "The manifestId field returned by RepositoryTag."
+  manifestId: Long!
+  "The name field returned by RepositoryTag."
+  name: String!
+  "The pullCount field returned by RepositoryTag."
+  pullCount: Long!
+  "The repositoryId field returned by RepositoryTag."
+  repositoryId: Long!
+  "The size field returned by RepositoryTag."
+  size: Long!
+  "The updatedAt field returned by RepositoryTag."
+  updatedAt: String!
+}
+
+"The ScanResult data type in the public API."
+type ScanResult {
+  "The completedAt field returned by ScanResult."
+  completedAt: String
+  "The createdAt field returned by ScanResult."
+  createdAt: String!
+  "The criticalCount field returned by ScanResult."
+  criticalCount: Int!
+  "The databaseVersion field returned by ScanResult."
+  databaseVersion: String
+  "The errorMessage field returned by ScanResult."
+  errorMessage: String
+  "The fixableCount field returned by ScanResult."
+  fixableCount: Int!
+  "The highCount field returned by ScanResult."
+  highCount: Int!
+  "The id field returned by ScanResult."
+  id: Long!
+  "The lowCount field returned by ScanResult."
+  lowCount: Int!
+  "The mediumCount field returned by ScanResult."
+  mediumCount: Int!
+  "The scannerName field returned by ScanResult."
+  scannerName: String!
+  "The scannerVersion field returned by ScanResult."
+  scannerVersion: String!
+  "The startedAt field returned by ScanResult."
+  startedAt: String
+  "The status field returned by ScanResult."
+  status: String!
+  "The tagId field returned by ScanResult."
+  tagId: Long!
+  "The totalCount field returned by ScanResult."
+  totalCount: Int!
+  "The unknownCount field returned by ScanResult."
+  unknownCount: Int!
+  "The updatedAt field returned by ScanResult."
+  updatedAt: String!
+}
+
+"The ScanResults data type in the public API."
+type ScanResults {
+  "The scan field returned by ScanResults."
+  scan: ScanResult!
+  "The vulnerabilities field returned by ScanResults."
+  vulnerabilities: [Vulnerability!]!
+}
+
+"The SupportArticle data type in the public API."
+type SupportArticle {
+  "The authorId field returned by SupportArticle."
+  authorId: Long!
+  "The body field returned by SupportArticle."
+  body: String!
+  "The category field returned by SupportArticle."
+  category: String
+  "The createdAt field returned by SupportArticle."
+  createdAt: String!
+  "The deletedAt field returned by SupportArticle."
+  deletedAt: String
+  "The helpful field returned by SupportArticle."
+  helpful: Long!
+  "The id field returned by SupportArticle."
+  id: Long!
+  "The notHelpful field returned by SupportArticle."
+  notHelpful: Long!
+  "The publishedAt field returned by SupportArticle."
+  publishedAt: String
+  "The slug field returned by SupportArticle."
+  slug: String!
+  "The state field returned by SupportArticle."
+  state: String!
+  "The tags field returned by SupportArticle."
+  tags: [String!]
+  "The title field returned by SupportArticle."
+  title: String!
+  "The updatedAt field returned by SupportArticle."
+  updatedAt: String!
+  "The viewCount field returned by SupportArticle."
+  viewCount: Long!
+  "The visibility field returned by SupportArticle."
+  visibility: String!
+}
+
+"The SupportArticleDetail data type in the public API."
+type SupportArticleDetail {
+  "The article field returned by SupportArticleDetail."
+  article: SupportArticle!
+  "The renderedHtml field returned by SupportArticleDetail."
+  renderedHtml: String!
+}
+
+"The SupportChatStatus data type in the public API."
+type SupportChatStatus {
+  "The activeChats field returned by SupportChatStatus."
+  activeChats: Int
+  "The available field returned by SupportChatStatus."
+  available: Boolean!
+  "The availableAgents field returned by SupportChatStatus."
+  availableAgents: Int
+  "The businessHours field returned by SupportChatStatus."
+  businessHours: Boolean
+  "The reason field returned by SupportChatStatus."
+  reason: String
+}
+
+"The Vulnerability data type in the public API."
+type Vulnerability {
+  "The createdAt field returned by Vulnerability."
+  createdAt: String!
+  "The cvss field returned by Vulnerability."
+  cvss: Float
+  "The cvssVector field returned by Vulnerability."
+  cvssVector: String
+  "The description field returned by Vulnerability."
+  description: String!
+  "The fixedVersion field returned by Vulnerability."
+  fixedVersion: String
+  "The id field returned by Vulnerability."
+  id: Long!
+  "The installedVersion field returned by Vulnerability."
+  installedVersion: String!
+  "The lastModified field returned by Vulnerability."
+  lastModified: String
+  "The packageName field returned by Vulnerability."
+  packageName: String!
+  "The publishedDate field returned by Vulnerability."
+  publishedDate: String
+  "The references field returned by Vulnerability."
+  references: String
+  "The scanResultId field returned by Vulnerability."
+  scanResultId: Long!
+  "The severity field returned by Vulnerability."
+  severity: String!
+  "The title field returned by Vulnerability."
+  title: String!
+  "The updatedAt field returned by Vulnerability."
+  updatedAt: String!
+  "The vulnerabilityId field returned by Vulnerability."
+  vulnerabilityId: String!
+}

@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li><a href="{{path $ (printf "/server/%v/users/roles" .AdminPath)}}">{{t .Language "admin.server_roles.title"}}</a></li><li aria-current="page">{{.Role.Name}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Role.Name}}</h1><p class="page-lead">{{.Description}}</p></header>
+  {{if .Notice}}<p class="status-banner" role="status">{{.Notice}}</p>{{end}}
+  {{if .Role.Builtin}}
+  <section class="section-card stack" aria-labelledby="builtin-role-heading">
+    <h2 id="builtin-role-heading">{{t .Language "admin.server_roles.builtin"}}</h2>
+    <p>{{t .Language "admin.server_roles.immutable_help"}}</p>
+    <label class="form-group" for="builtin-role-name">{{t .Language "admin.server_roles.name"}} <input class="input" id="builtin-role-name" value="{{.Role.Name}}" disabled></label>
+    <fieldset disabled><legend>{{t .Language "admin.server_roles.permissions"}}</legend>
+      {{range slice "read" "write" "delete" "moderate"}}<label class="form-group"><input type="checkbox"{{if index $.PermissionMap .}} checked{{end}}> {{t $.Language (printf "admin.server_roles.permission.%s" .)}}</label>{{end}}
+    </fieldset>
+  </section>
+  {{else}}
+  <section class="section-card stack" aria-labelledby="edit-role-heading">
+    <h2 id="edit-role-heading">{{t .Language "admin.server_roles.edit_heading"}}</h2>
+    <form method="post" action="{{path $ (printf "/server/%v/users/roles/%v" .AdminPath .Role.ID)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="role-name">{{t .Language "admin.server_roles.name"}} <input class="input" id="role-name" name="name" value="{{.Role.Name}}" pattern="[a-z][a-z0-9-]{0,62}" maxlength="63" required></label>
+      <fieldset><legend>{{t .Language "admin.server_roles.permissions"}}</legend>
+        {{range slice "read" "write" "delete" "moderate"}}<label class="form-group"><input type="checkbox" name="permissions" value="{{.}}"{{if index $.PermissionMap .}} checked{{end}}> {{t $.Language (printf "admin.server_roles.permission.%s" .)}}</label>{{end}}
+      </fieldset>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.server_roles.save_button"}}</button>
+    </form>
+  </section>
+  <section class="section-card stack" aria-labelledby="delete-role-heading">
+    <h2 id="delete-role-heading">{{t .Language "admin.server_roles.delete_heading"}}</h2>
+    <p>{{t .Language "admin.server_roles.delete_help"}}</p>
+    <form method="post" action="{{path $ (printf "/server/%v/users/roles/%v/delete" .AdminPath .Role.ID)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="confirm-role-name">{{t .Language "admin.server_roles.confirm_name"}} <input class="input" id="confirm-role-name" name="confirm" autocomplete="off" required></label>
+      <label class="form-group" for="replacement-role">{{t .Language "admin.server_roles.replacement_role"}}
+        <select class="input" id="replacement-role" name="replacement_role_id" required><option value="">{{t .Language "admin.server_roles.choose_replacement"}}</option>{{range .Roles}}{{if ne .ID $.Role.ID}}<option value="{{.ID}}">{{.Name}}</option>{{end}}{{end}}</select>
+      </label>
+      <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.server_roles.delete_button"}}</button>
+    </form>
+  </section>
+  {{end}}
+</div>
+{{end}}
+{{template "layout/admin" .}}

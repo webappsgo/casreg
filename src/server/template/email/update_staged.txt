@@ -1,0 +1,6 @@
+Subject: Update Staged - {app_name}
+---
+Version {staged_version} of {app_name} is staged and will be applied after restart.
+
+Current version: {current_version}
+Time: {timestamp}

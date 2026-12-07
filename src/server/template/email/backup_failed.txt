@@ -1,0 +1,8 @@
+Subject: Backup Failed - {app_name}
+---
+The {app_name} backup failed.
+
+Error: {error}
+Time: {timestamp}
+
+Review server administration at {admin_url}.

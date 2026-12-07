@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{.Description}}</p></header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+  {{if eq .CurrentPage "organizations"}}
+  <section class="section-card" aria-labelledby="organization-list-heading">
+    <h2 id="organization-list-heading">{{t .Language "admin.lists.organization_records"}}</h2>
+    {{if .Organizations}}
+    <p>{{t .Language "admin.lists.maximum_100"}}</p>
+    <ul>{{range .Organizations}}<li><article><h3>{{.Name}}</h3><dl class="status-list"><dt>{{t $.Language "admin.lists.display_name"}}</dt><dd>{{.DisplayName}}</dd><dt>{{t $.Language "admin.lists.visibility"}}</dt><dd>{{if eq .Visibility "public"}}{{t $.Language "admin.lists.visibility_public"}}{{else if eq .Visibility "private"}}{{t $.Language "admin.lists.visibility_private"}}{{else}}{{.Visibility}}{{end}}</dd></dl></article></li>{{end}}</ul>
+    {{else}}<p>{{t .Language "admin.lists.organizations_empty"}}</p>{{end}}
+  </section>
+  {{else}}
+  <section class="section-card" aria-labelledby="registry-list-heading">
+    <h2 id="registry-list-heading">{{t .Language "admin.lists.registry_namespaces"}}</h2>
+    {{if .Registries}}
+    <p>{{t .Language "admin.lists.maximum_100"}}</p>
+    <ul>{{range .Registries}}<li><article><h3>{{.Name}}</h3><dl class="status-list"><dt>{{t $.Language "admin.lists.display_name"}}</dt><dd>{{.DisplayName}}</dd><dt>{{t $.Language "admin.lists.owner"}}</dt><dd>{{if eq .OwnerType "user"}}{{t $.Language "admin.lists.owner_user"}}{{else if eq .OwnerType "organization"}}{{t $.Language "admin.lists.owner_organization"}}{{else if eq .OwnerType "system"}}{{t $.Language "admin.lists.owner_system"}}{{else}}{{.OwnerType}}{{end}} #{{.OwnerID}}</dd><dt>{{t $.Language "admin.lists.visibility"}}</dt><dd>{{if eq .Visibility "public"}}{{t $.Language "admin.lists.visibility_public"}}{{else if eq .Visibility "private"}}{{t $.Language "admin.lists.visibility_private"}}{{else}}{{.Visibility}}{{end}}</dd></dl></article></li>{{end}}</ul>
+    {{else}}<p>{{t .Language "admin.lists.registries_empty"}}</p>{{end}}
+  </section>
+  {{end}}
+</div>
+{{end}}
+{{template "layout/admin" .}}

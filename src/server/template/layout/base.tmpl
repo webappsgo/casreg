@@ -1,0 +1,16 @@
+{{define "base"}}
+<!doctype html>
+<html lang="{{.Language}}" dir="{{.Dir}}" class="theme-{{.Theme}}"{{if eq .Theme "dark"}} data-theme="dark"{{else if eq .Theme "light"}} data-theme="light"{{end}}{{if .AdminPath}} data-font-size="{{.Preferences.FontSize}}" data-reduce-motion="{{.Preferences.ReduceMotion}}"{{end}}>
+<head>
+  {{template "partial/head" .}}
+</head>
+<body class="page-{{.Mode}}">
+  {{template "partial/skip_links" .}}
+  {{template "partial/banner_dock" .}}
+  {{template "body" .}}
+  {{template "partial/toast" .}}
+  {{template "partial/confirm_dialog" .}}
+  {{template "partial/scripts" .}}
+</body>
+</html>
+{{end}}

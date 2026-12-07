@@ -1,0 +1,17 @@
+{{define "content"}}
+  <div class="container container-sm">
+<header class="page-header">
+  <h1 class="page-title">{{t .Language "auth.pages.verify_title"}}</h1>
+  <p class="page-lead">{{t .Language "auth.pages.verify_description"}}</p>
+</header>
+<section class="section-card" aria-labelledby="verification-heading">
+  <h2 id="verification-heading">{{t .Language "auth.pages.verification_heading"}}</h2>
+  <p>{{t .Language "auth.pages.verification_body"}}</p>
+  <form action="{{path $ (printf "/server/auth/verify/%v" .Token)}}" method="post">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.verify_email"}}</button>
+  </form>
+</section>
+  </div>
+{{end}}
+{{template "layout/public" .}}

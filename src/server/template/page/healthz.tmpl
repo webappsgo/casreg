@@ -1,0 +1,66 @@
+{{define "healthz.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+    <div class="container container-md">
+      <header class="page-header health-header">
+        <h1 class="page-title">{{.Project.name}}</h1>
+        {{if .Project.tagline}}<p class="tagline">{{.Project.tagline}}</p>{{end}}
+        <p class="page-lead">{{.Project.description}}</p>
+      </header>
+      <section class="section-card" aria-labelledby="service-status-heading">
+        <h2 id="service-status-heading">Service status</h2>
+        <p class="status-banner {{healthStatusClass .Status}}" role="status">{{.Status}}</p>
+        {{if .DegradedReasons}}<ul aria-label="Degraded reasons">{{range .DegradedReasons}}<li>{{t $.Language (printf "health.degraded_reason.%s" .)}}</li>{{end}}</ul>{{end}}
+      </section>
+      <section class="section-card" aria-labelledby="version-heading">
+        <h2 id="version-heading">Version</h2>
+        <dl class="status-list">
+          <dt>Version</dt><dd>{{.Version}}</dd>
+          <dt>Go</dt><dd>{{.GoVersion}}</dd>
+          <dt>Commit</dt><dd>{{index .Build "commit"}}</dd>
+          <dt>Build date</dt><dd><time datetime="{{index .Build "date"}}">{{.BuildDisplayDate}}</time></dd>
+          <dt>Uptime</dt><dd>{{.Uptime}}</dd>
+          <dt>Mode</dt><dd><span class="badge badge-{{.Mode}}">{{.Mode}}</span></dd>
+          <dt>Updated</dt><dd><time datetime="{{.Timestamp}}">{{.DisplayTimestamp}}</time></dd>
+        </dl>
+      </section>
+      <section class="section-card" aria-labelledby="cluster-heading">
+        <h2 id="cluster-heading">Cluster</h2>
+        <dl class="status-list">
+          <dt>Enabled</dt><dd>{{if index .Cluster "enabled"}}Yes{{else}}No{{end}}</dd>
+          {{with index .Cluster "status"}}<dt>Status</dt><dd>{{.}}</dd>{{end}}
+          {{with index .Cluster "primary"}}<dt>Primary</dt><dd><div class="code-block"><pre id="cluster-primary"><code>{{.}}</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="cluster-primary" aria-label="Copy primary cluster URL">Copy</button></div></dd>{{end}}
+          {{with index .Cluster "role"}}<dt>Role</dt><dd>{{.}}</dd>{{end}}
+          {{with index .Cluster "node_count"}}<dt>Nodes</dt><dd>{{.}}</dd>{{end}}
+        </dl>
+        {{with index .Cluster "nodes"}}<ul class="node-list">{{range $index, $node := .}}<li><div class="code-block"><pre id="cluster-node-{{$index}}"><code>{{$node}}</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="cluster-node-{{$index}}" aria-label="Copy cluster node URL">Copy</button></div></li>{{end}}</ul>{{end}}
+      </section>
+      <section class="section-card" aria-labelledby="features-heading">
+        <h2 id="features-heading">Features</h2>
+        <ul class="feature-list">
+          {{range healthFeatureEntries .Features}}
+          {{$name := .Name}}{{$feature := .Value}}
+          <li class="{{healthFeatureClass $feature}}">{{$name}}: <span class="status {{healthCheckClass (healthFeatureStatus $feature)}}">{{healthFeatureStatus $feature}}</span>{{with healthFeatureHostname $name $feature}}<div class="code-block"><pre id="{{healthFeatureID $name}}"><code>{{.}}</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="{{healthFeatureID $name}}" aria-label="Copy {{$name}} address">Copy</button></div><p class="copy-feedback" data-copy-feedback aria-live="polite"></p>{{end}}</li>
+          {{end}}
+        </ul>
+      </section>
+      <section class="section-card" aria-labelledby="checks-heading">
+        <h2 id="checks-heading">Component status</h2>
+        <div class="table-wrapper"><table class="data-table">
+          <thead><tr><th scope="col">Component</th><th scope="col">Status</th></tr></thead><tbody>
+          {{range healthCheckEntriesInOrder .Checks .CheckOrder .Language}}
+          <tr><th scope="row">{{.Label}}</th><td><span class="status {{healthCheckClass .Value}}">{{.Value}}</span></td></tr>
+          {{end}}
+          </tbody></table></div>
+      </section>
+      <p class="auto-refresh">Health status refreshes on each page request.</p>
+      <section class="section-card" aria-labelledby="stats-heading">
+        <h2 id="stats-heading">{{t .Language "health.stat.heading"}}</h2>
+        <dl class="status-list">
+          <dt>{{t .Language "health.stat.requests_total"}}</dt><dd>{{.Stats.RequestsTotal}}</dd>
+          <dt>{{t .Language "health.stat.requests_24h"}}</dt><dd>{{.Stats.Requests24h}}</dd>
+          <dt>{{t .Language "health.stat.active_connections"}}</dt><dd>{{.Stats.ActiveConnections}}</dd>
+          {{range .Stats.ProjectStats}}<dt>{{healthStatLabel $.Language .Key}}</dt><dd>{{.Value}}</dd>{{end}}
+        </dl>
+      </section>
+    </div>
+{{end}}

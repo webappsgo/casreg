@@ -1,0 +1,119 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.org_moderation.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.org_moderation.title"}}</li></ol></nav>
+  <header class="page-header">
+    <h1 class="page-title">{{if eq .Section "detail"}}{{if .Organization}}{{tf .Language "admin.org_moderation.detail_title" "name" .Organization.Name}}{{else}}{{t .Language "admin.org_moderation.title"}}{{end}}{{else if eq .Section "new"}}{{t .Language "admin.org_moderation.new_title"}}{{else if eq .Section "invites"}}{{t .Language "admin.org_moderation.codes_title"}}{{else}}{{t .Language "admin.org_moderation.title"}}{{end}}</h1>
+    <p class="page-lead">{{t .Language "admin.org_moderation.description"}}</p>
+  </header>
+  {{if .NoticeKey}}<p class="status-banner status-healthy" role="status">{{t .Language .NoticeKey}}</p>{{end}}
+  {{if .ErrorKey}}<p class="status-banner status-error" role="alert">{{t .Language .ErrorKey}}</p>{{end}}
+
+  {{if eq .Section "list"}}
+  <section class="section-card" aria-labelledby="organizations-heading">
+    <div class="section-heading"><h2 id="organizations-heading">{{t .Language "admin.org_moderation.organizations"}}</h2><div>{{if .CanManageCodes}}<a class="btn" href="{{path $ (printf "/server/%v/moderation/orgs/invites" .AdminPath)}}">{{t .Language "admin.org_moderation.codes_title"}}</a>{{end}}{{if .CanCreate}}<a class="btn btn-primary" href="{{path $ (printf "/server/%v/moderation/orgs/new" .AdminPath)}}">{{t .Language "admin.org_moderation.create_link"}}</a>{{end}}</div></div>
+    <form method="get" action="{{path $ (printf "/server/%v/moderation/orgs" .AdminPath)}}">
+      <label class="form-group" for="organization-search">{{t .Language "admin.org_moderation.search"}}
+        <input class="input" id="organization-search" name="q" type="search" value="{{.Search}}" maxlength="100" autocomplete="off">
+      </label>
+      <label class="form-group" for="organization-status">{{t .Language "admin.org_moderation.status"}}
+        <select class="input" id="organization-status" name="status">
+          <option value="" {{if eq .StatusFilter ""}}selected{{end}}>{{t .Language "admin.org_moderation.all_statuses"}}</option>
+          <option value="active" {{if eq .StatusFilter "active"}}selected{{end}}>{{t .Language "admin.org_moderation.active"}}</option>
+          <option value="disabled" {{if eq .StatusFilter "disabled"}}selected{{end}}>{{t .Language "admin.org_moderation.disabled"}}</option>
+          <option value="deleted" {{if eq .StatusFilter "deleted"}}selected{{end}}>{{t .Language "admin.org_moderation.deleted"}}</option>
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.search_submit"}}</button>
+      <a class="btn" href="{{path $ (printf "/server/%v/moderation/orgs" .AdminPath)}}">{{t .Language "admin.org_moderation.clear"}}</a>
+    </form>
+    {{if .Organizations}}
+    <div class="table-responsive"><table>
+      <thead><tr><th scope="col">{{t .Language "admin.org_moderation.organization"}}</th><th scope="col">{{t .Language "admin.org_moderation.status"}}</th><th scope="col">{{t .Language "admin.org_moderation.visibility"}}</th><th scope="col">{{t .Language "admin.org_moderation.members"}}</th><th scope="col">{{t .Language "admin.org_moderation.created"}}</th></tr></thead>
+      <tbody>{{range .Organizations}}
+        <tr><th scope="row"><a class="long-string" href="{{path $ (printf "/server/%v/moderation/orgs/%v" $.AdminPath .Slug)}}">{{.Name}}</a><br><code class="long-string">{{.Slug}}</code></th><td>{{if eq .Status "active"}}{{t $.Language "admin.org_moderation.active"}}{{else if eq .Status "disabled"}}{{t $.Language "admin.org_moderation.disabled"}}{{else}}{{t $.Language "admin.org_moderation.deleted"}}{{end}}</td><td>{{if eq .Visibility "public"}}{{t $.Language "admin.org_moderation.public"}}{{else}}{{t $.Language "admin.org_moderation.private"}}{{end}}</td><td>{{.MemberCount}}</td><td><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.Format "2006-01-02"}}</time></td></tr>
+      {{end}}</tbody>
+    </table></div>
+    {{else}}<p>{{t .Language "admin.org_moderation.empty"}}</p>{{end}}
+    {{if .NextCursor}}<form method="get" action="{{path $ (printf "/server/%v/moderation/orgs" .AdminPath)}}">
+      <input type="hidden" name="cursor" value="{{.NextCursor}}"><input type="hidden" name="limit" value="100"><input type="hidden" name="q" value="{{.Search}}"><input type="hidden" name="status" value="{{.StatusFilter}}">
+      <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.next_page"}}</button>
+    </form>{{end}}
+  </section>
+
+  {{else if eq .Section "detail"}}
+  {{if .Organization}}
+  <p><a href="{{path $ (printf "/server/%v/moderation/orgs" .AdminPath)}}">{{t .Language "admin.org_moderation.back_to_list"}}</a></p>
+  <section class="section-card" aria-labelledby="organization-details-heading">
+    <h2 id="organization-details-heading">{{t .Language "admin.org_moderation.details"}}</h2>
+    <dl class="metadata-list">
+      <dt>{{t .Language "admin.org_moderation.name"}}</dt><dd>{{.Organization.Name}}</dd>
+      <dt>{{t .Language "admin.org_moderation.slug"}}</dt><dd><code class="long-string">{{.Organization.Slug}}</code></dd>
+      <dt>{{t .Language "admin.org_moderation.status"}}</dt><dd>{{if eq .Organization.Status "active"}}{{t .Language "admin.org_moderation.active"}}{{else if eq .Organization.Status "disabled"}}{{t .Language "admin.org_moderation.disabled"}}{{else}}{{t .Language "admin.org_moderation.deleted"}}{{end}}</dd>
+      <dt>{{t .Language "admin.org_moderation.visibility"}}</dt><dd>{{if eq .Organization.Visibility "public"}}{{t .Language "admin.org_moderation.public"}}{{else}}{{t .Language "admin.org_moderation.private"}}{{end}}</dd>
+      <dt>{{t .Language "admin.org_moderation.members"}}</dt><dd>{{.Organization.MemberCount}}</dd>
+      <dt>{{t .Language "admin.org_moderation.owner_id"}}</dt><dd>{{if .Organization.OwnerID}}{{.Organization.OwnerID}}{{else}}{{t .Language "admin.org_moderation.no_owner"}}{{end}}</dd>
+      <dt>{{t .Language "admin.org_moderation.created"}}</dt><dd><time datetime="{{.Organization.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Organization.CreatedAt.Format "2006-01-02 15:04 MST"}}</time></dd>
+      <dt>{{t .Language "admin.org_moderation.description_label"}}</dt><dd>{{if .Organization.Description}}{{.Organization.Description}}{{else}}{{t .Language "admin.org_moderation.no_description"}}{{end}}</dd>
+    </dl>
+  </section>
+  {{if ne .Organization.Status "deleted"}}
+  <section class="section-card" aria-labelledby="organization-actions-heading">
+    <h2 id="organization-actions-heading">{{t .Language "admin.org_moderation.actions"}}</h2>
+    {{if eq .Organization.Status "disabled"}}
+    <form method="post" action="{{path $ (printf "/server/%v/moderation/orgs/%v/enable" .AdminPath .Organization.Slug)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.enable"}}</button></form>
+    {{else}}
+    <form method="post" action="{{path $ (printf "/server/%v/moderation/orgs/%v/disable" .AdminPath .Organization.Slug)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.disable"}}</button></form>
+    {{end}}
+  </section>
+  <section class="section-card" aria-labelledby="delete-organization-heading">
+    <h2 id="delete-organization-heading">{{t .Language "admin.org_moderation.delete_title"}}</h2>
+    <p>{{t .Language "admin.org_moderation.delete_warning"}}</p>
+    <form method="post" action="{{path $ (printf "/server/%v/moderation/orgs/%v/delete" .AdminPath .Organization.Slug)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="confirm-organization-slug">{{tf .Language "admin.org_moderation.confirm_slug" "slug" .Organization.Slug}}<input class="input long-string" id="confirm-organization-slug" name="confirm" autocomplete="off" required></label>
+      <label class="form-group" for="organization-delete-reason">{{t .Language "admin.org_moderation.delete_reason"}}<textarea class="input" id="organization-delete-reason" name="reason" minlength="10" maxlength="500" required></textarea></label>
+      <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.delete_submit"}}</button>
+    </form>
+  </section>
+  {{else}}<section class="section-card"><p>{{t .Language "admin.org_moderation.deleted_locked"}}</p></section>{{end}}
+  {{end}}
+
+  {{else if eq .Section "new"}}
+  <p><a href="{{path $ (printf "/server/%v/moderation/orgs" .AdminPath)}}">{{t .Language "admin.org_moderation.back_to_list"}}</a></p>
+  <section class="section-card" aria-labelledby="new-organization-heading">
+    <h2 id="new-organization-heading">{{t .Language "admin.org_moderation.new_title"}}</h2>
+    <p>{{t .Language "admin.org_moderation.create_help"}}</p>
+    <form method="post" action="{{path $ (printf "/server/%v/moderation/orgs" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="organization-slug">{{t .Language "admin.org_moderation.slug"}}<input class="input" id="organization-slug" name="slug" maxlength="39" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" required></label>
+      <label class="form-group" for="organization-name">{{t .Language "admin.org_moderation.name"}}<input class="input" id="organization-name" name="name" maxlength="100" required></label>
+      <label class="form-group" for="organization-owner">{{t .Language "admin.org_moderation.owner_username"}}<input class="input" id="organization-owner" name="owner" maxlength="39" autocomplete="username" required></label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.create_submit"}}</button>
+    </form>
+  </section>
+
+  {{else if eq .Section "invites"}}
+  <section class="section-card" aria-labelledby="issue-code-heading">
+    <h2 id="issue-code-heading">{{t .Language "admin.org_moderation.issue_code"}}</h2>
+    <p>{{t .Language "admin.org_moderation.code_once_help"}}</p>
+    {{if .CreationCode}}<div class="status-banner status-healthy" role="status"><p>{{t .Language "admin.org_moderation.notice.code_issued"}}</p><p>{{t .Language "admin.org_moderation.copy_code_now"}}</p><code class="long-string">{{.CreationCode}}</code></div>{{end}}
+    <form method="post" action="{{path $ (printf "/server/%v/moderation/orgs/invites" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="creation-code-label">{{t .Language "admin.org_moderation.code_label"}}<input class="input" id="creation-code-label" name="label" maxlength="80"></label>
+      <label class="form-group" for="creation-code-expiry">{{t .Language "admin.org_moderation.expires_days"}}<input class="input" id="creation-code-expiry" name="expires_in_days" type="number" min="1" max="30" value="7" required></label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.org_moderation.issue_submit"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="creation-codes-heading">
+    <h2 id="creation-codes-heading">{{t .Language "admin.org_moderation.codes_title"}}</h2>
+    {{if .Codes}}
+    <div class="table-responsive"><table>
+      <thead><tr><th scope="col">{{t .Language "admin.org_moderation.code_id"}}</th><th scope="col">{{t .Language "admin.org_moderation.code_label"}}</th><th scope="col">{{t .Language "admin.org_moderation.created"}}</th><th scope="col">{{t .Language "admin.org_moderation.expires"}}</th><th scope="col">{{t .Language "admin.org_moderation.status"}}</th><th scope="col">{{t .Language "admin.org_moderation.actions"}}</th></tr></thead>
+      <tbody>{{range .Codes}}<tr><th scope="row">{{.ID}}</th><td>{{if .Label}}{{.Label}}{{else}}{{t $.Language "admin.org_moderation.unlabeled"}}{{end}}</td><td><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.Format "2006-01-02"}}</time></td><td><time datetime="{{.ExpiresAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.ExpiresAt.Format "2006-01-02"}}</time></td><td>{{if eq .Status "active"}}{{t $.Language "admin.org_moderation.active"}}{{else if eq .Status "used"}}{{t $.Language "admin.org_moderation.used"}}{{else if eq .Status "expired"}}{{t $.Language "admin.org_moderation.expired"}}{{else}}{{t $.Language "admin.org_moderation.revoked"}}{{end}}</td><td>{{if eq .Status "active"}}<form method="post" action="{{path $ (printf "/server/%v/moderation/orgs/invites/%v/revoke" $.AdminPath .ID)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.org_moderation.revoke"}}</button></form>{{else}}{{t $.Language "admin.org_moderation.no_action"}}{{end}}</td></tr>{{end}}</tbody>
+    </table></div>
+    {{else}}<p>{{t .Language "admin.org_moderation.codes_empty"}}</p>{{end}}
+  </section>
+  {{end}}
+</div>
+{{end}}
+{{template "layout/admin" .}}

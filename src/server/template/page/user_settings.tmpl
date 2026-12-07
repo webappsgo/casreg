@@ -1,0 +1,40 @@
+{{define "user_settings.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}">
+      <ol><li><a href="{{path $ "/users"}}">{{t .Language "common.profile"}}</a></li><li aria-current="page">{{t .Language "common.settings"}}</li></ol>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "user_account.settings.title"}}</h1>
+      <p class="page-lead">{{t .Language "user_account.settings.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    <form method="post" action="{{path $ "/users/settings"}}" class="section-card stack" aria-labelledby="account-settings-heading">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <h2 id="account-settings-heading">{{t .Language "user_account.settings.profile_regional"}}</h2>
+      <label class="form-group">{{t .Language "user_account.profile.display_name"}} <input class="input" type="text" name="display_name" value="{{.DisplayName}}" maxlength="100" autocomplete="nickname"></label>
+      <label class="form-group">{{t .Language "user_account.profile.bio"}} <textarea class="input" name="bio" maxlength="500" rows="5" aria-describedby="settings-bio-help">{{.Bio}}</textarea></label>
+      <p id="settings-bio-help">{{t .Language "user_account.profile.bio_help"}}</p>
+      <label class="form-group">{{t .Language "profile.location"}} <input class="input" type="text" name="location" value="{{.Location}}" maxlength="120" autocomplete="address-level2"></label>
+      <label class="form-group">{{t .Language "profile.website"}} <input class="input" type="url" name="website" value="{{.Website}}" maxlength="2048" autocomplete="url" inputmode="url"></label>
+      <label class="form-group">{{t .Language "user_account.profile.timezone"}} <select class="input" name="timezone" autocomplete="off"><option value="" {{if eq .Timezone ""}}selected{{end}}>{{t .Language "user_account.settings.timezone_auto"}}</option>{{range .Timezones}}<option value="{{.Value}}" {{if eq $.Timezone .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.settings.save"}}</button>
+        <button class="btn btn-secondary" type="reset">{{t .Language "common.reset"}}</button>
+      </div>
+    </form>
+    <section class="section-card stack" aria-labelledby="account-links-heading">
+      <h2 id="account-links-heading">{{t .Language "user_account.settings.more_options"}}</h2>
+      <div class="form-actions">
+        <a class="btn btn-secondary" href="{{path $ "/users"}}">{{t .Language "user_account.settings.edit_profile"}}</a>
+        <a class="btn btn-secondary" href="{{path $ "/users/settings/email"}}">{{t .Language "user_account.settings.manage_email"}}</a>
+        <a class="btn btn-secondary" href="{{path $ "/users/settings/privacy"}}">{{t .Language "common.privacy"}}</a>
+        <a class="btn btn-secondary" href="{{path $ "/users/settings/appearance"}}">{{t .Language "common.appearance"}}</a>
+        <a class="btn btn-secondary" href="{{path $ "/users/settings/notifications"}}">{{t .Language "common.notifications"}}</a>
+        <a class="btn btn-secondary" href="{{path $ "/users/security"}}">{{t .Language "user_account.profile.security_settings"}}</a>
+        <a class="btn btn-secondary" href="{{path $ "/users/tokens"}}">{{t .Language "user_account.profile.manage_tokens"}}</a>
+      </div>
+    </section>
+  </div>
+{{end}}

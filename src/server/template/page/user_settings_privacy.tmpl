@@ -1,0 +1,25 @@
+{{define "user_settings_privacy.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}"><ol><li><a href="{{path $ "/users/settings"}}">{{t .Language "common.settings"}}</a></li><li aria-current="page">{{t .Language "common.privacy"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.privacy.title"}}</h1><p class="page-lead">{{t .Language "user_account.privacy.description"}}</p></header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    <form method="POST" action="{{path $ "/users/settings/privacy"}}" class="section-card" aria-labelledby="privacy-preferences-heading">
+      <h2 id="privacy-preferences-heading">{{t .Language "user_account.privacy.heading"}}</h2>
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group">{{t .Language "user_account.profile.visibility"}} <select class="input" name="visibility"><option value="public" {{if eq .Visibility "public"}}selected{{end}}>{{t .Language "user_account.profile.public"}}</option><option value="private" {{if eq .Visibility "private"}}selected{{end}}>{{t .Language "user_account.profile.private"}}</option></select></label>
+      <input type="hidden" name="show_email" value="false"><label class="form-group"><input type="checkbox" name="show_email" value="true" {{if .ShowEmail}}checked{{end}}> {{t .Language "user_account.privacy.show_email"}}</label>
+      <input type="hidden" name="show_activity" value="false"><label class="form-group"><input type="checkbox" name="show_activity" value="true" {{if .ShowActivity}}checked{{end}}> {{t .Language "user_account.privacy.show_activity"}}</label>
+      <input type="hidden" name="show_orgs" value="false"><label class="form-group"><input type="checkbox" name="show_orgs" value="true" {{if .ShowOrgs}}checked{{end}}> {{t .Language "user_account.privacy.show_orgs"}}</label>
+      <input type="hidden" name="searchable" value="false"><label class="form-group"><input type="checkbox" name="searchable" value="true" {{if .Searchable}}checked{{end}}> {{t .Language "user_account.privacy.searchable"}}</label>
+      <input type="hidden" name="org_visibility" value="false"><label class="form-group"><input type="checkbox" name="org_visibility" value="true" {{if .OrgVisibility}}checked{{end}}> {{t .Language "user_account.privacy.org_visibility"}}</label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button><a class="btn btn-secondary" href="{{path $ "/users/settings"}}">{{t .Language "common.cancel"}}</a></div>
+    </form>
+    <section class="section-card stack" aria-labelledby="privacy-controls-heading">
+      <h2 id="privacy-controls-heading">{{t .Language "user_data.consent_title"}}</h2>
+      <p><a class="btn btn-secondary" href="{{path $ "/users/consents"}}">{{t .Language "user_data.consent_title"}}</a></p>
+      <p><a class="btn btn-secondary" href="{{path $ "/users/data/export"}}">{{t .Language "user_data.title"}}</a></p>
+    </section>
+  </div>
+{{end}}

@@ -1,0 +1,17 @@
+{{define "user_settings_notifications.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-lg">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}"><ol><li><a href="{{path $ "/users/settings"}}">{{t .Language "common.settings"}}</a></li><li aria-current="page">{{t .Language "user_account.notifications.title"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.notifications.title"}}</h1><p class="page-lead">{{t .Language "user_account.notifications.description"}}</p></header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    <form method="POST" action="{{path $ "/users/settings/notifications"}}" class="section-card" aria-labelledby="notification-events-heading">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <h2 id="notification-events-heading">{{t .Language "user_account.notifications.heading"}}</h2>
+      <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "user_account.notifications.caption"}}</caption><thead><tr><th scope="col">{{t .Language "user_account.notifications.event"}}</th><th scope="col">{{t .Language "user_account.notifications.in_app"}}</th>{{if .EmailNotificationsAvailable}}<th scope="col">{{t .Language "profile.email"}}</th>{{end}}</tr></thead><tbody>
+        {{range .NotificationEvents}}<tr><th scope="row">{{t $.Language (printf "user_account.notifications.events.%s" .Key)}}{{if .Required}} ({{t $.Language "user_account.notifications.required"}}){{end}}</th><td>{{if .Required}}<input type="checkbox" checked disabled aria-label="{{tf $.Language "user_account.notifications.required_aria" "event" (t $.Language (printf "user_account.notifications.events.%s" .Key))}}">{{else}}<input type="checkbox" name="webui_{{.Key}}" {{if .WebUI}}checked{{end}} aria-label="{{tf $.Language "user_account.notifications.in_app_aria" "event" (t $.Language (printf "user_account.notifications.events.%s" .Key))}}">{{end}}</td>{{if $.EmailNotificationsAvailable}}<td>{{if .HasEmail}}{{if .Required}}<input type="checkbox" checked disabled aria-label="{{tf $.Language "user_account.notifications.email_required_aria" "event" (t $.Language (printf "user_account.notifications.events.%s" .Key))}}">{{else}}<input type="checkbox" name="email_{{.Key}}" {{if .Email}}checked{{end}} aria-label="{{tf $.Language "user_account.notifications.email_aria" "event" (t $.Language (printf "user_account.notifications.events.%s" .Key))}}">{{end}}{{else}}—{{end}}</td>{{end}}</tr>{{end}}
+      </tbody></table></div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button><a class="btn btn-secondary" href="{{path $ "/users/settings"}}">{{t .Language "common.cancel"}}</a></div>
+    </form>
+  </div>
+{{end}}

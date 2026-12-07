@@ -1,10 +1,21 @@
 package model
 
 import (
+	"context"
 	"time"
 
 	"gorm.io/gorm"
 )
+
+// cleanModelDB starts an operation without carrying a previous query's model
+// or table into the next transaction.
+func cleanModelDB(db *gorm.DB) *gorm.DB {
+	ctx := context.Background()
+	if db != nil && db.Statement != nil && db.Statement.Context != nil {
+		ctx = db.Statement.Context
+	}
+	return db.Session(&gorm.Session{NewDB: true, Context: ctx})
+}
 
 // Base contains common columns for all models
 type Base struct {
@@ -24,8 +35,9 @@ const (
 
 // User roles
 const (
-	RoleAdmin = "admin"
-	RoleUser  = "user"
+	RoleAdmin   = "admin"
+	RoleSupport = "support"
+	RoleUser    = "user"
 )
 
 // Organization roles
@@ -45,15 +57,21 @@ const (
 
 // Ticket statuses
 const (
-	StatusOpen       = "open"
-	StatusInProgress = "in-progress"
-	StatusResolved   = "resolved"
-	StatusClosed     = "closed"
+	StatusDraft         = "draft"
+	StatusOpen          = "open"
+	StatusInProgress    = "in-progress"
+	StatusAwaitingUser  = "awaiting-user"
+	StatusAwaitingAgent = "awaiting-agent"
+	StatusResolved      = "resolved"
+	StatusClosed        = "closed"
 )
 
 // Token scopes
 const (
 	ScopeGlobal        = "global"
+	ScopeReadWrite     = "read-write"
+	ScopeRead          = "read"
+	ScopeAgent         = "agent"
 	ScopeRegistryRead  = "registry:read"
 	ScopeRegistryWrite = "registry:write"
 	ScopeRegistryAdmin = "registry:admin"

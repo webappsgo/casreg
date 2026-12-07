@@ -1,0 +1,61 @@
+{{define "user_security.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}"><ol><li><a href="{{path $ "/users"}}">{{t .Language "common.profile"}}</a></li><li aria-current="page">{{t .Language "common.security"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.security.title"}}</h1><p class="page-lead">{{t .Language "user_account.security.description"}}</p></header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="account-security-actions">
+      <h2 id="account-security-actions">{{t .Language "user_account.security.account_access"}}</h2>
+      <p><a class="btn" href="{{path $ "/users/security/password"}}">{{t .Language "user_account.password.title"}}</a> <a class="btn" href="{{path $ "/users/security/sessions"}}">{{t .Language "user_sessions.title"}}</a> <a class="btn" href="{{path $ "/users/security/passkeys"}}">{{t .Language "user_account.security.passkeys_title"}}</a></p>
+    </section>
+    <section class="section-card" aria-labelledby="totp-heading">
+      <h2 id="totp-heading">{{t .Language "user_account.security.two_factor"}}</h2>
+      <p>{{t .Language "user_account.security.status"}}: {{if .TOTPEnabled}}{{t .Language "user_account.security.enabled"}}{{else}}{{t .Language "user_account.security.not_enabled"}}{{end}}. {{tf .Language "user_account.security.recovery_remaining" "count" .RecoveryCount}}</p>
+      {{if .Secret}}
+        {{if .QRCode}}
+          <p>{{t .Language "user_account.security.copy_uri"}}</p>
+          <p><code class="copy-value">{{.QRCode}}</code></p>
+          <p>{{t .Language "user_account.security.setup_key"}}: <code class="copy-value">{{.Secret}}</code></p>
+          <form method="post" action="{{path $ "/users/security/2fa/verify"}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <label class="form-group">{{t .Language "user_account.security.authenticator_code"}} <input class="input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.verify_authenticator"}}</button>
+          </form>
+        {{else}}
+          <h3>{{t .Language "user_account.security.save_keys"}}</h3>
+          <p role="status">{{t .Language "user_account.security.one_time_keys"}}</p>
+          <ol>{{range .Keys}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ol>
+          <form method="post" action="{{path $ "/users/security/recovery-keys/ack"}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <input type="hidden" name="acknowledgement_id" value="{{.Secret}}">
+            <label><input type="checkbox" name="acknowledged" required> {{t .Language "user_account.security.ack_saved"}}</label>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.ack_enable"}}</button>
+          </form>
+        {{end}}
+      {{else if .Keys}}
+        <h3>{{t .Language "user_account.security.replacement_keys"}}</h3><p role="status">{{t .Language .Notice}}</p><ol>{{range .Keys}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ol>
+      {{else if .TOTPEnabled}}
+        <form method="post" action="{{path $ "/users/security/recovery/regenerate"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group">{{t .Language "user_account.password.current"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+          <label class="form-group">{{t .Language "user_account.security.current_factor"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code" required></label>
+          <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.regenerate_keys"}}</button>
+        </form>
+        <form method="post" action="{{path $ "/users/security/2fa/disable"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group">{{t .Language "user_account.password.current"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+          <label class="form-group">{{t .Language "user_account.security.current_factor"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label>
+          <label class="form-group">{{t .Language "common.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label>
+          <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.disable_two_factor"}}</button>
+        </form>
+      {{else}}
+        <form method="post" action="{{path $ "/users/security/2fa/start"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group">{{t .Language "user_account.password.current"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.security.setup_authenticator"}}</button>
+        </form>
+      {{end}}
+    </section>
+  </div>
+{{end}}

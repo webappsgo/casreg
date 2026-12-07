@@ -1,0 +1,105 @@
+{{define "content"}}
+<div class="container container-lg">
+      <nav aria-label="Breadcrumb"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.network.tor_title"}}</li></ol></nav>
+      <header class="page-header"><h1 class="page-title">{{t .Language "admin.network.tor_title"}}</h1><p class="page-lead">{{t .Language "admin.network.tor_description"}}</p></header>
+      {{if .Notice}}<p class="notice" role="status">{{if eq .Notice "Overlay settings were applied."}}{{t .Language "admin.network.notice.saved"}}{{else if eq .Notice "The overlay change could not be applied."}}{{t .Language "admin.network.notice.failed"}}{{else if eq .Notice "The submitted settings are invalid."}}{{t .Language "admin.network.notice.invalid"}}{{else if eq .Notice "Confirm address replacement by entering REGENERATE."}}{{t .Language "admin.network.notice.confirm"}}{{end}}</p>{{end}}
+      <section class="section-card" aria-labelledby="status-heading">
+        <h2 id="status-heading">{{t .Language "admin.network.status"}}</h2>
+        <dl class="metadata-list">
+          <dt>{{t .Language "admin.network.state"}}</dt><dd>{{if .Status.State}}{{.Status.State}}{{else}}{{t .Language "admin.network.unavailable"}}{{end}}</dd>
+          <dt>{{t .Language "admin.network.binary"}}</dt><dd>{{if .Status.BinaryPath}}{{.Status.BinaryPath}}{{else}}{{t .Language "admin.network.not_installed"}}{{end}}</dd>
+          <dt>{{t .Language "admin.network.version"}}</dt><dd>{{if .Status.BinaryVersion}}{{.Status.BinaryVersion}}{{else}}{{t .Language "admin.network.unknown"}}{{end}}</dd>
+          <dt>{{t .Language "admin.network.active_circuits"}}</dt><dd>{{.Status.CircuitsActive}}</dd>
+          <dt>{{t .Language "admin.network.uptime"}}</dt><dd>{{tf .Language "admin.network.uptime_seconds" "seconds" .Status.UptimeSeconds}}</dd>
+          <dt>{{t .Language "admin.network.onion_address"}}</dt><dd><code class="onion-address">{{if .Status.Address}}{{.Status.Address}}{{else}}{{t .Language "admin.network.unavailable"}}{{end}}</code></dd>
+        </dl>
+        <p>{{t .Language "admin.network.address_private"}}</p>
+      </section>
+      <section class="section-card" aria-labelledby="config-heading">
+        <h2 id="config-heading">{{t .Language "admin.network.configuration"}}</h2>
+        <form method="post" action="{{path $ (printf "/server/%v/network/tor" .AdminPath)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <fieldset><legend>{{t .Language "admin.network.outbound_network"}}</legend>
+            <label><input type="checkbox" name="expose" value="true" {{if .Tor.Expose}}checked{{end}}> {{t .Language "admin.network.publish_onion"}}</label>
+            <label><input type="checkbox" name="use_network" value="true" {{if .Tor.UseNetwork}}checked{{end}}> {{t .Language "admin.network.tor_outbound"}}</label>
+            <label><input type="checkbox" name="allow_user_preference" value="true" {{if .Tor.AllowUserPreference}}checked{{end}}> {{t .Language "admin.network.allow_overrides"}}</label>
+            <label for="tor-contact-email">{{t .Language "admin.network.contact_email"}}</label><input id="tor-contact-email" name="contact_email" type="email" value="{{.Tor.ContactEmail}}">
+          </fieldset>
+          <fieldset><legend>{{t .Language "admin.network.performance_security"}}</legend>
+            <label for="max-circuits">{{t .Language "admin.network.max_circuits"}}</label><input id="max-circuits" name="max_circuits" type="number" min="1" max="128" value="{{.Tor.MaxCircuits}}" required>
+            <label for="circuit-timeout">{{t .Language "admin.network.circuit_timeout"}}</label><input id="circuit-timeout" name="circuit_timeout" type="number" min="10" max="300" value="{{.Tor.CircuitTimeout}}" required>
+            <label for="startup-timeout">{{t .Language "admin.network.startup_timeout"}}</label><input id="startup-timeout" name="startup_timeout" type="number" min="1" value="{{.Tor.StartupTimeout}}" required>
+            <label for="bootstrap-timeout">{{t .Language "admin.network.bootstrap_timeout"}}</label><input id="bootstrap-timeout" name="bootstrap_timeout" type="number" min="30" max="600" value="{{.Tor.BootstrapTimeout}}" required>
+            <label><input type="checkbox" name="safe_logging" value="true" {{if .Tor.SafeLogging}}checked{{end}}> {{t .Language "admin.network.safe_logging"}}</label>
+            <label for="streams">{{t .Language "admin.network.max_streams"}}</label><input id="streams" name="max_streams_per_circuit" type="number" min="10" max="500" value="{{.Tor.MaxStreamsPerCircuit}}" required>
+            <label><input type="checkbox" name="close_circuit_on_stream_limit" value="true" {{if .Tor.CloseCircuitOnStreamLimit}}checked{{end}}> {{t .Language "admin.network.close_at_limit"}}</label>
+          </fieldset>
+          <fieldset><legend>{{t .Language "admin.network.bandwidth_hidden_service"}}</legend>
+            <label for="bandwidth-rate">{{t .Language "admin.network.bandwidth_rate"}}</label><input id="bandwidth-rate" name="bandwidth_rate" value="{{.Tor.BandwidthRate}}" required>
+            <label for="bandwidth-burst">{{t .Language "admin.network.bandwidth_burst"}}</label><input id="bandwidth-burst" name="bandwidth_burst" value="{{.Tor.BandwidthBurst}}" required>
+            <label for="monthly-bandwidth">{{t .Language "admin.network.monthly_bandwidth"}}</label><input id="monthly-bandwidth" name="max_monthly_bandwidth" value="{{.Tor.MaxMonthlyBandwidth}}" required>
+            <label for="intro-points">{{t .Language "admin.network.intro_points"}}</label><input id="intro-points" name="num_intro_points" type="number" min="3" max="10" value="{{.Tor.NumIntroPoints}}" required>
+            <label for="virtual-port">{{t .Language "admin.network.virtual_port"}}</label><input id="virtual-port" name="virtual_port" type="number" min="1" max="65535" value="{{.Tor.VirtualPort}}" required>
+          </fieldset>
+          <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.save_configuration"}}</button>
+        </form>
+        <form method="post" action="{{path $ (printf "/server/%v/network/tor/restart" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.restart_tor"}}</button></form>
+        <form method="post" action="{{path $ (printf "/server/%v/network/tor/regenerate" .AdminPath)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label for="confirm-tor">{{t .Language "admin.network.regenerate_instruction"}}</label><input id="confirm-tor" name="confirm" autocomplete="off" required>
+          <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.regenerate_address"}}</button>
+        </form>
+        <p><a href="{{path $ (printf "/api/%v/server/%v/network/tor" .APIVersion .AdminPath)}}">{{tf .Language "admin.network.admin_api" "network" "Tor"}}</a></p>
+      </section>
+      <section class="section-card" aria-labelledby="vanity-heading">
+        <h2 id="vanity-heading">{{t .Language "admin.network.vanity_address"}}</h2>
+        <p>{{t .Language "admin.network.vanity_description"}}</p>
+        <p>{{tf .Language "admin.network.state_prefix" "state" (or .Vanity.State (t .Language "admin.network.idle")) "prefix" .Vanity.Prefix}}</p>
+        {{if eq .Vanity.State "running"}}
+        <p>{{tf .Language "admin.network.vanity_progress" "attempts" .Vanity.Attempts "rate" .Vanity.Rate "seconds" .Vanity.ElapsedSeconds}}</p>
+        <form method="post" action="{{path $ (printf "/server/%v/network/tor/vanity/cancel" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.cancel_search"}}</button></form>
+        {{else}}
+        <form method="post" action="{{path $ (printf "/server/%v/network/tor/vanity" .AdminPath)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label for="vanity-prefix">{{t .Language "admin.network.prefix"}}</label><input id="vanity-prefix" name="prefix" pattern="[a-z2-7]{1,6}" minlength="1" maxlength="6" required>
+          <label for="vanity-workers">{{tf .Language "admin.network.workers" "max" .MaxWorkers}}</label><input id="vanity-workers" name="workers" type="number" min="1" max="{{.MaxWorkers}}">
+          <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.generate_vanity"}}</button>
+        </form>
+        {{end}}
+        {{if .Vanity.Candidates}}
+        <h3>{{t .Language "admin.network.ready_candidates"}}</h3>
+        <ul>{{range .Vanity.Candidates}}<li><code>{{.}}</code><form method="post" action="{{path $ (printf "/server/%v/network/tor/vanity/apply" $.AdminPath)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><input type="hidden" name="address" value="{{.}}"><button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.apply_candidate"}}</button></form></li>{{end}}</ul>
+        {{end}}
+        <h3>{{t .Language "admin.network.import_external_keys"}}</h3>
+        <p>{{t .Language "admin.network.upload_key_help"}}</p>
+        <form method="post" enctype="multipart/form-data" action="{{path $ (printf "/server/%v/network/tor/import" .AdminPath)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label for="tor-secret-key">{{t .Language "admin.network.secret_key_file"}}</label><input id="tor-secret-key" name="hs_ed25519_secret_key" type="file">
+          <label for="tor-key-archive">{{t .Language "admin.network.key_archive"}}</label><input id="tor-key-archive" name="archive" type="file" accept=".zip,application/zip">
+          <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.import_keys"}}</button>
+        </form>
+        <details><summary>{{t .Language "admin.network.generate_long_vanity"}}</summary>
+          <p>{{t .Language "admin.network.long_vanity_help"}}</p>
+          <h3>{{t .Language "admin.network.unix_heading"}}</h3>
+          <pre><code>git clone https://github.com/cathugger/mkp224o
+cd mkp224o
+./autogen.sh
+./configure
+make
+./mkp224o -d ./keys myapp12</code></pre>
+          <h3>{{t .Language "admin.network.cuda_heading"}}</h3>
+          <pre><code>./configure --enable-cuda
+make
+./mkp224o -d ./keys myapp12</code></pre>
+          <p>{{t .Language "admin.network.windows_help"}}</p>
+          <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.network.generation_table_caption"}}</caption><thead><tr><th scope="col">{{t .Language "admin.network.prefix_length"}}</th><th scope="col">{{t .Language "admin.network.cpu_estimate"}}</th><th scope="col">{{t .Language "admin.network.gpu_estimate"}}</th></tr></thead><tbody>
+            <tr><th scope="row">7</th><td>{{t .Language "admin.network.days_weeks"}}</td><td>{{t .Language "admin.network.hours_days"}}</td></tr>
+            <tr><th scope="row">8</th><td>{{t .Language "admin.network.weeks_months"}}</td><td>{{t .Language "admin.network.days_weeks"}}</td></tr>
+            <tr><th scope="row">9 or longer</th><td>{{t .Language "admin.network.months_years"}}</td><td>{{t .Language "admin.network.weeks_months"}}</td></tr>
+          </tbody></table></div>
+          <p>{{t .Language "admin.network.keep_keys_private"}}</p>
+        </details>
+      </section>
+    </div>
+{{end}}
+{{template "layout/admin" .}}

@@ -1,9 +1,10 @@
 package storage
 
 import (
+	"errors"
 	"io"
 
-	"github.com/casapps/casreg/src/config"
+	"github.com/webappsgo/casreg/src/config"
 )
 
 // Storage is the backend-agnostic interface for blob and manifest persistence.
@@ -29,12 +30,15 @@ func NewLocalStorage(cfg *config.Config) (Storage, error) {
 	return &localStore{base: cfg.Storage.Path}, nil
 }
 
-// NewS3Storage returns an S3-compatible storage backend.
+// NewS3Storage creates an S3-compatible object storage backend.
 func NewS3Storage(cfg *config.Config) (Storage, error) {
-	return &s3Store{cfg: cfg}, nil
+	return newS3Store(cfg)
 }
 
-// NewNFSStorage returns an NFS-backed storage backend.
+// NewNFSStorage creates a local backend rooted at the configured NFS mount.
 func NewNFSStorage(cfg *config.Config) (Storage, error) {
-	return &nfsStore{cfg: cfg}, nil
+	if cfg.Storage.NFSServer == "" || cfg.Storage.NFSPath == "" {
+		return nil, errors.New("NFS server and mount path are required")
+	}
+	return newMountedNFSStore(cfg.Storage.NFSServer, cfg.Storage.NFSPath)
 }

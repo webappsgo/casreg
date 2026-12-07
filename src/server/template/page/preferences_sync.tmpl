@@ -1,0 +1,33 @@
+{{define "preferences_sync.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+<header class="page-header">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{path $ "/server/preferences"}}">← Preferences</a></nav>
+      <h1 class="page-title">Sync preferences</h1>
+      <p class="page-lead">Move your guest preferences to another device.</p>
+    </header>
+    <section class="section-card" aria-labelledby="export-title">
+      <h2 id="export-title">Export</h2>
+      <div class="form-group">
+        <label class="form-group-label" for="sync-url">Export link</label>
+        <div class="copy-value" id="sync-url">{{.URL}}</div>
+        <button class="btn btn-secondary copy-btn" type="button" data-copy="sync-url">Copy</button>
+      </div>
+      <div class="form-group">
+        <label class="form-group-label" for="sync-code">Export code</label>
+        <div class="copy-value" id="sync-code">{{.Code}}</div>
+        <button class="btn btn-secondary copy-btn" type="button" data-copy="sync-code">Copy</button>
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-copy-feedback></p>
+    </section>
+    <section class="section-card" aria-labelledby="import-title">
+      <h2 id="import-title">Import</h2>
+      <form method="POST" action="{{path $ "/server/preferences/sync"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <div class="form-group">
+          <label class="form-group-label" for="code">Paste a link, query string or code</label>
+          <textarea class="input" id="code" name="code"></textarea>
+        </div>
+
+  </div>
+{{end}}

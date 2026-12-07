@@ -1,0 +1,161 @@
+{{define "setup.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+<link rel="stylesheet" href="{{asset $ "/static/css/setup.css"}}">
+<link rel="stylesheet" href="{{asset $ "/static/css/admin.css"}}">
+<div class="setup-main">
+    <div class="container container-sm">
+      <header class="page-header setup-header">
+        <p class="setup-eyebrow">{{.ApplicationName}} · first-run setup</p>
+        <h1 class="page-title">Set up your server</h1>
+        <p class="page-lead">Create the primary administrator and review the settings for this instance. Your server remains available with its defaults while you complete setup.</p>
+      </header>
+
+      {{if .Error}}<p class="setup-message setup-message-error" role="alert">{{.Error}}</p>{{end}}
+      {{if not .SetupToken}}
+      <section class="section-card setup-card" aria-labelledby="token-heading">
+        <p class="setup-step-label">Secure access</p>
+        <h2 id="token-heading">Enter your setup token</h2>
+        <p>Use the one-time token shown on the server’s interactive terminal. If it is unavailable, an operator can rotate the pending token from an interactive terminal.</p>
+        <form method="post" action="{{path $ (printf "/server/%v/setup" .AdminPath)}}" class="setup-form">
+          <label class="form-group" for="setup-token-entry">
+            <span class="form-group-label">Setup token</span>
+            <input class="input setup-token-input" id="setup-token-entry" name="setup_token" type="password" autocomplete="off" spellcheck="false" required>
+          </label>
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Continue to setup</button>
+        </form>
+      </section>
+      {{else}}
+      <nav class="setup-progress" aria-label="Setup progress">
+        <ol>
+          <li{{if eq .Step 1}} aria-current="step"{{end}}><span>1</span><span class="setup-progress-name">Admin account</span></li>
+          <li{{if eq .Step 2}} aria-current="step"{{end}}><span>2</span><span class="setup-progress-name">API token</span></li>
+          <li{{if eq .Step 3}} aria-current="step"{{end}}><span>3</span><span class="setup-progress-name">Server settings</span></li>
+          <li{{if eq .Step 4}} aria-current="step"{{end}}><span>4</span><span class="setup-progress-name">Security</span></li>
+          <li{{if eq .Step 5}} aria-current="step"{{end}}><span>5</span><span class="setup-progress-name">Services</span></li>
+          <li{{if eq .Step 6}} aria-current="step"{{end}}><span>6</span><span class="setup-progress-name">Complete</span></li>
+        </ol>
+      </nav>
+
+      <section class="section-card setup-card" aria-labelledby="step-heading">
+        {{if eq .Step 1}}
+        <p class="setup-step-label">Step 1 of 6</p>
+        <h2 id="step-heading">Create the primary administrator</h2>
+        <p>This account manages the server and cannot be deleted. Copy the generated password or replace it with your own confirmed password.</p>
+        {{if .GeneratedPassword}}<div class="setup-secret"><span class="form-group-label">Generated password</span><output class="api-token" id="generated-password" aria-label="Generated administrator password">{{.GeneratedPassword}}</output><button class="btn btn-secondary copy-btn" type="button" data-copy="generated-password">Copy password</button><p>Copy this password before continuing. You may replace it with your own password below.</p><p class="visually-hidden" data-copy-feedback aria-live="polite"></p></div>{{end}}
+        <form method="post" action="{{path $ (printf "/server/%v/setup/account" .AdminPath)}}" class="setup-form">
+          <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group" for="admin-username"><span class="form-group-label">Username</span><input class="input" id="admin-username" name="username" value="{{if .Username}}{{.Username}}{{else}}steward{{end}}" autocomplete="username" minlength="3" maxlength="32" required></label>
+          <label class="form-group" for="admin-email"><span class="form-group-label">Account email</span><input class="input" id="admin-email" name="email" type="email" value="{{.Email}}" autocomplete="email" maxlength="320" required></label>
+          <label class="form-group" for="admin-password"><span class="form-group-label">Custom password (optional)</span><input class="input" id="admin-password" name="password" type="password" autocomplete="new-password" minlength="8"></label>
+          <label class="form-group" for="admin-password-confirm"><span class="form-group-label">Confirm custom password</span><input class="input" id="admin-password-confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8"></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Create account and continue</button>
+        </form>
+
+        {{else if eq .Step 2}}
+        <p class="setup-step-label">Step 2 of 6</p>
+        <h2 id="step-heading">Create an API token</h2>
+        <p>This token belongs to the primary administrator. It is shown once; copy it to a password manager before moving on.</p>
+        {{if not .EmailVerified}}<p class="setup-message" role="status">Verify the administrator account email before using it for account recovery.{{if eq .EmailDelivery "unavailable"}} Email delivery failed; update SMTP settings and resend verification from the profile page.{{else}} A verification link was sent to the account email.{{end}}</p>{{end}}
+        {{if .GeneratedPassword}}<div class="setup-secret"><span class="form-group-label">Generated administrator password</span><output class="api-token" id="generated-password-followup" aria-label="Generated administrator password">{{.GeneratedPassword}}</output><button class="btn btn-secondary copy-btn" type="button" data-copy="generated-password-followup">Copy password</button><p class="visually-hidden" data-copy-feedback aria-live="polite"></p></div>{{end}}
+        {{if .APIToken}}<div class="setup-secret"><span class="form-group-label">API token</span><output class="api-token" id="setup-api-token" aria-label="One-time API token">{{.APIToken}}</output><button class="btn btn-secondary copy-btn" type="button" data-copy="setup-api-token">Copy API token</button><p class="visually-hidden" data-copy-feedback aria-live="polite"></p></div>{{end}}
+        <form method="post" action="{{path $ (printf "/server/%v/setup/token" .AdminPath)}}" class="setup-form">
+          <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'{{if .APIToken}} name="acknowledge_token" value="on"{{end}}>{{if .APIToken}}I saved the token — continue{{else}}Generate API token{{end}}</button>
+        </form>
+
+        {{else if eq .Step 3}}
+        <p class="setup-step-label">Step 3 of 6</p>
+        <h2 id="step-heading">Configure this server</h2>
+        <p>These settings identify the service and control how it presents itself.</p>
+        <form method="post" action="{{path $ (printf "/server/%v/setup/config" .AdminPath)}}" class="setup-form">
+          <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group" for="app-name"><span class="form-group-label">Application name</span><input class="input" id="app-name" name="application_name" value="{{.ApplicationName}}" maxlength="120" required></label>
+          <label class="form-group" for="server-domain"><span class="form-group-label">Primary domain or FQDN</span><input class="input" id="server-domain" name="domain" value="{{.Domain}}" autocomplete="url" spellcheck="false"><span>Leave blank if this server does not have a public domain yet.</span></label>
+          <label class="form-group" for="server-mode"><span class="form-group-label">Mode</span><select class="input" id="server-mode" name="mode" required><option value="production"{{if eq .Mode "production"}} selected{{end}}>Production</option><option value="development"{{if eq .Mode "development"}} selected{{end}}>Development</option></select></label>
+          <label class="form-group" for="server-timezone"><span class="form-group-label">Timezone</span><input class="input" id="server-timezone" name="timezone" value="{{.Timezone}}" autocomplete="off" required></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Save settings and continue</button>
+        </form>
+
+        {{else if eq .Step 4}}
+        <p class="setup-step-label">Step 4 of 6</p>
+        <h2 id="step-heading">Review security settings</h2>
+        <p>Backup encryption is optional, but a password is recommended. Keep it separate from the server so you can restore encrypted backups.</p>
+          {{if .TwoFactorEnabled}}
+          <p role="status">Two-factor authentication is enabled. Recovery keys were acknowledged.</p>
+          {{else if .RecoveryKeys}}
+          <h3>Save your recovery keys</h3>
+          <p>These keys are shown once. Store them somewhere safe before continuing.</p>
+          <ul class="setup-recovery-keys">{{range .RecoveryKeys}}<li><code>{{.}}</code></li>{{end}}</ul>
+          <form method="post" action="{{path $ (printf "/server/%v/setup/totp/recovery-keys/ack" .AdminPath)}}" class="setup-form">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="acknowledgement_id" value="{{.AcknowledgementID}}">
+            <label class="setup-check"><input name="acknowledged" type="checkbox" value="on" required><span>I saved these recovery keys.</span></label>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Acknowledge and enable TOTP</button>
+          </form>
+          {{else if .TOTPSecret}}
+          <h3>Connect an authenticator app</h3>
+          <p>Scan this authenticator URI or enter the secret manually.</p>
+          <p>Authenticator URI: <code>{{.TOTPQRCode}}</code></p><p>Secret: <code>{{.TOTPSecret}}</code></p>
+          <form method="post" action="{{path $ (printf "/server/%v/setup/totp/verify" .AdminPath)}}" class="setup-form">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <label class="form-group" for="totp-code"><span class="form-group-label">Six-digit code</span><input class="input" id="totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Verify authenticator</button>
+          </form>
+          {{else}}
+          <p>TOTP adds an authenticator code to administrator sign-in.</p>
+          <form method="post" action="{{path $ (printf "/server/%v/setup/totp/setup" .AdminPath)}}" class="setup-form">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Set up TOTP</button>
+          </form>
+          {{end}}
+          <label class="setup-check" for="enable-totp"><input id="enable-totp" name="enable_2fa" form="security-settings" type="checkbox" value="on"{{if .TwoFactorEnabled}} checked disabled{{end}}><span>Enable TOTP for this administrator</span></label>
+          <form id="security-settings" method="post" action="{{path $ (printf "/server/%v/setup/security" .AdminPath)}}" class="setup-form">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <label class="form-group" for="backup-password"><span class="form-group-label">Backup encryption password</span><input class="input" id="backup-password" name="backup_password" type="password" autocomplete="new-password"><span>Leave blank to keep backup encryption disabled.</span></label>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Save security settings and continue</button>
+          </form>
+        {{else if eq .Step 5}}
+        <p class="setup-step-label">Step 5 of 6</p>
+        <h2 id="step-heading">Choose optional services</h2>
+        <p>HTTPS listener changes take effect after the next server restart. Certificate renewal settings take effect on the next issuance or renewal.</p>
+        <form method="post" action="{{path $ (printf "/server/%v/setup/services" .AdminPath)}}" class="setup-form">
+          <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="setup-check" for="tls-configured"><input id="tls-configured" name="tls_configured" type="checkbox" value="on"{{if .TLSConfigured}} checked{{end}}><span>Enable HTTPS using automatic certificate detection</span></label>
+          <label for="tls-cert-path">Manual certificate path <span>(optional; inside the config ssl folder)</span></label>
+          <input id="tls-cert-path" name="tls_cert_path" type="text" value="{{.TLSCertPath}}" autocomplete="off" placeholder="local/example.test/fullchain.pem">
+          <label for="tls-key-path">Manual private key path <span>(required with a manual certificate)</span></label>
+          <input id="tls-key-path" name="tls_key_path" type="text" value="{{.TLSKeyPath}}" autocomplete="off" placeholder="local/example.test/privkey.pem">
+          <label class="setup-check" for="tls-letsencrypt"><input id="tls-letsencrypt" name="tls_letsencrypt_enabled" type="checkbox" value="on"{{if .TLSLetsEncrypt}} checked{{end}}><span>Enable Let's Encrypt certificate renewal</span></label>
+          <label for="tls-email">Certificate contact email</label>
+          <input id="tls-email" name="tls_letsencrypt_email" type="email" value="{{.TLSLetsEncryptEmail}}" autocomplete="email">
+          <label for="tls-challenge">Certificate challenge</label>
+          <select id="tls-challenge" name="tls_challenge">
+            <option value="http-01"{{if eq .TLSChallenge "http-01"}} selected{{end}}>HTTP-01</option>
+            <option value="tls-alpn-01"{{if eq .TLSChallenge "tls-alpn-01"}} selected{{end}}>TLS-ALPN-01</option>
+            <option value="dns-01"{{if eq .TLSChallenge "dns-01"}} selected{{end}}>DNS-01</option>
+          </select>
+          <label class="setup-check" for="tls-staging"><input id="tls-staging" name="tls_staging" type="checkbox" value="on"{{if .TLSStaging}} checked{{end}}><span>Use the Let's Encrypt staging service</span></label>
+          <label class="setup-check" for="enable-multi-user"><input id="enable-multi-user" name="multi_user_enabled" type="checkbox" value="on"{{if .MultiUserEnabled}} checked{{end}}><span>Enable regular user accounts</span></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Save services and continue</button>
+        </form>
+
+        {{else if eq .Step 6}}
+        <p class="setup-step-label">Step 6 of 6</p>
+        <h2 id="step-heading">Finish server setup</h2>
+        <p>Your primary administrator and selected settings are ready. Completing setup consumes the one-time setup token and signs you in.</p>
+        <form method="post" action="{{path $ (printf "/server/%v/setup/complete" .AdminPath)}}" class="setup-form">
+          <input type="hidden" name="setup_token" value="{{.SetupToken}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Complete setup</button>
+        </form>
+        {{else}}
+        <p class="setup-step-label">Setup progress</p>
+        <h2 id="step-heading">Setup step unavailable</h2>
+        <p class="setup-message setup-message-error" role="alert">We could not determine the current setup step. Reload this page or contact the server operator for help.</p>
+        <a class="btn btn-secondary" href="{{path $ (printf "/server/%v/setup" .AdminPath)}}">Reload setup</a>
+        {{end}}
+      </section>
+      {{end}}
+    </div>
+ </div>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "partial/admin/sidebar"}}
+  <aside class="admin-sidebar">
+    <nav id="navigation" class="admin-navigation" aria-label="{{t .Language "admin.shell.server_administration"}}">
+      <h2>{{t .Language "admin.shell.administration"}}</h2>
+      <ul>
+        <li><a href="{{path $ (printf "/server/%v" .AdminPath)}}"{{if eq .CurrentPage "overview"}} aria-current="page"{{end}}>{{t .Language "admin.shell.overview"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/info" .AdminPath)}}"{{if eq .CurrentPage "info"}} aria-current="page"{{end}}>{{t .Language "admin.shell.server_information"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/stats" .AdminPath)}}"{{if eq .CurrentPage "stats"}} aria-current="page"{{end}}>{{t .Language "admin.shell.statistics"}}</a></li>
+      </ul>
+      <h2>{{t .Language "admin.shell.configuration"}}</h2>
+      <ul>
+        <li><a href="{{path $ (printf "/server/%v/settings" .AdminPath)}}"{{if eq .CurrentPage "settings"}} aria-current="page"{{end}}>{{t .Language "admin.shell.server_settings"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/branding" .AdminPath)}}"{{if eq .CurrentPage "branding"}} aria-current="page"{{end}}>{{t .Language "admin.shell.branding"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/web" .AdminPath)}}"{{if eq .CurrentPage "web"}} aria-current="page"{{end}}>{{t .Language "admin.web.settings_title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/pages" .AdminPath)}}"{{if eq .CurrentPage "pages"}} aria-current="page"{{end}}>{{t .Language "admin.web.pages_title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/announcements" .AdminPath)}}"{{if eq .CurrentPage "announcements"}} aria-current="page"{{end}}>{{t .Language "admin.web.announcements_title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/footer" .AdminPath)}}"{{if eq .CurrentPage "footer"}} aria-current="page"{{end}}>{{t .Language "admin.web.footer_title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/privacy" .AdminPath)}}"{{if eq .CurrentPage "privacy"}} aria-current="page"{{end}}>{{t .Language "common.privacy"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/compliance" .AdminPath)}}"{{if eq .CurrentPage "compliance"}} aria-current="page"{{end}}>{{t .Language "admin_compliance.title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/updates" .AdminPath)}}"{{if eq .CurrentPage "updates"}} aria-current="page"{{end}}>{{t .Language "admin.shell.updates"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/ssl" .AdminPath)}}"{{if eq .CurrentPage "ssl"}} aria-current="page"{{end}}>{{t .Language "admin.shell.ssl_tls"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/email" .AdminPath)}}"{{if eq .CurrentPage "email"}} aria-current="page"{{end}}>{{t .Language "admin.shell.email"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/email/templates" .AdminPath)}}"{{if eq .CurrentPage "email-templates"}} aria-current="page"{{end}}>{{t .Language "admin.email_templates.title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/backup" .AdminPath)}}"{{if eq .CurrentPage "backup"}} aria-current="page"{{end}}>{{t .Language "admin.backup.title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/scheduler" .AdminPath)}}"{{if eq .CurrentPage "scheduler"}} aria-current="page"{{end}}>{{t .Language "admin.shell.scheduler"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/storage" .AdminPath)}}"{{if eq .CurrentPage "storage"}} aria-current="page"{{end}}>{{t .Language "admin.shell.storage"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/logs" .AdminPath)}}"{{if eq .CurrentPage "logs"}} aria-current="page"{{end}}>{{t .Language "admin.shell.logs"}}</a></li>
+      </ul>
+      <h2>{{t .Language "admin.shell.accounts_security"}}</h2>
+      <ul>
+        <li><a href="{{path $ (printf "/server/%v/users" .AdminPath)}}"{{if eq .CurrentPage "users"}} aria-current="page"{{end}}>{{t .Language "admin.shell.users"}}</a></li>
+        {{if .UsersEnabled}}<li><a href="{{path $ (printf "/server/%v/users/roles" .AdminPath)}}"{{if eq .CurrentPage "roles"}} aria-current="page"{{end}}>{{t .Language "admin.server_roles.title"}}</a></li>{{end}}
+        <li><a href="{{path $ (printf "/server/%v/moderation/users" .AdminPath)}}"{{if eq .CurrentPage "moderation"}} aria-current="page"{{end}}>{{t .Language "admin.shell.user_moderation"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/orgs" .AdminPath)}}"{{if eq .CurrentPage "organizations"}} aria-current="page"{{end}}>{{t .Language "admin.shell.organizations"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/orgs/registries" .AdminPath)}}"{{if eq .CurrentPage "registries"}} aria-current="page"{{end}}>{{t .Language "admin.shell.registries"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/security" .AdminPath)}}"{{if eq .CurrentPage "security"}} aria-current="page"{{end}}>{{t .Language "common.security"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/security/auth/oidc" .AdminPath)}}"{{if eq .CurrentPage "external-auth"}} aria-current="page"{{end}}>{{t .Language "admin.external_auth.title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/security/tokens" .AdminPath)}}"{{if eq .CurrentPage "tokens"}} aria-current="page"{{end}}>{{t .Language "common.api_tokens"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/security/reports" .AdminPath)}}"{{if eq .CurrentPage "reports"}} aria-current="page"{{end}}>{{t .Language "admin.shell.security_reports"}}</a></li>
+      </ul>
+      <h2>{{t .Language "admin.shell.networks"}}</h2>
+      <ul>
+        <li><a href="{{path $ (printf "/server/%v/network" .AdminPath)}}"{{if eq .CurrentPage "network"}} aria-current="page"{{end}}>{{t .Language "admin.network_page.title"}}</a></li>
+        <li><a href="{{path $ (printf "/server/%v/network/i2p" .AdminPath)}}"{{if eq .CurrentPage "i2p"}} aria-current="page"{{end}}>I2P</a></li>
+        {{if .TorMounted}}<li><a href="{{path $ (printf "/server/%v/network/tor" .AdminPath)}}"{{if eq .CurrentPage "tor"}} aria-current="page"{{end}}>Tor</a></li>{{end}}
+      </ul>
+      <h2>{{t .Language "admin.shell.account"}}</h2>
+      <ul>
+        <li><a href="{{path $ (printf "/server/%v/%v/profile" .AdminPath .Admin)}}"{{if or (eq .CurrentPage "profile") (eq .CurrentPage "preferences")}} aria-current="page"{{end}}>{{t .Language "admin.shell.administrator_profile"}}</a></li>
+      </ul>
+    </nav>
+  </aside>
+{{end}}

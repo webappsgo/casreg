@@ -1,0 +1,19 @@
+Subject: Important Security Notice - {app_name}
+---
+This important security notice concerns the account {recipient_email} on {app_name} ({fqdn}).
+
+{breach_details}
+
+Recommended actions:
+{recommended_actions}
+
+Review your account:
+{profile_url}
+
+If you need help, contact {admin_email}.
+
+This message was sent to: {recipient_email}
+{app_name} ({fqdn})
+
+If you did not request or expect this message, ignore it and take no action.
+

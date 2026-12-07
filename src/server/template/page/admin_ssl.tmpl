@@ -1,0 +1,83 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-lg">
+    <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}">
+      <a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "admin.shell.ssl_tls"}}</h1>
+      <p class="page-lead">{{t .Language "admin.ssl.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="certificate-heading">
+      <h2 id="certificate-heading">{{t .Language "admin.ssl.certificate_status"}}</h2>
+      <dl class="metadata-list">
+        <dt>{{t .Language "admin.ssl.certificate_source"}}</dt><dd class="long-string">{{if .Source}}{{.Source}}{{else}}{{t .Language "admin.ssl.no_valid_certificate"}}{{end}}</dd>
+        <dt>{{t .Language "admin.ssl.expires"}}</dt><dd>{{if .Expires}}{{.Expires}}{{else}}{{t .Language "admin.ssl.unknown"}}{{end}}</dd>
+        <dt>{{t .Language "admin.ssl.last_renewal"}}</dt><dd>{{if .LastAttempt}}{{.LastAttempt}}{{else}}{{t .Language "admin.ssl.none_recorded"}}{{end}}</dd>
+        <dt>{{t .Language "admin.ssl.last_error_code"}}</dt><dd>{{if .LastError}}{{.LastError}}{{else}}{{t .Language "admin.ssl.none"}}{{end}}</dd>
+      </dl>
+      <p>{{t .Language "admin.ssl.renewal_ownership"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/ssl/renew" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.ssl.renew"}}</button>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">{{t .Language "admin.ssl.tls_settings"}}</h2>
+      <p>{{t .Language "admin.ssl.restart_required"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/ssl" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group"><input type="checkbox" name="enabled" value="true" {{if .Enabled}}checked{{end}}> {{t .Language "admin.ssl.enable_https"}}</label>
+        <label class="form-group" for="ssl-cert">{{t .Language "admin.ssl.certificate_path"}} <input class="input" id="ssl-cert" name="cert" value="{{.CertPath}}" autocomplete="off"></label>
+        <label class="form-group" for="ssl-key">{{t .Language "admin.ssl.private_key_path"}} <input class="input" id="ssl-key" name="key" value="{{.KeyPath}}" autocomplete="off"></label>
+        <label class="form-group" for="ssl-min-version">{{t .Language "admin.ssl.minimum_tls_version"}}
+          <select class="input" id="ssl-min-version" name="min_version"><option value="TLS1.2" {{if eq .MinVersion "TLS1.2"}}selected{{end}}>TLS 1.2</option><option value="TLS1.3" {{if eq .MinVersion "TLS1.3"}}selected{{end}}>TLS 1.3</option></select>
+        </label>
+        <fieldset>
+          <legend>{{t .Language "admin.ssl.lets_encrypt"}}</legend>
+          <label class="form-group"><input type="checkbox" name="letsencrypt_enabled" value="true" {{if .LetsEncryptEnabled}}checked{{end}}> {{t .Language "admin.ssl.enable_automatic"}}</label>
+          <label class="form-group" for="ssl-email">{{t .Language "admin.ssl.contact_email"}} <input class="input" id="ssl-email" name="email" type="email" value="{{.Email}}" autocomplete="email"></label>
+          <label class="form-group" for="ssl-domains">{{t .Language "admin.ssl.certificate_domains"}} <input class="input" id="ssl-domains" name="domains" value="{{.Domains}}" autocomplete="off" aria-describedby="ssl-domain-help"></label>
+          <p id="ssl-domain-help">{{t .Language "admin.ssl.domains_help"}}</p>
+          <label class="form-group" for="ssl-challenge">{{t .Language "admin.ssl.challenge_type"}}
+            <select class="input" id="ssl-challenge" name="challenge"><option value="http-01" {{if eq .Challenge "http-01"}}selected{{end}}>HTTP-01</option><option value="tls-alpn-01" {{if eq .Challenge "tls-alpn-01"}}selected{{end}}>TLS-ALPN-01</option><option value="dns-01" {{if eq .Challenge "dns-01"}}selected{{end}}>DNS-01</option></select>
+          </label>
+          <label class="form-group" for="ssl-provider">{{t .Language "admin.ssl.dns_provider"}}
+            <select class="input" id="ssl-provider" name="provider"><option value="">{{t .Language "admin.ssl.select_provider"}}</option>{{range .Providers}}<option value="{{.}}" {{if eq . $.Provider}}selected{{end}}>{{.}}</option>{{end}}</select>
+          </label>
+          {{if .Provider}}<p><a href="https://go-acme.github.io/lego/dns/{{.Provider}}/" rel="noopener noreferrer">{{t .Language "admin.ssl.provider_documentation"}}</a></p>{{end}}
+          {{if .CredentialNames}}
+          <fieldset><legend>{{tf .Language "admin.ssl.provider_credentials" "provider" .Provider}}</legend>
+            {{range .CredentialNames}}<label class="form-group" for="dns-credential-{{.}}"><code>{{.}}</code><input class="input" id="dns-credential-{{.}}" name="dns_credential_{{.}}" type="password" autocomplete="new-password"></label>{{end}}
+            <p>{{t .Language "admin.ssl.credential_preserve"}}</p>
+          </fieldset>
+          {{else if .GenericProvider}}
+          <label class="form-group" for="ssl-dns-credentials">{{t .Language "admin.ssl.credentials_rows"}} <textarea class="input" id="ssl-dns-credentials" name="dns_credentials" rows="6" autocomplete="off" spellcheck="false" aria-describedby="ssl-credential-help"></textarea></label>
+          <p id="ssl-credential-help">{{t .Language "admin.ssl.credentials_help"}}</p>
+          {{else}}
+          <p>{{t .Language "admin.ssl.provider_select_help"}}</p>
+          {{end}}
+          <label class="form-group"><input type="hidden" name="clear" value="0"><input type="checkbox" name="clear" value="1"> {{t .Language "admin.ssl.clear_credentials"}}</label>
+          <label class="form-group" for="ssl-current-password">{{t .Language "common.current_password"}} <input class="input" id="ssl-current-password" name="current_password" type="password" autocomplete="current-password"></label>
+          {{if .ProviderError}}<p class="notice" role="alert">{{.ProviderError}}</p>{{end}}
+          <details>
+            <summary>{{t .Language "admin.ssl.common_credentials"}}</summary>
+            <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.ssl.credentials_caption"}}</caption><thead><tr><th scope="col">{{t .Language "admin.ssl.provider_column"}}</th><th scope="col">{{t .Language "admin.ssl.credentials_column"}}</th></tr></thead><tbody>
+              <tr><th scope="row">Cloudflare</th><td><code>CF_DNS_API_TOKEN</code> or <code>CF_API_EMAIL</code> and <code>CF_API_KEY</code></td></tr>
+              <tr><th scope="row">Amazon Route 53</th><td><code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_REGION</code></td></tr>
+              <tr><th scope="row">DigitalOcean</th><td><code>DO_AUTH_TOKEN</code></td></tr>
+              <tr><th scope="row">GoDaddy</th><td><code>GODADDY_API_KEY</code>, <code>GODADDY_API_SECRET</code></td></tr>
+              <tr><th scope="row">Namecheap</th><td><code>NAMECHEAP_API_USER</code>, <code>NAMECHEAP_API_KEY</code></td></tr>
+              <tr><th scope="row">RFC 2136</th><td><code>DNSUPDATE_NAMESERVER</code>; {{t .Language "admin.ssl.tsig_optional"}}</td></tr>
+            </tbody></table></div>
+          </details>
+          <label class="form-group"><input type="checkbox" name="staging" value="true" {{if .Staging}}checked{{end}}> {{t .Language "admin.ssl.use_staging"}}</label>
+          <p>{{t .Language "admin.ssl.credentials_preserve_note"}}</p>
+        </fieldset>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.ssl.save"}}</button>
+      </form>
+    </section>
+    <p><a href="{{path $ (printf "/api/%v/server/%v/ssl" .APIVersion .AdminPath)}}">{{t .Language "admin.ssl.api_link"}}</a></p>
+  </div>
+{{end}}

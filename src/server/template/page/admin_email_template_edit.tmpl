@@ -1,0 +1,22 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-lg">
+    <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}"><a href="{{path $ (printf "/server/%v/email/templates" .AdminPath)}}">{{t .Language "admin.email_templates.back"}}</a></nav>
+    <header class="page-header"><h1 class="page-title">{{.Template.Name}}</h1><p class="page-lead">{{.Template.Description}}</p></header>
+    {{if .Notice}}<p class="notice" role="status" aria-live="polite">{{.Notice}}</p>{{end}}{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card stack"><p>{{if eq .Template.Status "custom"}}{{t .Language "admin.email_templates.custom"}}{{else}}{{t .Language "admin.email_templates.default"}}{{end}}</p>
+      <form class="stack" method="post" action="{{path $ (printf "/server/%v/email/templates/%v" .AdminPath .Template.Name)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="template-subject">{{t .Language "admin.email_templates.subject"}}<input class="input" id="template-subject" name="subject" type="text" value="{{.Template.Subject}}" maxlength="998" required></label>
+        <label class="form-group" for="template-body">{{t .Language "admin.email_templates.body"}}<textarea class="input long-string" id="template-body" name="body" rows="18" required>{{.Template.Body}}</textarea></label>
+        <section class="stack" aria-labelledby="template-variables"><h2 id="template-variables">{{t .Language "admin.email_templates.variables"}}</h2><p>{{range $i, $name := .Template.Variables}}{{if $i}}, {{end}}<code>{{printf "{%s}" $name}}</code>{{end}}</p></section>
+        <div class="form-actions"><button class="btn btn-primary" formaction="{{path $ (printf "/server/%v/email/templates/%v" .AdminPath .Template.Name)}}" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.email_templates.save"}}</button><button class="btn" formaction="{{path $ (printf "/server/%v/email/templates/%v/preview" .AdminPath .Template.Name)}}" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.email_templates.preview"}}</button></div>
+      </form>
+    </section>
+    {{if .PreviewSubject}}<section class="section-card stack" aria-labelledby="template-preview-heading"><h2 id="template-preview-heading">{{t .Language "admin.email_templates.preview_heading"}}</h2><p><strong>{{t .Language "admin.email_templates.preview_subject"}}</strong> {{.PreviewSubject}}</p><pre class="long-string">{{.PreviewBody}}</pre></section>{{end}}
+    <section class="section-card stack"><h2>{{t .Language "admin.email_templates.test_heading"}}</h2><p>{{t .Language "admin.email_templates.test_warning"}}</p>
+      <form class="stack" method="post" action="{{path $ (printf "/server/%v/email/templates/%v/test" .AdminPath .Template.Name)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group" for="template-to">{{t .Language "admin.email_templates.recipient"}}<input class="input" id="template-to" name="to" type="email" value="{{.Recipient}}" autocomplete="email" required></label><input type="hidden" name="subject" value="{{.Template.Subject}}"><input type="hidden" name="body" value="{{.Template.Body}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.email_templates.send_test"}}</button></form>
+    </section>
+    <section class="section-card stack"><h2>{{t .Language "admin.email_templates.reset_heading"}}</h2><p>{{t .Language "admin.email_templates.reset_help"}}</p><form class="stack" method="post" action="{{path $ (printf "/server/%v/email/templates/%v/reset" .AdminPath .Template.Name)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group" for="template-confirm">{{t .Language "admin.email_templates.confirm_name"}}<input class="input" id="template-confirm" name="confirm" type="text" autocomplete="off" required></label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.email_templates.reset"}}</button></form></section>
+  </div>
+{{end}}

@@ -1,0 +1,7 @@
+Subject: Database Connection Problem - {app_name}
+---
+{app_name} ({fqdn}) encountered a database connection problem at {timestamp}.
+
+Error: {error}
+
+Credentials are never included in this message.

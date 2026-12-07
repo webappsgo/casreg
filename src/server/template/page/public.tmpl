@@ -1,0 +1,460 @@
+{{define "public"}}
+  {{template "layout/public" .}}
+{{end}}
+
+{{define "content"}}
+  {{if eq .Mode "home"}}
+    <div class="container stack">
+      <header class="page-header text-center">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{if .Tagline}}{{.Tagline}}{{else}}{{.Description}}{{end}}</p>
+      </header>
+      {{range .HomepageSections}}
+        {{$section := .}}
+        <section class="section-card stack" id="homepage-section-{{.ID}}" aria-labelledby="homepage-section-title-{{.ID}}">
+          {{if eq .Component "Public image search"}}
+            <h2 id="homepage-section-title-{{.ID}}">{{t $.Language "homepage.search.title"}}</h2>
+            <form action="{{path $ "/search"}}" method="get">
+              <div class="form-group">
+                <label class="form-group-label" for="home-query">{{t $.Language "homepage.search.query"}}</label>
+                <input class="input" id="home-query" name="q" type="search" maxlength="100" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-group-label" for="home-image-type">{{t $.Language "homepage.search.type"}}</label>
+                <select class="input" id="home-image-type" name="type">
+                  <option value="">{{t $.Language "homepage.search.all_types"}}</option>
+                  <option value="oci">{{t $.Language "homepage.search.oci"}}</option>
+                  <option value="incus">{{t $.Language "homepage.search.incus"}}</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-group-label" for="home-os">{{t $.Language "homepage.search.os"}}</label>
+                <input class="input" id="home-os" name="os" maxlength="64" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-group-label" for="home-architecture">{{t $.Language "homepage.search.architecture"}}</label>
+                <input class="input" id="home-architecture" name="architecture" maxlength="64" autocomplete="off">
+              </div>
+              <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "homepage.search.submit"}}</button>
+            </form>
+          {{else}}
+            <h2 id="homepage-section-title-{{.ID}}">{{t $.Language (printf "homepage.section.%s.title" .ID)}}</h2>
+            <p class="text-muted">{{t $.Language (printf "homepage.section.%s.description" .ID)}}</p>
+          {{if .Items}}
+            <ul class="hub-list grid">
+              {{range .Items}}
+                <li class="hub-item">
+                  <a class="hub-link" id="homepage-item-{{$section.ID}}-{{.ID}}" href="{{path $ .URL}}">
+                    <span class="hub-title">{{.Title}}</span>
+                    <span class="hub-desc">{{.Description}}</span>
+                  </a>
+                </li>
+              {{end}}
+            </ul>
+          {{else}}
+            <p class="text-muted">{{t $.Language "homepage.section.empty"}}</p>
+          {{end}}
+          {{end}}
+        </section>
+      {{end}}
+    </div>
+  {{else}}
+  <div class="container container-lg">
+    {{if eq .Mode "error"}}
+      <header class="page-header">
+        <p class="eyebrow">{{.StatusCode}}</p>
+        <h1 class="page-title" id="error-title">{{.StatusText}}</h1>
+        <p class="page-lead">{{.Message}}</p>
+      </header>
+      <section class="section-card" aria-labelledby="error-next-step-title">
+        <h2 id="error-next-step-title">Next step</h2>
+        <a class="btn btn-primary" href="{{path $ "/"}}">Go home</a>
+      </section>
+    {{else if eq .Mode "search"}}
+      <header class="page-header">
+        <h1 class="page-title">Search public images</h1>
+        <p class="page-lead">Search public OCI repositories and narrow results by platform.</p>
+      </header>
+      <section class="section-card" aria-labelledby="image-search-filters-title">
+        <h2 id="image-search-filters-title">Image search filters</h2>
+        <form action="{{path $ "/search"}}" method="get">
+          <div class="form-group">
+            <label class="form-group-label" for="query">Image name or description</label>
+            <input class="input" id="query" name="q" type="search" maxlength="100" value="{{.Query}}">
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="image-type">Image type</label>
+            <select class="input" id="image-type" name="type">
+              <option value=""{{if eq .ImageType ""}} selected{{end}}>All available types</option>
+              <option value="oci"{{if eq .ImageType "oci"}} selected{{end}}>OCI / Docker</option>
+              <option value="incus"{{if eq .ImageType "incus"}} selected{{end}}>Incus</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="os">Operating system</label>
+            <input class="input" id="os" name="os" maxlength="64" value="{{.OSFilter}}" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="architecture">Architecture</label>
+            <input class="input" id="architecture" name="architecture" maxlength="64" value="{{.ArchFilter}}" autocomplete="off">
+          </div>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Apply filters</button>
+          <a class="btn" href="{{path $ "/search"}}">Clear filters</a>
+        </form>
+      </section>
+      <section class="section-card" aria-labelledby="search-results-title">
+        <h2 id="search-results-title">Search results</h2>
+        <p class="page-lead">{{.Total}} public images found.</p>
+        {{template "image-list" .}}
+        {{if gt .Pages 1}}
+          <nav aria-label="Search result pages">
+            {{if gt .Page 1}}<a class="btn" href="{{path $ .PreviousURL}}">Previous page</a>{{end}}
+            <span>Page {{.Page}} of {{.Pages}}</span>
+            {{if lt .Page .Pages}}<a class="btn" href="{{path $ .NextURL}}">Next page</a>{{end}}
+          </nav>
+        {{end}}
+      </section>
+    {{else if eq .Mode "detail"}}
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="{{path $ "/"}}">Home</a></li>
+          <li><a href="{{path $ "/search"}}">Public images</a></li>
+          <li aria-current="page">{{.Detail.Title}}</li>
+        </ol>
+      </nav>
+      <header class="page-header">
+        <p>{{.Detail.Type}} image</p>
+        <h1 class="page-title">{{.Detail.Title}}</h1>
+        <p class="page-lead">{{.Detail.Description}}</p>
+        <p><strong>Pull command</strong></p>
+        <pre class="document-body"><code>docker pull {{.Detail.PullReference}}</code></pre>
+      </header>
+      <section class="section-card" aria-labelledby="image-summary-title">
+        <h2 id="image-summary-title">Image summary</h2>
+        <dl class="status-list">
+          <dt>Image type</dt><dd>{{.Detail.Type}}</dd>
+          <dt>Tags</dt><dd>{{.Detail.TagCount}}</dd>
+          <dt>Size</dt><dd>{{.Detail.Size}} bytes</dd>
+          <dt>Pulls</dt><dd>{{.Detail.PullCount}}</dd>
+          <dt>Operating systems</dt><dd>{{range $i, $item := .Detail.OS}}{{if $i}}, {{end}}{{$item}}{{else}}Not reported{{end}}</dd>
+          <dt>Architectures</dt><dd>{{range $i, $item := .Detail.Architectures}}{{if $i}}, {{end}}{{$item}}{{else}}Not reported{{end}}</dd>
+        </dl>
+      </section>
+      <section class="section-card" aria-labelledby="tags-title">
+        <h2 id="tags-title">Tags and platform metadata</h2>
+        {{if .Detail.Tags}}
+          <div>
+            {{range .Detail.Tags}}
+              <article>
+                <h3>{{.Name}}</h3>
+                <dl class="status-list">
+                  <dt>Digest</dt><dd class="long-string">{{.Digest}}</dd>
+                  <dt>Size</dt><dd>{{.Size}} bytes</dd>
+                  <dt>Platform</dt><dd>{{if .OS}}{{.OS}}{{else}}Unknown OS{{end}} / {{if .Architecture}}{{.Architecture}}{{else}}Unknown architecture{{end}}</dd>
+                  <dt>Vulnerability scan</dt><dd>{{if .ScanStatus}}{{.ScanStatus}}{{else}}No scan result{{end}}{{if .ScanStatus}}; {{.CriticalCount}} critical findings{{end}}</dd>
+                  <dt>Signature</dt><dd>{{if .Signature}}{{.Signature}}{{else}}Not verified{{end}}</dd>
+                </dl>
+              </article>
+            {{end}}
+          </div>
+        {{else}}
+          <p>No tags have been published for this image.</p>
+        {{end}}
+      </section>
+    {{else if eq .Mode "security"}}
+      <header class="page-header">
+        <h1 class="page-title">Security reporting</h1>
+        <p class="page-lead">Use the private vulnerability reporting channel below. Do not include sensitive information in a public issue.</p>
+      </header>
+      <section class="section-card" aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact channels</h2>
+        <ul>{{range .Contacts}}<li><a href="{{.Value}}">{{.Label}}</a></li>{{end}}</ul>
+        {{if .ContactFormURL}}<p>For terms violations, DMCA notices, and privacy requests, use the <a href="{{path $ .ContactFormURL}}">report form</a>.</p>{{end}}
+        <p><a href="{{path $ "/.well-known/security.txt"}}">Machine-readable security.txt</a></p>
+        <p><a href="{{path $ "/server/security/thanks"}}">Security acknowledgments</a></p>
+        <p>Security policy expires {{.Expires}}.</p>
+      </section>
+      <section class="section-card" aria-labelledby="policy-summary-title">
+        <h2 id="policy-summary-title">Disclosure policy</h2>
+        {{range .PolicySections}}<article><h3>{{.Title}}</h3><p>{{.Body}}</p></article>{{end}}
+        <p><a href="{{path $ "/server/security/policy"}}">Read the full disclosure policy</a></p>
+      </section>
+    {{else if eq .Mode "security-report"}}
+      <header class="page-header">
+        <h1 class="page-title">Security report status</h1>
+        <p class="page-lead">Current triage status: {{.SecurityStatus}}.</p>
+      </header>
+      <section class="section-card" aria-labelledby="report-update-title">
+        <h2 id="report-update-title">Maintainer update</h2>
+        {{if .SecurityComment}}<p>{{.SecurityComment}}</p>{{else}}<p>No update has been shared yet.</p>{{end}}
+        {{if .SecurityDisclosureDate}}<p>Expected disclosure date: <time datetime="{{.SecurityDisclosureDateTime}}">{{.SecurityDisclosureDate}}</time></p>{{end}}
+      </section>
+    {{else if eq .Mode "security-thanks"}}
+      <header class="page-header">
+        <h1 class="page-title">Security acknowledgments</h1>
+        <p class="page-lead">Researchers recognized for responsible disclosure.</p>
+      </header>
+      <section class="section-card" aria-labelledby="security-thanks-title">
+        <h2 id="security-thanks-title">Acknowledged researchers</h2>
+        {{if .Thanks}}
+          <ul>{{range .Thanks}}<li>{{.Credit}} — {{.Severity}}, disclosed <time datetime="{{.Date}}">{{.DisplayDate}}</time></li>{{end}}</ul>
+        {{else}}
+          <p>No researchers have been listed yet.</p>
+        {{end}}
+        <p><a href="{{path $ "/server/security"}}">Security reporting channels</a></p>
+      </section>
+    {{else if eq .Mode "policy"}}
+      <header class="page-header">
+        <h1 class="page-title">Security disclosure policy</h1>
+        <p class="page-lead">Guidance for reporting and coordinating fixes for security vulnerabilities in {{.ApplicationName}}.</p>
+      </header>
+      <section class="section-card document-body">{{.PolicyHTML}}</section>
+      <section class="section-card" aria-labelledby="policy-contact-title">
+        <h2 id="policy-contact-title">Contact</h2>
+        <p><a href="{{path $ "/server/security"}}">Security reporting channels</a></p>
+      </section>
+    {{else if eq .Mode "about"}}
+      <header class="page-header">
+        <h1 class="page-title">About {{.ApplicationName}}</h1>
+        <p class="page-lead">A self-hosted, public-first image registry.</p>
+      </header>
+      {{range .Sections}}
+        <section class="section-card" id="{{.ID}}">
+          <h2>{{.Title}}</h2>
+          {{range .Paragraphs}}<p>{{.}}</p>{{end}}
+          {{if .Items}}
+            <ul>
+              {{range .Items}}
+                <li>{{if .URL}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<strong>{{.Title}}</strong>{{end}}{{if .Body}} — {{.Body}}{{end}}</li>
+              {{end}}
+            </ul>
+          {{end}}
+          {{if eq .ID "version"}}
+            {{if .Version}}<p>{{.Version}}{{if .BuildDate}} ({{.BuildDate}}){{end}}</p>{{end}}
+          {{end}}
+        </section>
+      {{end}}
+      {{if .Version}}
+        <section class="section-card" id="version">
+          <h2>Version</h2>
+          <p>{{.Version}}{{if .BuildDate}} ({{.BuildDate}}){{end}}</p>
+        </section>
+      {{end}}
+    {{else if eq .Mode "privacy"}}
+      <header class="page-header">
+        <h1 class="page-title">Privacy</h1>
+        <p class="page-lead">How this {{.ApplicationName}} instance processes account, registry, and request data.</p>
+      </header>
+      {{range .Sections}}
+        <section class="section-card" id="{{.ID}}">
+          <h2>{{.Title}}</h2>
+          {{range .Paragraphs}}<p>{{.}}</p>{{end}}
+          {{if .Items}}
+            <ul>
+              {{range .Items}}
+                <li>{{if .URL}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<strong>{{.Title}}</strong>{{end}}{{if .Body}} — {{.Body}}{{end}}</li>
+              {{end}}
+            </ul>
+          {{end}}
+        </section>
+      {{end}}
+    {{else if eq .Mode "terms"}}
+      <header class="page-header">
+        <h1 class="page-title">Terms of service</h1>
+        <p class="page-lead">Default terms for using this {{.ApplicationName}} instance.</p>
+      </header>
+      {{range .Sections}}
+        <section class="section-card" id="{{.ID}}">
+          <h2>{{.Title}}</h2>
+          {{range .Paragraphs}}<p>{{.}}</p>{{end}}
+        </section>
+      {{end}}
+    {{else if eq .Mode "help"}}
+      <header class="page-header">
+        <h1 class="page-title">Help</h1>
+        <p class="page-lead">Browse public images, review their metadata, and use the OCI registry API.</p>
+      </header>
+      {{range .Sections}}
+        <section class="section-card{{if eq .ID "install"}} install-card{{end}}" id="{{.ID}}">
+          <h2>{{.Title}}</h2>
+          {{if eq .ID "install"}}
+            <h3>{{.Subheading}}</h3>
+            <ul>{{range .Benefits}}<li>{{.}}</li>{{end}}</ul>
+            {{range .Paragraphs}}<p>{{.}}</p>{{end}}
+            <h3>{{.StepsHeading}}</h3>
+            <ul class="install-steps">{{range .Steps}}<li>{{.Body}}</li>{{end}}</ul>
+            <button type="button" class="btn btn-primary" data-install-action hidden>{{.Action}}</button>
+          {{else}}
+          {{range .Paragraphs}}<p>{{.}}</p>{{end}}
+          {{if eq .ID "tor-access"}}
+            <div class="code-block"><pre id="help-onion-address"><code class="onion-address">http://{{$.OnionAddress}}</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="help-onion-address" aria-label="Copy onion address">Copy</button></div>
+            <p class="copy-feedback" data-copy-feedback aria-live="polite"></p>
+          {{else if .Items}}
+            <ul>
+              {{range .Items}}
+                <li>{{if .URL}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<strong>{{.Title}}</strong>{{end}}{{if .Body}} — {{.Body}}{{end}}</li>
+              {{end}}
+            </ul>
+          {{end}}
+          {{end}}
+        </section>
+      {{end}}
+      {{if .HelpPages}}
+        <section class="section-card" aria-labelledby="more-help-title">
+          <h2 id="more-help-title">More help</h2>
+          <ul class="hub-list">
+            {{range .HelpPages}}<li class="hub-item"><a class="hub-link" href="{{path $ .Path}}"><span class="hub-title">{{.Title}}</span><span class="hub-desc">{{.Description}}</span></a></li>{{end}}
+          </ul>
+        </section>
+      {{end}}
+    {{else if eq .Mode "mcp-help"}}
+      <header class="page-header">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{path $ "/server/help"}}">← Help</a></nav>
+        <h1 class="page-title">Connect an assistant</h1>
+        <p class="page-lead">Use an existing API Bearer token to connect an MCP client. The token controls which API operations appear as tools.</p>
+      </header>
+      <section class="section-card" id="overview" aria-labelledby="mcp-overview-title">
+        <h2 id="mcp-overview-title">What this is</h2>
+        <p>{{.ApplicationName}} provides a remote MCP server over Streamable HTTP. Every versioned API operation is available as a tool, including authenticated create, read, update, and delete operations. Each request requires a token, and its existing scope determines which tools are visible and callable.</p>
+      </section>
+      <section class="section-card" id="endpoint" aria-labelledby="mcp-endpoint-title">
+        <h2 id="mcp-endpoint-title">Endpoint</h2>
+        <div class="code-block"><pre id="mcp-endpoint"><code>{{.MCPURL}}</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="mcp-endpoint">Copy</button></div>
+        <p>Direct aliases for this endpoint:</p>
+        <ul>{{range .MCPAliases}}<li><code class="copy-value">{{.}}</code></li>{{end}}</ul>
+        <p class="copy-feedback" data-copy-feedback aria-live="polite"></p>
+      </section>
+      <section class="section-card" id="authentication" aria-labelledby="mcp-auth-title">
+        <h2 id="mcp-auth-title">Authentication</h2>
+        <p>Send <code>Authorization: Bearer $MCP_TOKEN</code> on every request. This is an existing REST API token; MCP has no separate token or anonymous access. Create a named, expiring token with read or read-write scope in <a href="{{path $ "/users/tokens"}}">token settings</a> so it can be revoked independently. Use an operator token only when an operator-only tool is needed.</p>
+      </section>
+      <section class="section-card" id="connect" aria-labelledby="mcp-connect-title">
+        <h2 id="mcp-connect-title">Connect a client</h2>
+        <h3>Claude Code</h3>
+        <div class="code-block"><pre id="mcp-claude"><code>claude mcp add --transport http {{.ApplicationName}} {{.MCPURL}} --header "Authorization: Bearer $MCP_TOKEN"</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="mcp-claude">Copy</button></div>
+        <h3>Generic client configuration</h3>
+        <div class="code-block"><pre id="mcp-client-config"><code>{
+  "mcpServers": {
+    "{{.ApplicationName}}": {
+      "type": "http",
+      "url": "{{.MCPURL}}",
+      "headers": { "Authorization": "Bearer $MCP_TOKEN" }
+    }
+  }
+}</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="mcp-client-config">Copy</button></div>
+        <h3>Verify the connection</h3>
+        <div class="code-block"><pre id="mcp-curl"><code>curl --request POST '{{.MCPURL}}' \
+  --header "Authorization: Bearer $MCP_TOKEN" \
+  --header 'Content-Type: application/json' \
+  --header 'MCP-Protocol-Version: 2026-07-28' \
+  --header 'Mcp-Method: tools/list' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}'</code></pre><button class="btn btn-secondary copy-btn" type="button" data-copy="mcp-curl">Copy</button></div>
+        <p class="copy-feedback" data-copy-feedback aria-live="polite"></p>
+      </section>
+      <section class="section-card" id="tools" aria-labelledby="mcp-tools-title">
+        <h2 id="mcp-tools-title">Available tools</h2>
+        <p>This is the live read-scoped tool list. An operator token can see additional operator-only tools.</p>
+        {{if .MCPTools}}
+          <div class="table-wrapper"><table class="data-table"><caption>Tools visible to a read-scoped token</caption><thead><tr><th scope="col">Tool</th><th scope="col">Description</th></tr></thead><tbody>{{range .MCPTools}}<tr><th scope="row"><code>{{.Title}}</code></th><td>{{.Body}}</td></tr>{{end}}</tbody></table></div>
+        {{else}}<p>No operations are currently registered for the versioned API.</p>{{end}}
+      </section>
+      <section class="section-card" id="limits" aria-labelledby="mcp-limits-title">
+        <h2 id="mcp-limits-title">Behavior and limits</h2>
+        <ul><li>POST requests only; the endpoint does not create sessions.</li><li>Requests use the API rate limits and are audited with source <code>mcp</code>.</li><li>Browser requests must use an allowed Origin.</li><li>Supported MCP protocol revision: <code>2026-07-28</code>.</li></ul>
+      </section>
+      <section class="section-card" id="troubleshooting" aria-labelledby="mcp-troubleshooting-title">
+        <h2 id="mcp-troubleshooting-title">Troubleshooting</h2>
+        <div class="table-wrapper"><table class="data-table"><caption>MCP response codes and fixes</caption><thead><tr><th scope="col">Status</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead><tbody>
+          <tr><th scope="row">400</th><td>Unsupported protocol revision or a missing/mismatched MCP header</td><td>Use revision 2026-07-28 and make each routing header match the JSON-RPC request.</td></tr>
+          <tr><th scope="row">401</th><td>Missing, invalid, or expired Bearer token</td><td>Send a current API token in the Authorization header; the response includes <code>WWW-Authenticate: Bearer</code>.</td></tr>
+          <tr><th scope="row">403</th><td>Disallowed Origin or insufficient token scope</td><td>Use an allowed web origin or a token whose scope permits the requested operation.</td></tr>
+          <tr><th scope="row">405</th><td>GET or DELETE request</td><td>Send MCP requests with POST.</td></tr>
+        </tbody></table></div>
+      </section>
+      <section class="section-card" id="project" aria-labelledby="mcp-project-title">
+        <h2 id="mcp-project-title">Using casreg tools</h2>
+        <p>{{.MCPProject}}</p>
+        <p>For example, ask an assistant to “Find public repositories tagged for linux/amd64 and summarize their latest digests.” Read tools follow the same public visibility and ownership checks as the REST API; write tools require the corresponding existing token scope. MCP exposes no resources or prompts.</p>
+      </section>
+    {{else if or (eq .Mode "graphql") (eq .Mode "graphql-text")}}
+      <header class="page-header">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{.Description}}</p>
+      </header>
+      <section class="section-card graphql-explorer" aria-labelledby="graphql-explorer-title">
+        <h2 id="graphql-explorer-title">{{t .Language "docs.graphql_query_title"}}</h2>
+        {{if eq .Mode "graphql-text"}}
+          <p>{{t .Language "docs.graphql_text_notice"}}</p>
+          <form action="{{path $ .GraphQLEndpoint}}" method="get">
+            <div class="form-group">
+              <label class="form-group-label" for="graphql-query">{{t .Language "docs.graphql_query_label"}}</label>
+              <textarea class="input" id="graphql-query" name="query" required rows="8">{ health { status version } }</textarea>
+            </div>
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "docs.graphql_run_query"}}</button>
+          </form>
+          <p><a href="{{path $ .GraphQLEndpoint}}">{{t .Language "docs.graphql_endpoint"}}</a></p>
+        {{else}}
+          <div id="graphiql" data-endpoint="{{path $ .GraphQLEndpoint}}" aria-label="GraphiQL"></div>
+          <noscript>
+            <p>{{t .Language "docs.graphql_no_js"}}</p>
+            <p><a href="{{path $ .GraphQLEndpoint}}">{{t .Language "docs.graphql_endpoint"}}</a></p>
+            <form action="{{path $ .GraphQLEndpoint}}" method="get">
+              <div class="form-group">
+                <label class="form-group-label" for="graphql-query">{{t .Language "docs.graphql_query_label"}}</label>
+                <textarea class="input" id="graphql-query" name="query" required rows="8">{ health { status version } }</textarea>
+              </div>
+              <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "docs.graphql_run_query"}}</button>
+            </form>
+            <p><a href="{{path $ "/server/docs/graphql?text=1"}}">{{t .Language "docs.graphql_text_view"}}</a></p>
+          </noscript>
+        {{end}}
+      </section>
+    {{else if or (eq .Mode "swagger") (eq .Mode "swagger-text")}}
+      <header class="page-header">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{.Description}}</p>
+      </header>
+      <section class="section-card swagger-explorer" aria-labelledby="swagger-explorer-title">
+        <h2 id="swagger-explorer-title">{{t .Language "docs.swagger_operations"}}</h2>
+        {{if eq .Mode "swagger-text"}}
+          <p>{{t .Language "docs.swagger_text_notice"}}</p>
+          <ul class="api-operation-list">
+            {{range .Operations}}
+              <li><strong>{{.Method}}</strong> <code>{{.Path}}</code> <span>{{.Description}}</span></li>
+            {{else}}
+              <li>{{t $.Language "docs.swagger_no_operations"}}</li>
+            {{end}}
+          </ul>
+          <p><a href="{{path $ .SwaggerEndpoint}}">{{t .Language "docs.swagger_json"}}</a></p>
+        {{else}}
+          <div id="swagger-ui" data-spec-url="{{path $ .SwaggerEndpoint}}" aria-label="{{t .Language "docs.swagger_aria_label"}}"></div>
+          <noscript>
+            <p>{{t .Language "docs.swagger_no_js"}}</p>
+            <p><a class="btn btn-secondary" href="{{path $ .SwaggerEndpoint}}">{{t .Language "docs.swagger_json"}}</a></p>
+            <p><a href="{{path $ "/server/docs/swagger?text=1"}}">{{t .Language "docs.swagger_text_view"}}</a></p>
+          </noscript>
+        {{end}}
+      </section>
+    {{end}}
+  </div>
+  {{end}}
+{{end}}
+
+{{define "image-list"}}
+  {{if .Images}}
+    <div>
+      {{range .Images}}
+        <article>
+          <h3><a href="{{.URL}}">{{.Title}}</a></h3>
+          <p>{{if .Description}}{{.Description}}{{else}}No description published.{{end}}</p>
+          <p>{{.Type}} · {{.TagCount}} tags · {{.Size}} bytes · {{.PullCount}} pulls</p>
+          {{if .LastPushed}}<p>Last pushed <time datetime="{{.LastPushed.Format "2006-01-02T15:04:05Z07:00"}}">{{formatDate $.Language $.Timezone $.Tor $.DateFormat $.ServerTimezone .LastPushed}}</time></p>{{end}}
+          {{if .OS}}<p>Operating systems: {{range $i, $item := .OS}}{{if $i}}, {{end}}{{$item}}{{end}}</p>{{end}}
+          {{if .Architectures}}<p>Architectures: {{range $i, $item := .Architectures}}{{if $i}}, {{end}}{{$item}}{{end}}</p>{{end}}
+        </article>
+      {{end}}
+    </div>
+  {{else}}
+    <p>No public images match these filters.</p>
+  {{end}}
+{{end}}

@@ -1,0 +1,47 @@
+{{define "user_sessions"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_sessions.breadcrumb"}}">
+      <ol><li><a href="{{path $ "/users/security"}}">{{t .Language "user_sessions.security"}}</a></li><li aria-current="page">{{t .Language "user_sessions.title"}}</li></ol>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "user_sessions.title"}}</h1>
+      <p class="page-lead">{{t .Language "user_sessions.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status" aria-live="polite">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert" aria-live="assertive">{{t .Language .Error}}</p>{{end}}
+    <section class="section-card stack" aria-labelledby="sessions-heading">
+      <h2 id="sessions-heading">{{t .Language "user_sessions.list_heading"}}</h2>
+      {{if .Sessions}}
+        <p>{{t .Language "user_sessions.revoke_description"}}</p>
+        <ul class="session-list">
+          {{range .Sessions}}
+            <li class="session-item">
+              <h3>{{if .Current}}{{t $.Language "user_sessions.current_session"}}{{else}}{{t $.Language "user_sessions.other_session"}}{{end}}{{if .Current}} <span class="status-banner status-healthy">{{t $.Language "user_sessions.current"}}</span>{{end}}</h3>
+              <dl class="metadata-list">
+                {{if .IPAddress}}<dt>{{t $.Language "user_sessions.ip_address"}}</dt><dd><code>{{.IPAddress}}</code></dd>{{end}}
+                {{if .UserAgent}}<dt>{{t $.Language "user_sessions.user_agent"}}</dt><dd><code>{{.UserAgent}}</code></dd>{{end}}
+                {{if .Location}}<dt>{{t $.Language "user_sessions.location"}}</dt><dd>{{.Location}}</dd>{{end}}
+                <dt>{{t $.Language "user_sessions.started"}}</dt><dd><time datetime="{{.StartedAtISO}}">{{.StartedAt}}</time></dd>
+                <dt>{{t $.Language "user_sessions.last_active"}}</dt><dd><time datetime="{{.LastActiveAtISO}}">{{.LastActiveAt}}</time></dd>
+                <dt>{{t $.Language "user_sessions.expires"}}</dt><dd><time datetime="{{.ExpiresAtISO}}">{{.ExpiresAt}}</time></dd>
+              </dl>
+              <details>
+                <summary class="btn btn-danger">{{if .Current}}{{t $.Language "user_sessions.sign_out_current"}}{{else}}{{t $.Language "user_sessions.revoke"}}{{end}}</summary>
+                <div class="stack">
+                  <p>{{if .Current}}{{t $.Language "user_sessions.confirm_current"}}{{else}}{{t $.Language "user_sessions.confirm_revoke"}}{{end}}</p>
+                  <form method="post" action="{{path $ (printf "/users/security/sessions/%v/revoke" .ID)}}">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                    <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_sessions.confirm_action"}}</button>
+                  </form>
+                </div>
+              </details>
+            </li>
+          {{end}}
+        </ul>
+      {{else}}
+        <div class="empty-state"><h3>{{t .Language "user_sessions.empty_heading"}}</h3><p>{{t .Language "user_sessions.empty"}}</p></div>
+      {{end}}
+    </section>
+  </div>
+{{end}}

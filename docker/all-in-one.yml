@@ -1,0 +1,45 @@
+# nginx proxy address - http://172.17.0.1:64580
+# casreg - All-in-One (app, PostgreSQL, Valkey, and Tor)
+
+name: casreg
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "1"
+
+services:
+  casreg:
+    image: ghcr.io/webappsgo/casreg:latest-aio
+    container_name: casreg-app
+    hostname: casreg
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      PORT: 80
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - ./volumes/config:/config:z
+      - ./volumes/data:/data:z
+    ports:
+      - "172.17.0.1:${PORT:-64580}:80"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/casreg", "--status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    networks:
+      - casreg
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4g
+
+networks:
+  casreg:
+    name: casreg
+    external: false

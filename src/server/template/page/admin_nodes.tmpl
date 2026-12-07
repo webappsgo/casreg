@@ -1,0 +1,179 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}">
+    <ol>
+      <li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li>
+      <li aria-current="page">{{t .Language "admin.cluster_nodes.breadcrumb"}}</li>
+    </ol>
+  </nav>
+  <header class="page-header">
+    <h1 class="page-title">{{t .Language "admin.cluster_nodes.title"}}</h1>
+    <p class="page-lead">{{t .Language "admin.cluster_nodes.description"}}</p>
+  </header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+  {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+
+  {{if eq .Action "list"}}
+    <nav class="section-card" aria-label="{{t .Language "admin.cluster_nodes.breadcrumb"}}">
+      <a class="btn btn-primary" href="{{path $ (printf "/server/%v/nodes/add" .AdminPath)}}">{{t .Language "admin.cluster_nodes.add"}}</a>
+      <a class="btn" href="{{path $ (printf "/server/%v/nodes/settings" .AdminPath)}}">{{t .Language "admin.cluster_nodes.settings"}}</a>
+      <a class="btn" href="{{path $ (printf "/server/%v/nodes/remove" .AdminPath)}}">{{t .Language "admin.cluster_nodes.remove"}}</a>
+    </nav>
+    <section class="section-card" aria-labelledby="cluster-node-list-heading">
+      <h2 id="cluster-node-list-heading">{{t .Language "admin.cluster_nodes.title"}}</h2>
+      {{if .Nodes}}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th scope="col">{{t .Language "admin.cluster_nodes.display_name"}}</th><th scope="col">{{t .Language "admin.cluster_nodes.hostname"}}</th><th scope="col">{{t .Language "admin.cluster_nodes.status"}}</th><th scope="col">{{t .Language "admin.cluster_nodes.version"}}</th><th scope="col">{{t .Language "admin.cluster_nodes.last_seen"}}</th><th scope="col"></th></tr></thead>
+            <tbody>
+              {{range .Nodes}}
+                <tr>
+                  <td>{{.DisplayName}}</td>
+                  <td><code class="long-string">{{.Hostname}}</code></td>
+                  <td><span class="{{if eq .StatusKey "healthy"}}status-healthy{{else}}status-unhealthy{{end}}">{{.Status}}</span></td>
+                  <td>{{.Version}}</td>
+                  <td>{{if .LastHeartbeat}}{{.LastHeartbeat}}{{else}}—{{end}}</td>
+                  <td><a class="btn" href="{{path $ (printf "/server/%v/nodes/%s" $.AdminPath .ID)}}">{{t $.Language "admin.cluster_nodes.open"}}</a></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <p>{{t .Language "admin.cluster_nodes.empty"}}</p>
+      {{end}}
+    </section>
+  {{else if eq .Action "detail"}}
+    <p><a href="{{path $ (printf "/server/%v/nodes" .AdminPath)}}">{{t .Language "admin.cluster_nodes.breadcrumb"}}</a></p>
+    <section class="section-card" aria-labelledby="node-details-heading">
+      <h2 id="node-details-heading">{{t .Language "admin.cluster_nodes.details"}}</h2>
+      <dl class="status-list">
+        <dt>{{t .Language "admin.cluster_nodes.display_name"}}</dt><dd>{{.Node.DisplayName}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.node_id"}}</dt><dd><code class="long-string">{{.Node.ID}}</code></dd>
+        <dt>{{t .Language "admin.cluster_nodes.hostname"}}</dt><dd><code class="long-string">{{.Node.Hostname}}</code></dd>
+        <dt>{{t .Language "admin.cluster_nodes.ip_address"}}</dt><dd><code class="long-string">{{.Node.IPAddress}}</code></dd>
+        <dt>{{t .Language "admin.cluster_nodes.public_url"}}</dt><dd><a class="long-string" href="{{.Node.PublicURL}}">{{.Node.PublicURL}}</a></dd>
+        <dt>{{t .Language "admin.cluster_nodes.status"}}</dt><dd><span class="{{if eq .Node.StatusKey "healthy"}}status-healthy{{else}}status-unhealthy{{end}}">{{.Node.Status}}</span></dd>
+        <dt>{{t .Language "admin.cluster_nodes.version"}}</dt><dd>{{.Node.Version}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.commit"}}</dt><dd><code class="long-string">{{.Node.CommitHash}}</code></dd>
+        <dt>{{t .Language "admin.cluster_nodes.joined_at"}}</dt><dd>{{.Node.JoinedAt}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.last_seen"}}</dt><dd>{{if .Node.LastHeartbeat}}{{.Node.LastHeartbeat}}{{else}}—{{end}}</dd>
+      </dl>
+    </section>
+    <section class="section-card" aria-labelledby="node-system-heading">
+      <h2 id="node-system-heading">{{t .Language "admin.cluster_nodes.cpu"}}, {{t .Language "admin.cluster_nodes.memory"}}, {{t .Language "admin.cluster_nodes.disk"}}</h2>
+      <dl class="status-list">
+        <dt>{{t .Language "admin.cluster_nodes.cpu"}}</dt><dd>{{if .Node.CPUPercent}}{{.Node.CPUPercent}}{{else}}—{{end}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.memory"}}</dt><dd>{{if .Node.MemoryUsed}}{{.Node.MemoryUsed}} / {{.Node.MemoryTotal}}{{else}}—{{end}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.disk"}}</dt><dd>{{if .Node.DiskUsed}}{{.Node.DiskUsed}} / {{.Node.DiskTotal}}{{else}}—{{end}}</dd>
+      </dl>
+    </section>
+    <section class="section-card" aria-labelledby="node-services-heading">
+      <h2 id="node-services-heading">{{t .Language "admin.cluster_nodes.database"}} / {{t .Language "admin.cluster_nodes.tor"}}</h2>
+      <dl class="status-list">
+        <dt>{{t .Language "admin.cluster_nodes.database"}}</dt><dd>{{.Node.DatabaseStatus}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.latency"}}</dt><dd>{{if .Node.DatabaseLatency}}{{.Node.DatabaseLatency}}{{else}}—{{end}}</dd>
+        <dt>{{t .Language "admin.cluster_nodes.tor"}}</dt><dd>{{.Node.TorStatus}}{{if .Node.OnionAddress}} <code class="onion-address long-string">{{.Node.OnionAddress}}</code>{{end}}</dd>
+      </dl>
+    </section>
+  {{else if eq .Action "settings"}}
+    <section class="section-card" aria-labelledby="node-settings-heading">
+      <h2 id="node-settings-heading">{{t .Language "admin.cluster_nodes.settings"}}</h2>
+      <p>{{t .Language "admin.cluster_nodes.settings_description"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/nodes/settings" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        {{if not .Joined}}<label class="form-group">{{t .Language "admin.cluster_nodes.node_id"}} <input class="input" name="node_id" value="{{.Identity.ID}}" pattern="[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?" minlength="1" maxlength="63" required></label>{{else}}<p><strong>{{t .Language "admin.cluster_nodes.node_id"}}:</strong> <code class="long-string">{{.Identity.ID}}</code></p>{{end}}
+        <label class="form-group">{{t .Language "admin.cluster_nodes.display_name"}} <input class="input" name="display_name" value="{{.Identity.DisplayName}}" minlength="1" maxlength="80" required></label>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.public_url"}} <input class="input long-string" type="url" name="public_url" value="{{.Identity.PublicURL}}" placeholder="https://node.example.com"></label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.cluster_nodes.save"}}</button>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="cluster-api-key-heading">
+      <h2 id="cluster-api-key-heading">{{t .Language "admin.cluster_nodes.api_key.title"}}</h2>
+      <p>{{t .Language "admin.cluster_nodes.api_key.description"}}</p>
+      <p><strong>{{t .Language "admin.cluster_nodes.api_key.status_label"}}:</strong>
+        {{if not .ClusterAPIKeyKnown}}{{t .Language "admin.cluster_nodes.api_key.unavailable"}}
+        {{else if .ClusterAPIKeyConfigured}}{{t .Language "admin.cluster_nodes.api_key.configured"}}
+        {{else}}{{t .Language "admin.cluster_nodes.api_key.not_configured"}}{{end}}
+      </p>
+      {{if .ClusterAPIKeyConfigured}}
+        <p class="status-banner status-warning" role="status">{{t .Language "admin.cluster_nodes.api_key.warning"}}</p>
+      {{end}}
+      <form method="post" action="{{path $ (printf "/server/%v/nodes/settings" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <input type="hidden" name="api_key_action" value="set">
+        <fieldset>
+          <legend>{{t .Language "admin.cluster_nodes.api_key.replace"}}</legend>
+          <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.new_key"}} <input class="input api-token long-string" type="password" name="api_key" autocomplete="new-password" minlength="64" maxlength="512" required></label>
+          <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+          <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.totp_code"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label>
+          <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label>
+          <label class="form-group">{{tf .Language "admin.cluster_nodes.api_key.type_confirmation" "confirmation" "SET CLUSTER API KEY"}} <input class="input" name="api_key_confirm" autocomplete="off" required></label>
+          <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.reason"}} <textarea class="input" name="reason" minlength="10" maxlength="500" required></textarea></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.cluster_nodes.api_key.replace"}}</button>
+        </fieldset>
+      </form>
+      {{if .ClusterAPIKeyConfigured}}
+        <form method="post" action="{{path $ (printf "/server/%v/nodes/settings" .AdminPath)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="api_key_action" value="remove">
+          <fieldset>
+            <legend>{{t .Language "admin.cluster_nodes.api_key.remove"}}</legend>
+            <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+            <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.totp_code"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label>
+            <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label>
+            <label class="form-group">{{tf .Language "admin.cluster_nodes.api_key.type_confirmation" "confirmation" "REMOVE CLUSTER API KEY"}} <input class="input" name="api_key_confirm" autocomplete="off" required></label>
+            <label class="form-group">{{t .Language "admin.cluster_nodes.api_key.reason"}} <textarea class="input" name="reason" minlength="10" maxlength="500" required></textarea></label>
+            <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.cluster_nodes.api_key.remove"}}</button>
+          </fieldset>
+        </form>
+      {{end}}
+    </section>
+  {{else if eq .Action "add"}}
+    <section class="section-card" aria-labelledby="add-node-heading">
+      <h2 id="add-node-heading">{{t .Language "admin.cluster_nodes.add"}}</h2>
+      <p>{{t .Language "admin.cluster_nodes.add_description"}}</p>
+      {{if not .TokenReady}}<p class="status-banner status-warning" role="status">{{t .Language "admin.cluster_nodes.message.not-ready"}}</p>{{end}}
+      {{if .Token}}
+        <div class="status-banner status-warning" role="status"><p>{{t .Language "admin.cluster_nodes.token_once"}}</p><p>{{t .Language "admin.cluster_nodes.token_expires"}}: {{.TokenExpiry}}</p><p>{{t .Language "admin.cluster_nodes.token_url"}}: <code id="cluster-primary-url" class="long-string">{{.PrimaryURL}}</code> <button class="btn btn-secondary copy-btn" type="button" data-copy="cluster-primary-url">{{t .Language "common.copy"}}</button></p><p>{{t .Language "admin.cluster_nodes.token_admin_path"}}: <code>{{.AdminPath}}</code></p><p><code id="cluster-join-token" class="api-token long-string">{{.Token}}</code> <button class="btn btn-secondary copy-btn" type="button" data-copy="cluster-join-token">{{t .Language "common.copy"}}</button></p><p class="copy-feedback" data-copy-feedback aria-live="polite"></p></div>
+      {{end}}
+      <form method="post" action="{{path $ (printf "/server/%v/nodes/add" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <fieldset{{if not .TokenReady}} disabled{{end}}>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.token_hostname"}} <input class="input" name="hostname" autocomplete="hostname" maxlength="253" required></label>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.token_label"}} <input class="input" name="label" maxlength="80"></label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.cluster_nodes.generate"}}</button>
+        </fieldset>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="join-node-heading">
+      <h2 id="join-node-heading">{{t .Language "admin.cluster_nodes.join"}}</h2>
+      <p>{{t .Language "admin.cluster_nodes.join_description"}}</p>
+      <p class="status-banner status-warning" role="status">{{t .Language "admin.cluster_nodes.message.not-available"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/nodes/add/join" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <fieldset disabled>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.primary_url"}} <input class="input long-string" type="url" name="primary_url" placeholder="https://node.example.com" required></label>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.primary_admin_path"}} <input class="input" name="primary_admin_path" value="administration" pattern="[A-Za-z0-9_-]{1,64}" maxlength="64" required></label>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.join_token"}} <input class="input api-token long-string" name="join_token" autocomplete="off" required></label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.cluster_nodes.join"}}</button>
+        </fieldset>
+      </form>
+    </section>
+  {{else if eq .Action "remove"}}
+    <section class="section-card" aria-labelledby="remove-node-heading">
+      <h2 id="remove-node-heading">{{t .Language "admin.cluster_nodes.remove"}}</h2>
+      <p>{{t .Language "admin.cluster_nodes.leave_description"}}</p>
+      <p class="status-banner status-warning" role="status">{{t .Language "admin.cluster_nodes.message.not-available"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/nodes/remove" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <fieldset disabled>
+        <label class="form-group">{{t .Language "admin.cluster_nodes.confirm_leave"}} <input class="input" name="confirm" pattern="LEAVE" required autocomplete="off"></label>
+        <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.cluster_nodes.remove_node"}}</button>
+        </fieldset>
+      </form>
+    </section>
+  {{end}}
+</div>
+{{end}}
+{{template "layout/admin" .}}

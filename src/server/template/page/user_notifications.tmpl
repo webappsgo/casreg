@@ -1,0 +1,69 @@
+{{define "user_notifications"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <nav class="breadcrumb" aria-label="{{t .Language "notifications.center.breadcrumb"}}">
+      <ol><li><a href="{{path $ "/users"}}">{{t .Language "common.profile"}}</a></li><li aria-current="page">{{t .Language "notifications.center.title"}}</li></ol>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "notifications.center.title"}}</h1>
+      <p class="page-lead">{{t .Language "notifications.center.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status" aria-live="polite">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert" aria-live="assertive">{{.Error}}</p>{{end}}
+    <section class="section-card stack" aria-labelledby="notification-history-heading">
+      <h2 id="notification-history-heading">{{t .Language "notifications.center.history"}}</h2>
+      <p data-unread-total="{{.UnreadCount}}">{{tf .Language "notifications.center.unread_count" "count" .UnreadCount}}</p>
+      <div class="form-actions">
+        {{if .UnreadCount}}
+        <form method="post" action="{{path $ "/users/notifications/read-all"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "notifications.center.mark_all"}}</button>
+        </form>
+        {{end}}
+        <details>
+          <summary class="btn btn-danger">{{t .Language "notifications.center.clear"}}</summary>
+          <dialog open aria-labelledby="clear-notifications-heading">
+            <div class="stack">
+              <h3 id="clear-notifications-heading">{{t .Language "notifications.center.clear_confirm_title"}}</h3>
+              <p>{{t .Language "notifications.center.clear_confirm_body"}}</p>
+              <div class="form-actions">
+                <form method="post" action="{{path $ "/users/notifications/clear"}}">
+                  <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+                  <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "notifications.center.confirm_clear"}}</button>
+                </form>
+                <a class="btn btn-secondary" href="{{path $ "/users/notifications"}}">{{t .Language "notifications.center.cancel"}}</a>
+              </div>
+            </div>
+          </dialog>
+        </details>
+      </div>
+      {{if .Rows}}
+      <ol class="notification-list">
+        {{range .Rows}}
+        <li class="notification-item{{if not .Read}} unread{{end}}">
+          <article aria-labelledby="notification-title-{{.ID}}">
+            <h3 id="notification-title-{{.ID}}">
+              {{if .Link}}<a href="{{path $ .Link}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}
+            </h3>
+            <p>{{.Message}}</p>
+            <p><span class="badge">{{.Severity}}</span> <time datetime="{{.CreatedAt}}">{{.Timestamp}}</time></p>
+            {{if not .Read}}
+            <form method="post" action="{{path $ .ReadPath}}">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <input type="hidden" name="return_to" value="{{if .Link}}{{.Link}}{{else}}/users/notifications{{end}}">
+              <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "notifications.center.mark_read"}}</button>
+            </form>
+            {{end}}
+          </article>
+        </li>
+        {{end}}
+      </ol>
+      {{else}}
+      <div class="empty-state">
+        <h3 class="empty-state-title">{{t .Language "notifications.center.empty_title"}}</h3>
+        <p class="empty-state-message">{{t .Language "notifications.center.empty"}}</p>
+      </div>
+      {{end}}
+    </section>
+  </div>
+{{end}}

@@ -1,0 +1,23 @@
+{{define "content"}}
+  <div class="container container-sm">
+    <header class="page-header">
+      <h1 class="page-title">{{.Title}}</h1>
+      <p class="page-lead">{{.Description}}</p>
+    </header>
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="ldap-login-heading">
+      <h2 id="ldap-login-heading">{{.ProviderName}}</h2>
+      <form method="post" action="{{path $ (printf "/server/auth/ldap/%v" .ProviderID)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="username">{{t .Language "auth.pages.username"}}
+          <input class="input" id="username" name="username" value="{{.Username}}" autocomplete="username" required autofocus>
+        </label>
+        <label class="form-group" for="password">{{t .Language "auth.pages.password"}}
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.sign_in"}}</button>
+      </form>
+    </section>
+  </div>
+{{end}}
+{{template "layout/public" .}}

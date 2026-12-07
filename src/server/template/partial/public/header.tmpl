@@ -1,0 +1,10 @@
+{{define "partial/public/header"}}
+  {{$themeLabel := t .Language "common.dark"}}
+  {{if eq .Theme "light"}}{{$themeLabel = t .Language "common.light"}}{{else if eq .Theme "auto"}}{{$themeLabel = t .Language "common.automatic"}}{{end}}
+  <header class="site-header">
+    <a class="site-brand" href="{{path $ "/"}}">{{.ApplicationName}}</a>
+    {{template "partial/public/nav" .}}
+    <label for="nav-toggle" class="nav-toggle" aria-label="{{t .Language "common.toggle_navigation"}}">☰</label>
+    {{if .SignedIn}}{{template "partial/public/actions_user" .}}{{else}}{{template "partial/public/actions_guest" .}}{{end}}
+  </header>
+{{end}}

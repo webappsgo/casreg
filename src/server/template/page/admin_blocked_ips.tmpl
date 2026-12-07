@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.ip_security.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.ip_security.blocked_title"}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{t .Language "admin.ip_security.blocked_title"}}</h1><p class="page-lead">{{t .Language "admin.ip_security.blocked_description"}}</p></header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+  {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+  <nav class="section-card" aria-label="{{t .Language "admin.ip_security.breadcrumb"}}"><a class="btn" href="{{path $ (printf "/server/%v/security/allowlist" .AdminPath)}}">{{t .Language "admin.ip_security.allowlist_title"}}</a><a class="btn" href="{{path $ (printf "/server/%v/security/locked-accounts" .AdminPath)}}">{{t .Language "admin.ip_security.locked_title"}}</a><a class="btn" href="{{path $ (printf "/api/%v/server/%v/security/blocked-ips/export" .APIVersion .AdminPath)}}">{{t .Language "admin.ip_security.export"}}</a></nav>
+  <section class="section-card" aria-labelledby="blocked-add-heading"><h2 id="blocked-add-heading">{{t .Language "admin.ip_security.add_block"}}</h2>
+    <form method="post" action="{{path $ (printf "/server/%v/security/blocked-ips" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group">{{t .Language "admin.ip_security.ip"}} <input class="input long-string" name="ip" autocomplete="off" inputmode="url" maxlength="64" required></label>
+      <label class="form-group">{{t .Language "admin.ip_security.reason"}} <input class="input" name="reason" maxlength="500"></label>
+      <label class="form-group">{{t .Language "admin.ip_security.duration"}} <input class="input" name="duration" placeholder="24h" pattern="[1-9][0-9]*(m|h|d)" aria-describedby="block-duration-help"></label>
+      <p id="block-duration-help">{{t .Language "admin.ip_security.duration_help"}}</p>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.ip_security.add_block"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="blocked-list-heading"><h2 id="blocked-list-heading">{{t .Language "admin.ip_security.blocked_title"}}</h2>
+    {{if .Expired}}<p role="status">{{t .Language "admin.ip_security.expired_count"}}: {{.Expired}}</p><form method="post" action="{{path $ (printf "/server/%v/security/blocked-ips/expired/delete" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.ip_security.purge_expired"}}</button></form>{{end}}
+    {{if .Blocks}}
+      <form id="blocked-bulk-form" method="post" action="{{path $ (printf "/server/%v/security/blocked-ips/bulk" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="action" value="unblock"></form>
+      <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.ip_security.blocked_title"}}</caption><thead><tr><th scope="col">{{t .Language "admin.ip_security.select"}}</th><th scope="col">{{t .Language "admin.ip_security.ip"}}</th><th scope="col">{{t .Language "admin.ip_security.reason"}}</th><th scope="col">{{t .Language "admin.ip_security.blocked_at"}}</th><th scope="col">{{t .Language "admin.ip_security.expires_at"}}</th><th scope="col">{{t .Language "admin.ip_security.actions"}}</th></tr></thead><tbody>
+      {{range .Blocks}}<tr><td><input type="checkbox" form="blocked-bulk-form" name="ip" value="{{.Network}}" aria-label="{{t $.Language "admin.ip_security.select_ip"}} {{.Network}}"></td><th scope="row"><a href="{{path $ (printf "/server/%v/security/blocked-ips/%s" $.AdminPath (ipPath .Network))}}"><code class="ip-address long-string">{{.Network}}</code></a></th><td>{{.Reason}}</td><td>{{formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .BlockedAt}}</td><td>{{if .ExpiresAt}}{{formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .ExpiresAt}}{{else}}{{t $.Language "admin.ip_security.permanent"}}{{end}}</td><td>
+        <form method="post" action="{{path $ (printf "/server/%v/security/blocked-ips/%s/delete" $.AdminPath (ipPath .Network))}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.ip_security.unblock"}}</button></form>
+        {{if .ExpiresAt}}<form method="post" action="{{path $ (printf "/server/%v/security/blocked-ips/%s/extend" $.AdminPath (ipPath .Network))}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><label>{{t $.Language "admin.ip_security.duration"}} <input class="input" name="duration" placeholder="24h" pattern="[1-9][0-9]*(m|h|d)" required></label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.ip_security.extend"}}</button></form><form method="post" action="{{path $ (printf "/server/%v/security/blocked-ips/%s/permanent" $.AdminPath (ipPath .Network))}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.ip_security.make_permanent"}}</button></form>{{end}}
+      </td></tr>{{end}}
+      </tbody></table></div><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' form="blocked-bulk-form">{{t .Language "admin.ip_security.bulk_unblock"}}</button>
+    {{else}}<p>{{t .Language "admin.ip_security.no_blocks"}}</p>{{end}}
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

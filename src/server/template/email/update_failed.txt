@@ -1,0 +1,6 @@
+Subject: Update Failed - {app_name}
+---
+The {app_name} update to version {version} failed. The current server remains running.
+
+Reason: {error}
+Time: {timestamp}

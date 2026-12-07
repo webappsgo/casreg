@@ -1,0 +1,155 @@
+{{define "content"}}
+<div class="container container-lg">
+    <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{if eq .CurrentPage "notifications"}}{{t .Language "admin.configuration.notifications.title"}}{{else}}{{.Title}}{{end}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{if eq .CurrentPage "notifications"}}{{t .Language "admin.configuration.notifications.title"}}{{else}}{{.Title}}{{end}}</h1><p class="page-lead">{{if eq .CurrentPage "notifications"}}{{t .Language "admin.configuration.notifications.description"}}{{else}}{{.Description}}{{end}}</p></header>
+    {{if eq .CurrentPage "notifications"}}<p>{{t .Language "admin.configuration.notifications.help"}}</p>{{end}}
+    {{if eq .CurrentPage "security"}}<p>{{t .Language "admin.configuration.security_note"}} <a href="{{path $ (printf "/server/%v/%v/profile/security" .AdminPath .Admin)}}">{{t .Language "admin.configuration.account_security"}}</a>. {{t .Language "admin.configuration.authentication_summary"}} <a href="{{path $ (printf "/server/%v/security/auth" .AdminPath)}}">{{t .Language "admin.configuration.authentication_page"}}</a>.</p><nav aria-label="Security controls"><a href="{{path $ (printf "/server/%v/security/blocked-ips" .AdminPath)}}">{{t .Language "admin.ip_security.blocked_title"}}</a> · <a href="{{path $ (printf "/server/%v/security/allowlist" .AdminPath)}}">{{t .Language "admin.ip_security.allowlist_title"}}</a> · <a href="{{path $ (printf "/server/%v/security/locked-accounts" .AdminPath)}}">{{t .Language "admin.ip_security.locked_title"}}</a></nav>{{end}}
+    {{if eq .CurrentPage "auth"}}<p>{{t .Language "admin.configuration.manage_two_factor"}} <a href="{{path $ (printf "/server/%v/%v/profile/security" .AdminPath .Admin)}}">{{t .Language "admin.configuration.account_security"}}</a>.</p>{{end}}
+    {{if eq .CurrentPage "profile"}}<p><a class="btn btn-primary" href="{{path $ (printf "/server/%v/%v/profile/security" .AdminPath .Admin)}}">{{t .Language "admin.configuration.manage_security"}}</a> <a class="btn" href="{{path $ (printf "/server/%v/%v/preferences" .AdminPath .Admin)}}">{{t .Language "admin.configuration.manage_appearance"}}</a></p>{{end}}
+    {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="configuration-heading">
+      <h2 id="configuration-heading">{{if eq .CurrentPage "profile"}}{{t .Language "admin.configuration.account_details"}}{{else if eq .CurrentPage "notifications"}}{{t .Language "admin.configuration.notifications.settings_heading"}}{{else if or (eq .CurrentPage "settings") (eq .CurrentPage "branding") (eq .CurrentPage "privacy") (eq .CurrentPage "updates")}}{{t .Language "common.settings"}}{{else}}{{t .Language "admin.configuration.current_configuration"}}{{end}}</h2>
+      {{if or (eq .CurrentPage "settings") (eq .CurrentPage "branding") (eq .CurrentPage "privacy") (eq .CurrentPage "updates") (eq .CurrentPage "notifications") (eq .CurrentPage "auth")}}
+      <form method="post" action="{{if eq .CurrentPage "auth"}}{{path $ (printf "/server/%v/security/auth" .AdminPath)}}{{else}}{{path $ (printf "/server/%v/%v" .AdminPath .CurrentPage)}}{{end}}"{{if eq .CurrentPage "branding"}} enctype="multipart/form-data"{{end}}>
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        {{range .EditableSettings}}
+        <div class="form-group">
+          {{if eq .Type "toggle"}}
+          <label for="setting-{{.Name}}">{{if eq $.CurrentPage "notifications"}}{{t $.Language .Label}}{{else}}{{.Label}}{{end}}</label>
+          <input type="hidden" name="{{.Name}}" value="0">
+          <input class="input" id="setting-{{.Name}}" name="{{.Name}}" type="checkbox" value="1" {{if eq .Value "1"}}checked{{end}}>
+          {{else if or (eq .Type "select") (eq .Type "select-theme") (eq .Type "select-update-channel") (eq .Type "select-notification-days") (eq .Type "select-twitter-card")}}
+          <label for="setting-{{.Name}}">{{if eq $.CurrentPage "notifications"}}{{t $.Language .Label}}{{else}}{{.Label}}{{end}}</label>
+          <select class="input" id="setting-{{.Name}}" name="{{.Name}}" required>
+            {{if eq .Type "select-notification-days"}}
+            <option value="7" {{if eq .Value "7"}}selected{{end}}>{{t $.Language "admin.configuration.notifications.days_7"}}</option>
+            <option value="3" {{if eq .Value "3"}}selected{{end}}>{{t $.Language "admin.configuration.notifications.days_3"}}</option>
+            <option value="1" {{if eq .Value "1"}}selected{{end}}>{{t $.Language "admin.configuration.notifications.day_1"}}</option>
+            {{else if eq .Type "select-update-channel"}}
+            <option value="stable" {{if eq .Value "stable"}}selected{{end}}>{{t $.Language "admin.configuration.stable"}}</option>
+            <option value="beta" {{if eq .Value "beta"}}selected{{end}}>{{t $.Language "admin.configuration.beta"}}</option>
+            <option value="devel" {{if eq .Value "devel"}}selected{{end}}>{{t $.Language "admin.configuration.development"}}</option>
+            {{else if eq .Type "select-theme"}}
+            <option value="auto" {{if eq .Value "auto"}}selected{{end}}>Automatic</option>
+            <option value="dark" {{if eq .Value "dark"}}selected{{end}}>Dark</option>
+            <option value="light" {{if eq .Value "light"}}selected{{end}}>Light</option>
+            {{else if eq .Type "select-twitter-card"}}
+            <option value="summary" {{if eq .Value "summary"}}selected{{end}}>Summary</option>
+            <option value="summary_large_image" {{if eq .Value "summary_large_image"}}selected{{end}}>Summary with large image</option>
+            {{else}}
+            <option value="production" {{if eq .Value "production"}}selected{{end}}>{{t $.Language "admin.configuration.production"}}</option>
+            <option value="development" {{if eq .Value "development"}}selected{{end}}>{{t $.Language "admin.configuration.development"}}</option>
+            <option value="debug" {{if eq .Value "debug"}}selected{{end}}>{{t $.Language "admin.configuration.debug"}}</option>
+            {{end}}
+          </select>
+          {{else if eq .Type "textarea"}}
+          <label for="setting-{{.Name}}">{{if eq $.CurrentPage "notifications"}}{{t $.Language .Label}}{{else}}{{.Label}}{{end}}</label>
+          <textarea class="input" id="setting-{{.Name}}" name="{{.Name}}" rows="4" maxlength="4000">{{.Value}}</textarea>
+          {{else if eq .Type "keyvalue"}}
+          <label for="setting-{{.Name}}">{{.Label}}</label>
+          <textarea class="input" id="setting-{{.Name}}" name="{{.Name}}" rows="6" maxlength="8192" aria-describedby="setting-help-{{.Name}}">{{.Value}}</textarea>
+          <p id="setting-help-{{.Name}}">{{.Description}}</p>
+          {{else if eq .Type "file"}}
+          <label for="setting-{{.Name}}">{{.Label}}</label>
+          <input class="input" id="setting-{{.Name}}" name="{{.Name}}" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/svg+xml" aria-describedby="setting-help-{{.Name}}">
+          {{if .Value}}<p>Current value: <code>{{.Value}}</code></p>{{end}}
+          <p id="setting-help-{{.Name}}">{{.Description}}</p>
+          {{else if eq .Type "color"}}
+          <label for="setting-{{.Name}}">{{if eq $.CurrentPage "notifications"}}{{t $.Language .Label}}{{else}}{{.Label}}{{end}}</label>
+          <input class="input" id="setting-{{.Name}}" name="{{.Name}}" type="text" value="{{.Value}}" pattern="^#[0-9A-Fa-f]{6}$|^$" maxlength="7">
+          {{else if eq .Type "tags"}}
+          <label for="setting-{{.Name}}">{{.Label}}</label>
+          <input class="input" id="setting-{{.Name}}" name="{{.Name}}" type="text" value="{{.Value}}" maxlength="8192" aria-describedby="setting-help-{{.Name}}">
+          <p id="setting-help-{{.Name}}">{{.Description}}</p>
+          {{else}}
+          <label for="setting-{{.Name}}">{{if eq $.CurrentPage "notifications"}}{{t $.Language .Label}}{{else}}{{.Label}}{{end}}</label>
+          <input class="input" id="setting-{{.Name}}" name="{{.Name}}" type="{{if eq .Type "number"}}number{{else if eq .Name "seo.canonical"}}url{{else}}text{{end}}" value="{{.Value}}" {{if eq .Type "number"}}{{if eq $.CurrentPage "auth"}}min="8" max="256"{{else}}min="0" max="365"{{end}}{{end}} {{if eq .Name "seo.title_separator"}}maxlength="8"{{end}} {{if or (eq .Name "port") (eq .Name "mode") (eq .Name "address") (eq .Name "title") (eq .Name "password.min_length")}}required{{end}}>
+          {{end}}
+          {{if and (ne .Type "file") (ne .Type "tags") (ne .Type "keyvalue")}}<p>{{if eq $.CurrentPage "notifications"}}{{t $.Language .Description}}{{else}}{{.Description}}{{end}}</p>{{end}}
+        </div>
+        {{end}}
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button>
+      </form>
+      {{if eq .CurrentPage "auth"}}<h3>{{t .Language "admin.configuration.current_configuration"}}</h3><dl class="metadata-list">{{range .Fields}}<dt>{{.Label}}</dt><dd>{{.Value}}<p>{{.Description}}</p></dd>{{end}}</dl>{{end}}
+      {{else}}
+      <dl class="metadata-list">{{range .Fields}}<dt>{{.Label}}</dt><dd>{{.Value}}<p>{{.Description}}</p></dd>{{end}}</dl>
+      {{end}}
+    </section>
+    {{if eq .CurrentPage "updates"}}<section class="section-card" aria-labelledby="update-actions-heading">
+      <h2 id="update-actions-heading">Server update actions</h2>
+      <p>Running version: <strong>{{.UpdateCurrentVersion}}</strong>. Channel: <strong>{{.UpdateChannel}}</strong>.</p>
+      {{if .UpdateAvailable}}<p role="status">Update {{.UpdateLatestVersion}} is available.</p>{{else}}<p>No newer release is recorded. Check for updates to refresh this result.</p>{{end}}
+      <form method="post" action="{{path $ (printf "/server/%v/updates/check" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Check for updates</button>
+      </form>
+      {{if and .UpdateAvailable (not .UpdateDismissed)}}<form method="post" action="{{path $ (printf "/server/%v/updates/apply" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label for="update-confirm">Type UPDATE to stage and apply version {{.UpdateLatestVersion}}</label>
+        <input class="input" id="update-confirm" name="confirm" autocomplete="off" required>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Apply update</button>
+      </form>{{end}}
+      {{if and .UpdateAvailable (not .UpdateDismissed)}}<form method="post" action="{{path $ (printf "/server/%v/updates/dismiss" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <input type="hidden" name="version" value="{{.UpdateLatestVersion}}">
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Dismiss this update</button>
+      </form>{{end}}
+      <form method="post" action="{{path $ (printf "/server/%v/restart" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label for="server-restart-confirm">Type RESTART to restart this server</label>
+        <input class="input" id="server-restart-confirm" name="confirm" autocomplete="off" required>
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Restart server</button>
+      </form>
+    </section>{{end}}
+    {{if eq .CurrentPage "profile"}}<section class="section-card" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">{{t .Language "admin.configuration.profile_email_heading"}}</h2>
+      <p>{{t .Language "admin.configuration.profile_email_help"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/%v/profile" .AdminPath .Admin)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="profile-username">{{t .Language "admin.configuration.descriptions.username"}} <input class="input" id="profile-username" name="username" value="{{.Admin}}" autocomplete="username" minlength="2" maxlength="39" required></label>
+        <label class="form-group" for="profile-email">{{t .Language "admin.configuration.descriptions.account_email"}} <input class="input" id="profile-email" name="email" type="email" value="{{.Email}}" maxlength="320" autocomplete="email" required></label>
+        <p>{{if .EmailVerified}}{{t .Language "admin.configuration.account_email_verified"}}{{else}}{{t .Language "admin.configuration.account_email_unverified"}}{{end}}</p>
+        <label class="form-group" for="profile-notification-email">{{t .Language "admin.configuration.descriptions.notification_email"}} <input class="input" id="profile-notification-email" name="notification_email" type="email" value="{{.NotificationEmail}}" maxlength="320" autocomplete="email"></label>
+        <p>{{if .NotificationEmail}}{{if .NotificationVerified}}{{t .Language "admin.configuration.notification_email_verified"}}{{else}}{{t .Language "admin.configuration.notification_email_unverified"}}{{end}}{{else}}{{t .Language "admin.configuration.using_account_email"}}{{end}}</p>
+        <label class="form-group"><input type="checkbox" name="use_account_email" value="on" {{if .UseAccountEmail}}checked{{end}}> {{t .Language "admin.configuration.use_account_email"}}</label>
+        <label class="form-group" for="profile-current-password">{{t .Language "admin.configuration.current_password"}} <input class="input" id="profile-current-password" name="current_password" type="password" autocomplete="current-password"></label>
+        {{if .TOTPEnabled}}<label class="form-group" for="profile-totp-code">{{t .Language "admin.configuration.two_factor_code_or_recovery_key"}} <input class="input" id="profile-totp-code" name="totp_code" autocomplete="one-time-code"></label>{{end}}
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.configuration.save_profile"}}</button>
+      </form>
+    </section>{{end}}
+    {{if eq .CurrentPage "profile"}}<section class="section-card" aria-labelledby="profile-token-heading">
+      <h2 id="profile-token-heading">{{t .Language "admin.profile_token.heading"}}</h2>
+      <p>{{t .Language "admin.profile_token.description"}}</p>
+      {{if .RevealedToken}}<div class="status-banner status-healthy" role="status"><p>{{t .Language "admin.profile_token.one_time_warning"}}</p><label for="profile-revealed-token">{{t .Language "admin.profile_token.new_token_label"}}</label><input class="input api-token long-string" id="profile-revealed-token" type="text" dir="ltr" value="{{.RevealedToken}}" readonly autocomplete="off" spellcheck="false"></div>{{end}}
+      <form method="post" action="{{path $ (printf "/server/%v/%v/profile/token" .AdminPath .Admin)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="profile-token-current-password">{{t .Language "admin.configuration.current_password"}} <input class="input" id="profile-token-current-password" name="current_password" type="password" autocomplete="current-password" required></label>
+        {{if .TOTPEnabled}}<label class="form-group" for="profile-token-totp">{{t .Language "admin.configuration.two_factor_code_or_recovery_key"}} <input class="input" id="profile-token-totp" name="totp_code" autocomplete="one-time-code" required></label>{{end}}
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.profile_token.create_button"}}</button>
+      </form>
+      <h3>{{t .Language "admin.profile_token.existing_tokens_heading"}}</h3>
+      <p>{{t .Language "admin.profile_token.existing_tokens_help"}}</p>
+      <form method="post" action="{{path $ (printf "/server/%v/%v/profile/token/existing" .AdminPath .Admin)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="profile-existing-token">{{t .Language "admin.profile_token.existing_token_label"}} <input class="input api-token long-string" id="profile-existing-token" name="existing_token" type="text" dir="ltr" autocomplete="off" spellcheck="false" required></label>
+        <label class="form-group" for="profile-existing-current-password">{{t .Language "admin.configuration.current_password"}} <input class="input" id="profile-existing-current-password" name="current_password" type="password" autocomplete="current-password" required></label>
+        {{if .TOTPEnabled}}<label class="form-group" for="profile-existing-totp">{{t .Language "admin.configuration.two_factor_code_or_recovery_key"}} <input class="input" id="profile-existing-totp" name="totp_code" autocomplete="one-time-code" required></label>{{end}}
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.profile_token.adopt_button"}}</button>
+      </form>
+    </section>{{end}}
+    {{if eq .CurrentPage "profile"}}<section class="section-card" aria-labelledby="password-heading">
+      <h2 id="password-heading">{{t .Language "admin.configuration.change_password"}}</h2>
+      <form method="post" action="{{path $ (printf "/server/%v/%v/profile/password" .AdminPath .Admin)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label for="current-password">{{t .Language "admin.configuration.current_password"}}</label>
+        <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+        <label for="new-password">{{t .Language "admin.configuration.new_password"}}</label>
+        <input id="new-password" name="new_password" type="password" autocomplete="new-password" required>
+        <label for="new-password-confirm">{{t .Language "admin.configuration.confirm_new_password"}}</label>
+        <input id="new-password-confirm" name="new_password_confirm" type="password" autocomplete="new-password" required>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.configuration.change_password"}}</button>
+      </form>
+    </section>{{end}}
+  </div>
+{{end}}
+{{template "layout/admin" .}}

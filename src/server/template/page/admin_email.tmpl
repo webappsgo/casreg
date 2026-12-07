@@ -1,0 +1,65 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-md">
+    <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}">
+      <a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "admin.email.title"}}</h1>
+      <p class="page-lead">{{t .Language "admin.email.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="notice" role="status" aria-live="polite">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="error" role="alert" aria-live="assertive">{{.Error}}</p>{{end}}
+    <section class="section-card stack" aria-labelledby="email-status-heading">
+      <h2 id="email-status-heading">{{t .Language "admin.email.status_heading"}}</h2>
+      <p role="status">{{if .Available}}{{t .Language "admin.email.status_available"}}{{else}}{{t .Language "admin.email.status_unavailable"}}{{end}}</p>
+      <p>{{if .SMTPPasswordConfigured}}{{t .Language "admin.email.password_configured"}}{{else}}{{t .Language "admin.email.password_unconfigured"}}{{end}}</p>
+    </section>
+    <section class="section-card stack" aria-labelledby="smtp-settings-heading">
+      <h2 id="smtp-settings-heading">{{t .Language "admin.email.settings_heading"}}</h2>
+      <p>{{t .Language "admin.email.settings_help"}}</p>
+      <form class="stack" method="post" action="{{path $ (printf "/server/%v/email" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="smtp-host">{{t .Language "admin.email.host"}}
+          <input class="input" id="smtp-host" name="server.notifications.email.smtp.host" type="text" value="{{.SMTPHost}}" autocomplete="url" maxlength="253">
+        </label>
+        <label class="form-group" for="smtp-port">{{t .Language "admin.email.port"}}
+          <input class="input" id="smtp-port" name="server.notifications.email.smtp.port" type="number" min="1" max="65535" value="{{.SMTPPort}}" inputmode="numeric" required>
+        </label>
+        <label class="form-group" for="smtp-username">{{t .Language "admin.email.username"}}
+          <input class="input" id="smtp-username" name="server.notifications.email.smtp.username" type="text" value="{{.SMTPUsername}}" autocomplete="username" maxlength="320">
+        </label>
+        <label class="form-group" for="smtp-password">{{t .Language "admin.email.password"}}
+          <input class="input" id="smtp-password" name="server.notifications.email.smtp.password" type="password" value="" autocomplete="new-password" aria-describedby="smtp-password-status">
+        </label>
+        <p id="smtp-password-status">{{if .SMTPPasswordConfigured}}{{t .Language "admin.email.password_help_configured"}}{{else}}{{t .Language "admin.email.password_help_unconfigured"}}{{end}} {{t .Language "admin.email.password_never_displayed"}}</p>
+        <label class="form-group" for="smtp-tls">{{t .Language "admin.email.security"}}
+          <select class="input" id="smtp-tls" name="server.notifications.email.smtp.tls">
+            <option value="auto"{{if eq .SMTPTLS "auto"}} selected{{end}}>{{t .Language "admin.email.tls_auto"}}</option>
+            <option value="starttls"{{if eq .SMTPTLS "starttls"}} selected{{end}}>STARTTLS</option>
+            <option value="tls"{{if eq .SMTPTLS "tls"}} selected{{end}}>TLS</option>
+            <option value="none"{{if eq .SMTPTLS "none"}} selected{{end}}>{{t .Language "admin.email.tls_none"}}</option>
+          </select>
+        </label>
+        <label class="form-group" for="sender-name">{{t .Language "admin.email.sender_name"}}
+          <input class="input" id="sender-name" name="server.notifications.email.from.name" type="text" value="{{.FromName}}" autocomplete="organization-title" maxlength="200">
+        </label>
+        <label class="form-group" for="sender-email">{{t .Language "admin.email.sender_email"}}
+          <input class="input" id="sender-email" name="server.notifications.email.from.email" type="email" value="{{.FromEmail}}" autocomplete="email" maxlength="320" required>
+        </label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.email.save"}}</button></div>
+      </form>
+    </section>
+    <section class="section-card stack" aria-labelledby="test-email-heading">
+      <h2 id="test-email-heading">{{t .Language "admin.email.test_heading"}}</h2>
+      <p>{{t .Language "admin.email.test_description"}}</p>
+      <form class="stack" method="post" action="{{path $ (printf "/server/%v/email/test" .AdminPath)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="test-recipient">{{t .Language "admin.email.recipient"}}
+          <input class="input" id="test-recipient" name="to" type="email" value="{{.TestRecipient}}" autocomplete="email" maxlength="320" required>
+        </label>
+        <div class="form-actions"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.email.send_test"}}</button></div>
+      </form>
+    </section>
+  </div>
+{{end}}

@@ -1,0 +1,9 @@
+Subject: Maintenance Recovered - {app_name}
+---
+{app_name} ({fqdn}) has left maintenance mode.
+
+Cause: {recovery_cause}
+Recovered: {recovery_time}
+Status: {status}
+
+{app_url}

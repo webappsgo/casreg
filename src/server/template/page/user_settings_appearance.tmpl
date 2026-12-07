@@ -1,0 +1,19 @@
+{{define "user_settings_appearance.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}"><ol><li><a href="{{path $ "/users/settings"}}">{{t .Language "common.settings"}}</a></li><li aria-current="page">{{t .Language "common.appearance"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.appearance.title"}}</h1><p class="page-lead">{{t .Language "user_account.appearance.description"}}</p></header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    <form method="POST" action="{{path $ "/users/settings/appearance"}}" class="section-card" aria-labelledby="appearance-preferences-heading">
+      <h2 id="appearance-preferences-heading">{{t .Language "user_account.appearance.heading"}}</h2>
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="reduce_motion" value="false">
+      <label class="form-group">{{t .Language "user_account.settings.theme"}} <select class="input" name="theme"><option value="dark" {{if eq .Theme "dark"}}selected{{end}}>{{t .Language "user_account.settings.dark"}}</option><option value="light" {{if eq .Theme "light"}}selected{{end}}>{{t .Language "user_account.settings.light"}}</option><option value="auto" {{if eq .Theme "auto"}}selected{{end}}>{{t .Language "user_account.settings.auto"}}</option></select></label>
+      <label class="form-group">{{t .Language "user_account.settings.text_size"}} <select class="input" name="font_size"><option value="small" {{if eq .FontSize "small"}}selected{{end}}>{{t .Language "user_account.settings.small"}}</option><option value="medium" {{if eq .FontSize "medium"}}selected{{end}}>{{t .Language "user_account.settings.medium"}}</option><option value="large" {{if eq .FontSize "large"}}selected{{end}}>{{t .Language "user_account.settings.large"}}</option></select></label>
+      <label class="form-group">{{t .Language "user_account.settings.date_format"}} <select class="input" name="date_format"><option value="auto" {{if eq .DateFormat "auto"}}selected{{end}}>{{t .Language "user_account.settings.auto"}}</option><option value="YYYY-MM-DD" {{if eq .DateFormat "YYYY-MM-DD"}}selected{{end}}>YYYY-MM-DD</option><option value="MM/DD/YYYY" {{if eq .DateFormat "MM/DD/YYYY"}}selected{{end}}>MM/DD/YYYY</option><option value="DD/MM/YYYY" {{if eq .DateFormat "DD/MM/YYYY"}}selected{{end}}>DD/MM/YYYY</option></select></label>
+      <label class="form-group">{{t .Language "user_account.settings.time_format"}} <select class="input" name="time_format"><option value="auto" {{if eq .TimeFormat "auto"}}selected{{end}}>{{t .Language "user_account.settings.auto"}}</option><option value="12h" {{if eq .TimeFormat "12h"}}selected{{end}}>{{t .Language "user_account.settings.12h"}}</option><option value="24h" {{if eq .TimeFormat "24h"}}selected{{end}}>{{t .Language "user_account.settings.24h"}}</option></select></label>
+      <label class="form-group"><input type="checkbox" name="reduce_motion" value="on" {{if .ReduceMotion}}checked{{end}}> {{t .Language "user_account.settings.reduce_motion"}}</label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button><a class="btn btn-secondary" href="{{path $ "/users/settings"}}">{{t .Language "common.cancel"}}</a></div>
+    </form>
+  </div>
+{{end}}

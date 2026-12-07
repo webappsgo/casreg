@@ -4,27 +4,31 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 
-	"github.com/casapps/casreg/src/config"
 	"github.com/sirupsen/logrus"
+	"github.com/webappsgo/casreg/src/config"
+)
+
+type (
+	clientIPContextKey struct{}
+	peerIPContextKey   struct{}
 )
 
 // Default trusted IP ranges (private networks and loopback)
 var defaultTrustedRanges = []string{
-	"127.0.0.1/32",     // IPv4 loopback
-	"::1/128",          // IPv6 loopback
-	"10.0.0.0/8",       // Private IPv4 class A
-	"172.16.0.0/12",    // Private IPv4 class B
-	"192.168.0.0/16",   // Private IPv4 class C
-	"fc00::/7",         // Unique local IPv6 addresses
-	"fe80::/10",        // Link-local IPv6 addresses
+	"127.0.0.0/8",
+	"::1/128",
+	"169.254.0.0/16",
+	"fe80::/10",
+	"fc00::/7",
 }
 
 // ProxyHeaders middleware handles reverse proxy headers and extracts real client IP
 func ProxyHeaders(cfg *config.Config) func(http.Handler) http.Handler {
 	// Parse trusted IP ranges
-	trustedNets := parseTrustedIPs(cfg.Security.TrustedIPs)
+	trustedNets := trustedProxyNets(cfg)
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -41,16 +45,20 @@ func ProxyHeaders(cfg *config.Config) func(http.Handler) http.Handler {
 
 			if isTrusted {
 				// Process proxy headers in order of preference
-				realIP = extractRealIP(r)
+				header := "auto"
+				if cfg != nil {
+					header = cfg.Server.TrustedProxies.ClientIPHeader
+				}
+				realIP = extractRealIPWithHeader(r, remoteAddr, trustedNets, header)
 
 				// Log proxy header processing for debugging
 				logrus.WithFields(logrus.Fields{
-					"remote_addr":         remoteAddr,
-					"real_ip":             realIP,
-					"x_forwarded_for":     r.Header.Get("X-Forwarded-For"),
-					"x_real_ip":           r.Header.Get("X-Real-IP"),
-					"cf_connecting_ip":    r.Header.Get("CF-Connecting-IP"),
-					"true_client_ip":      r.Header.Get("True-Client-IP"),
+					"remote_addr":      remoteAddr,
+					"real_ip":          realIP,
+					"x_forwarded_for":  r.Header.Get("X-Forwarded-For"),
+					"x_real_ip":        r.Header.Get("X-Real-IP"),
+					"cf_connecting_ip": r.Header.Get("CF-Connecting-IP"),
+					"true_client_ip":   r.Header.Get("True-Client-IP"),
 				}).Debug("Processing proxy headers")
 			} else {
 				// Not from trusted proxy, use direct connection address
@@ -66,17 +74,17 @@ func ProxyHeaders(cfg *config.Config) func(http.Handler) http.Handler {
 				}
 			}
 
-			// Set real IP in context
-			ctx := context.WithValue(r.Context(), "real_ip", realIP)
-
-			// Update RemoteAddr for compatibility with existing code
-			r.RemoteAddr = realIP
+			ctx := context.WithValue(r.Context(), clientIPContextKey{}, realIP)
+			ctx = context.WithValue(ctx, peerIPContextKey{}, remoteAddr)
 
 			// Process other forwarded headers if trusted
 			if isTrusted {
 				// X-Forwarded-Proto (http/https)
-				if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
+				if proto := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto"))); proto == "http" || proto == "https" {
 					r.URL.Scheme = proto
+					if proto == "https" {
+						ctx = context.WithValue(ctx, trustedHTTPSContextKey, true)
+					}
 				}
 
 				// X-Forwarded-Host
@@ -95,98 +103,162 @@ func ProxyHeaders(cfg *config.Config) func(http.Handler) http.Handler {
 	}
 }
 
-// extractRealIP extracts the real client IP from proxy headers
-func extractRealIP(r *http.Request) string {
-	// Priority order for different proxy headers
+func OriginalPeerIP(r *http.Request) string {
+	if peer, ok := r.Context().Value(peerIPContextKey{}).(string); ok {
+		return peer
+	}
+	peer := r.RemoteAddr
+	if host, _, err := net.SplitHostPort(peer); err == nil {
+		return parseIP(host)
+	}
+	return parseIP(peer)
+}
 
-	// 1. CF-Connecting-IP (Cloudflare)
-	if ip := r.Header.Get("CF-Connecting-IP"); ip != "" {
-		if parsedIP := parseIP(ip); parsedIP != "" {
-			return parsedIP
+// ClientIP returns the peer-validated client IP stored by ProxyHeaders.
+func ClientIP(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	clientIP, ok := r.Context().Value(clientIPContextKey{}).(string)
+	if !ok {
+		return ""
+	}
+	return parseIP(clientIP)
+}
+
+func IsTrustedPeer(r *http.Request, cfg *config.Config) bool {
+	return isIPTrusted(OriginalPeerIP(r), trustedProxyNets(cfg))
+}
+
+func trustedProxyNets(cfg *config.Config) []*net.IPNet {
+	var configured []string
+	if cfg != nil {
+		configured = append(configured, cfg.Security.TrustedIPs...)
+		configured = append(configured, cfg.Server.TrustedProxies.Additional...)
+		if ip := net.ParseIP(cfg.Server.Host); ip != nil {
+			prefix := 64
+			if ip.To4() != nil {
+				prefix = 24
+			}
+			configured = append(configured, ip.String()+"/"+strconv.Itoa(prefix))
 		}
 	}
+	return parseTrustedIPs(configured)
+}
 
-	// 2. True-Client-IP (Akamai, Cloudflare)
-	if ip := r.Header.Get("True-Client-IP"); ip != "" {
-		if parsedIP := parseIP(ip); parsedIP != "" {
-			return parsedIP
+func extractRealIPWithHeader(r *http.Request, peer string, trustedNets []*net.IPNet, selected string) string {
+	if selected != "" && selected != "auto" {
+		values := r.Header.Values(selected)
+		for index := len(values) - 1; index >= 0; index-- {
+			if selected == "X-Forwarded-For" {
+				chain := strings.Split(values[index], ",")
+				if ip := resolveProxyChain(chain, peer, trustedNets); ip != "" {
+					return ip
+				}
+				continue
+			}
+			if selected == "Forwarded" {
+				if ip := resolveProxyChain(forwardedHops(values[index]), peer, trustedNets); ip != "" {
+					return ip
+				}
+				continue
+			}
+			if ip := parseIP(values[index]); ip != "" {
+				return ip
+			}
 		}
+		return parseIP(peer)
 	}
-
-	// 3. X-Real-IP (Nginx)
-	if ip := r.Header.Get("X-Real-IP"); ip != "" {
-		if parsedIP := parseIP(ip); parsedIP != "" {
-			return parsedIP
+	for _, header := range []string{"X-Forwarded-For", "Forwarded"} {
+		values := r.Header.Values(header)
+		if len(values) == 0 {
+			continue
 		}
+		var chain []string
+		if header == "X-Forwarded-For" {
+			for _, value := range values {
+				chain = append(chain, strings.Split(value, ",")...)
+			}
+		} else {
+			for _, value := range values {
+				chain = append(chain, forwardedHops(value)...)
+			}
+		}
+		return resolveProxyChain(chain, peer, trustedNets)
 	}
-
-	// 4. X-Forwarded-For (Standard, can contain multiple IPs)
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		// X-Forwarded-For can contain multiple IPs: "client, proxy1, proxy2"
-		// We want the first (leftmost) IP which is the original client
-		ips := strings.Split(xff, ",")
-		for _, ip := range ips {
-			ip = strings.TrimSpace(ip)
-			if parsedIP := parseIP(ip); parsedIP != "" {
-				return parsedIP
+	for _, header := range []string{"CF-Connecting-IP", "True-Client-IP", "X-Real-IP", "X-Client-IP"} {
+		if values := r.Header.Values(header); len(values) > 0 {
+			if ip := parseIP(values[len(values)-1]); ip != "" {
+				return ip
 			}
 		}
 	}
+	if ip := parseIP(peer); ip != "" {
+		return ip
+	}
+	return ""
+}
 
-	// 5. Forwarded header (RFC 7239)
-	if forwarded := r.Header.Get("Forwarded"); forwarded != "" {
-		if ip := parseForwardedHeader(forwarded); ip != "" {
+func resolveProxyChain(chain []string, peer string, trustedNets []*net.IPNet) string {
+	peerIP := parseIP(peer)
+	nearest := peerIP
+	if len(chain) > 32 {
+		chain = chain[len(chain)-32:]
+	}
+	for index := len(chain) - 1; index >= 0; index-- {
+		ip := parseIP(chain[index])
+		if ip == "" {
+			return nearest
+		}
+		if !isIPTrusted(ip, trustedNets) {
+			return ip
+		}
+		nearest = ip
+	}
+	if len(chain) > 0 {
+		if ip := parseIP(chain[0]); ip != "" {
 			return ip
 		}
 	}
+	return nearest
+}
 
-	// 6. X-Original-Forwarded-For
-	if ip := r.Header.Get("X-Original-Forwarded-For"); ip != "" {
-		ips := strings.Split(ip, ",")
-		for _, ipStr := range ips {
-			ipStr = strings.TrimSpace(ipStr)
-			if parsedIP := parseIP(ipStr); parsedIP != "" {
-				return parsedIP
+func forwardedHops(value string) []string {
+	var hops []string
+	for _, element := range strings.Split(value, ",") {
+		for _, parameter := range strings.Split(element, ";") {
+			key, candidate, found := strings.Cut(strings.TrimSpace(parameter), "=")
+			if found && strings.EqualFold(key, "for") {
+				hops = append(hops, strings.TrimSpace(candidate))
+				break
 			}
 		}
 	}
-
-	// Fallback to remote address
-	remoteAddr := r.RemoteAddr
-	if host, _, err := net.SplitHostPort(remoteAddr); err == nil {
-		return host
-	}
-	return remoteAddr
+	return hops
 }
 
 // parseIP validates and returns a clean IP address
 func parseIP(ipStr string) string {
 	ipStr = strings.TrimSpace(ipStr)
+	ipStr = strings.Trim(ipStr, `"`)
+	if strings.HasPrefix(ipStr, "[") {
+		if end := strings.IndexByte(ipStr, ']'); end > 0 {
+			ipStr = ipStr[1:end]
+		}
+	} else if host, _, err := net.SplitHostPort(ipStr); err == nil {
+		ipStr = host
+	}
+	if zone := strings.LastIndexByte(ipStr, '%'); zone >= 0 {
+		ipStr = ipStr[:zone]
+	}
 	ip := net.ParseIP(ipStr)
 	if ip == nil {
 		return ""
 	}
-	return ip.String()
-}
-
-// parseForwardedHeader parses RFC 7239 Forwarded header
-func parseForwardedHeader(forwarded string) string {
-	// Forwarded header format: for=192.0.2.60;proto=http;by=203.0.113.43
-	parts := strings.Split(forwarded, ";")
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if strings.HasPrefix(part, "for=") {
-			ip := strings.TrimPrefix(part, "for=")
-			// Remove quotes if present
-			ip = strings.Trim(ip, "\"")
-			// Handle IPv6 in brackets [2001:db8::1]
-			ip = strings.Trim(ip, "[]")
-			if parsedIP := parseIP(ip); parsedIP != "" {
-				return parsedIP
-			}
-		}
+	if ipv4 := ip.To4(); ipv4 != nil {
+		return ipv4.String()
 	}
-	return ""
+	return ip.String()
 }
 
 // parseTrustedIPs parses trusted IP ranges from config and defaults
@@ -238,7 +310,7 @@ func parseTrustedIPs(configTrusted []string) []*net.IPNet {
 
 // isIPTrusted checks if an IP is in the trusted ranges
 func isIPTrusted(ipStr string, trustedNets []*net.IPNet) bool {
-	ip := net.ParseIP(ipStr)
+	ip := net.ParseIP(parseIP(ipStr))
 	if ip == nil {
 		return false
 	}

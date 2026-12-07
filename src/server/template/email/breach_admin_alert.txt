@@ -1,0 +1,11 @@
+Subject: [{severity}] Security Breach Detected - {app_name}
+---
+A security breach was detected by {app_name} ({fqdn}).
+
+Severity: {severity}
+Details: {detection_details}
+
+Review the incident in server administration:
+{admin_url}
+
+Time: {timestamp}

@@ -1,0 +1,43 @@
+{{define "content"}}
+  <div class="container container-sm">
+  <header class="page-header">
+    <h1 class="page-title">{{tf .Language "auth.pages.login_title" "app_name" .ApplicationName}}</h1>
+    <p class="page-lead">{{t .Language "auth.pages.login_description"}}</p>
+  </header>
+  <section class="section-card" aria-labelledby="login-heading">
+    <h2 id="login-heading">{{t .Language "auth.pages.login_account_heading"}}</h2>
+    {{if .Error}}
+      <p class="status-banner status-error" role="alert">{{.Error}}{{if .ShowRecoveryLink}} <a href="{{path $ "/server/auth/password/forgot"}}">{{t .Language "auth.pages.login_forgot_password"}}</a>{{end}}</p>
+    {{end}}
+    <form method="post" action="{{path $ "/server/auth/login"}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="login-username">{{t .Language "auth.pages.login_username_or_email"}}
+        <input class="input" id="login-username" name="username" autocomplete="username" required>
+      </label>
+      <label class="form-group" for="login-password">{{t .Language "auth.pages.login_password"}}
+        <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.login_submit"}}</button>
+    </form>
+    {{if .PasskeysEnabled}}
+      <form data-passkey-assertion data-challenge-url="{{path $ "/server/auth/passkey/challenge"}}" action="{{path $ "/server/auth/passkey/verify"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="challenge_id"><input type="hidden" name="credential">
+        <div data-passkey-error role="alert" aria-live="assertive"></div>
+        <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.login_passkey"}}</button>
+      </form>
+    {{end}}
+    {{if .OperatorTokenEnabled}}
+      <p class="form-divider" aria-hidden="true">{{t .Language "auth.pages.login_operator_separator"}}</p>
+      <form method="post" action="{{path $ "/server/auth/login"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="login-operator-token">{{t .Language "auth.pages.login_operator_token"}}
+          <input class="input api-token" id="login-operator-token" type="password" name="server_token" autocomplete="off" required>
+        </label>
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.login_operator_submit"}}</button>
+      </form>
+    {{end}}
+  </section>
+  <small class="page-meta">{{tf .Language "auth.pages.login_version" "version" .Version}}</small>
+  </div>
+{{end}}
+{{template "layout/public" .}}

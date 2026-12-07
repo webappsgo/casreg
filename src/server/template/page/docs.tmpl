@@ -1,0 +1,33 @@
+{{define "docs.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    {{if .Selected}}
+      <nav class="breadcrumb" aria-label="{{t .Language "docs.breadcrumb"}}">
+        <ol><li><a href="{{path $ .BasePath}}">{{t .Language "docs.title"}}</a></li><li aria-current="page">{{.Selected.Title}}</li></ol>
+      </nav>
+    {{end}}
+    <header class="page-header">
+      <h1 class="page-title">{{if .Selected}}{{.Selected.Title}}{{else}}{{t .Language "docs.title"}}{{end}}</h1>
+      <p class="page-lead">{{t .Language "docs.description"}}</p>
+    </header>
+    {{if .Selected}}
+      <article class="section-card" aria-labelledby="document-content-heading">
+        <h2 id="document-content-heading">{{t .Language "docs.document_content"}}</h2>
+        <div class="stack document-body">{{.Selected.Rendered}}</div>
+      </article>
+    {{else}}
+      <section class="section-card" aria-labelledby="docs-list-heading">
+        <h2 id="docs-list-heading">{{t .Language "docs.available"}}</h2>
+        {{if .Entries}}
+          <ul class="hub-list">
+            {{range .Entries}}
+              <li class="hub-item"><a class="hub-link" href="{{path $ (printf "%v/%v" $.BasePath .ID)}}"><span class="hub-title">{{.Title}}</span><span class="hub-desc">{{t $.Language "docs.open_document"}}</span></a></li>
+            {{end}}
+          </ul>
+        {{else}}
+          <div class="empty-state"><p>{{t .Language "docs.none"}}</p><a class="btn btn-secondary" href="{{path $ "/server/help"}}">{{t .Language "common.help"}}</a></div>
+        {{end}}
+      </section>
+    {{end}}
+  </div>
+{{end}}

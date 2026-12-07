@@ -1,0 +1,7 @@
+Subject: Test Email - {app_name}
+---
+This is a test message from {app_name} ({fqdn}).
+
+The email transport is working.
+
+{app_url}

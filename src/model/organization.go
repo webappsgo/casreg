@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -9,13 +10,22 @@ import (
 // Organization represents a group of users with shared registries
 type Organization struct {
 	Base
-	Name        string `gorm:"uniqueIndex;not null" json:"name"`
-	DisplayName string `json:"display_name"`
-	Description string `gorm:"type:text" json:"description"`
-	Visibility  string `gorm:"not null;default:'private'" json:"visibility"`
-	IsPublic    bool   `gorm:"not null;default:false" json:"is_public"`
-	QuotaLimit  int64  `gorm:"default:0" json:"quota_limit"` // 0 = unlimited
-	QuotaUsed   int64  `gorm:"default:0" json:"quota_used"`
+	Name        string     `gorm:"uniqueIndex;not null" json:"name"`
+	DisplayName string     `json:"display_name"`
+	Description string     `gorm:"type:text" json:"description"`
+	Website     string     `gorm:"size:2048" json:"website,omitempty"`
+	Location    string     `gorm:"size:120" json:"location,omitempty"`
+	AvatarType  string     `gorm:"not null;default:gravatar;size:16" json:"avatar_type"`
+	AvatarURL   string     `gorm:"size:2048" json:"avatar_url,omitempty"`
+	AvatarFiles string     `gorm:"type:text;not null;default:'{}'" json:"-"`
+	Visibility  string     `gorm:"not null;default:public" json:"visibility"`
+	IsPublic    bool       `gorm:"not null;default:false" json:"is_public"`
+	QuotaLimit  int64      `gorm:"default:0" json:"quota_limit"` // 0 = unlimited
+	QuotaUsed   int64      `gorm:"default:0" json:"quota_used"`
+	Status      string     `gorm:"not null;default:active;size:16;index" json:"status"`
+	DisabledAt  *time.Time `json:"disabled_at,omitempty"`
+	DisabledBy  uint       `json:"disabled_by,omitempty"`
+	PurgeAfter  *time.Time `json:"purge_after,omitempty"`
 
 	// Relationships
 	Members    []OrganizationMember `gorm:"foreignKey:OrganizationID" json:"-"`

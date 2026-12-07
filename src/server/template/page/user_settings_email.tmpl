@@ -1,0 +1,41 @@
+{{define "user_settings_email.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-sm">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_account.breadcrumb"}}"><ol><li><a href="{{path $ "/users/settings"}}">{{t .Language "common.settings"}}</a></li><li aria-current="page">{{t .Language "user_account.email_settings.title"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.email_settings.title"}}</h1><p class="page-lead">{{t .Language "user_account.email_settings.description"}}</p></header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    {{if .VerificationRequired}}<p class="status-banner" role="note">{{t .Language "user_account.email_settings.pending"}}</p>{{else}}<p class="status-banner" role="note">{{t .Language "user_account.email_settings.immediate"}}</p>{{end}}
+    <section class="section-card" aria-labelledby="account-email-heading">
+      <h2 id="account-email-heading">{{t .Language "user_account.email_settings.account_heading"}}</h2>
+      <p>{{t .Language "user_account.email_settings.account_description"}}</p>
+      <dl class="metadata-list"><dt>{{t .Language "user_account.email_settings.address"}}</dt><dd>{{.AccountEmail}}</dd><dt>{{t .Language "user_account.email_settings.status"}}</dt><dd>{{if .AccountVerified}}{{t .Language "user_account.email_settings.verified"}}{{else}}{{t .Language "user_account.email_settings.not_verified"}}{{end}}</dd></dl>
+      <form method="post" action="{{path $ "/users/settings/email/account"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group">{{t .Language "user_account.email_settings.new_account"}} <input class="input" type="email" name="email" maxlength="320" autocomplete="email" required></label>
+        <label class="form-group">{{t .Language "user_account.email_settings.current_password"}} <input class="input" type="password" name="current_password" autocomplete="current-password" required></label>
+        {{if .TOTPEnabled}}<label class="form-group">{{t .Language "user_account.email_settings.two_factor"}} <input class="input" type="text" name="totp_code" autocomplete="one-time-code" required></label>{{end}}
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.email_settings.change_account"}}</button>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="notification-email-heading">
+      <h2 id="notification-email-heading">{{t .Language "user_account.email_settings.notification_heading"}}</h2>
+      <p>{{t .Language "user_account.email_settings.notification_description"}}</p>
+      {{if .NotificationEmail}}<dl class="metadata-list"><dt>{{t .Language "user_account.email_settings.address"}}</dt><dd>{{.NotificationEmail}}</dd><dt>{{t .Language "user_account.email_settings.status"}}</dt><dd>{{if .NotificationVerified}}{{t .Language "user_account.email_settings.verified"}}{{else}}{{t .Language "user_account.email_settings.not_verified"}}{{end}}</dd></dl>{{else}}<p>{{t .Language "user_account.email_settings.use_account_current"}}</p>{{end}}
+      <form method="post" action="{{path $ "/users/settings/email/notification"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group">{{t .Language "user_account.email_settings.notification_heading"}} <input class="input" type="email" name="email" maxlength="320" autocomplete="email" required></label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.email_settings.save_notification"}}</button>
+      </form>
+      {{if .NotificationEmail}}<form method="post" action="{{path $ "/users/settings/email/notification/remove"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.email_settings.remove_notification"}}</button>
+      </form>{{end}}
+      <form method="post" action="{{path $ "/users/settings/email/use-account"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group"><input type="checkbox" name="use_account_email" value="on" {{if .UseAccountEmail}}checked{{end}}> {{t .Language "user_account.email_settings.use_account"}}</label>
+        <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.email_settings.use_account_button"}}</button>
+      </form>
+    </section>
+  </div>
+{{end}}

@@ -1,0 +1,3 @@
+{{define "partial/toast"}}
+  <div id="toast-container" class="toast-container" role="status" aria-label="{{t .Language "common.notifications"}}" data-toast-duration="{{.ToastDuration}}" data-toast-warning-duration="{{.ToastWarningDuration}}" data-toast-dismiss="{{t .Language "common.dismiss_notification"}}">{{if .FlashMessage}}<div class="toast toast-{{.FlashType}} flash-message" role="alert" aria-live="polite"><span class="toast-icon" aria-hidden="true">{{if eq .FlashType "error"}}✗{{else}}✓{{end}}</span><span class="toast-message">{{.FlashMessage}}</span></div>{{end}}</div>
+{{end}}

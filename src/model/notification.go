@@ -3,41 +3,129 @@ package model
 import (
 	"encoding/json"
 	"errors"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
 )
 
+const maxStoredNotifications = 100
+
+type NotificationEvent struct {
+	Kind      string
+	OwnerType string
+	OwnerID   uint
+	ID        uint
+	Level     string
+	Title     string
+	Body      string
+	CreatedAt time.Time
+}
+
+var notificationSubscribers = struct {
+	sync.Mutex
+	next  uint64
+	items map[uint64]chan NotificationEvent
+}{items: make(map[uint64]chan NotificationEvent)}
+
+func SubscribeNotificationEvents() (<-chan NotificationEvent, func()) {
+	notificationSubscribers.Lock()
+	notificationSubscribers.next++
+	id := notificationSubscribers.next
+	ch := make(chan NotificationEvent, 16)
+	notificationSubscribers.items[id] = ch
+	notificationSubscribers.Unlock()
+	return ch, func() {
+		notificationSubscribers.Lock()
+		delete(notificationSubscribers.items, id)
+		notificationSubscribers.Unlock()
+	}
+}
+
+func PublishNotificationEvent(event NotificationEvent) {
+	notificationSubscribers.Lock()
+	defer notificationSubscribers.Unlock()
+	for _, ch := range notificationSubscribers.items {
+		select {
+		case ch <- event:
+		default:
+		}
+	}
+}
+
+func PublishNotificationStateChanged(ownerType string, ownerID uint) {
+	PublishNotificationEvent(NotificationEvent{Kind: "state", OwnerType: ownerType, OwnerID: ownerID})
+}
+
 // Notification represents a notification message
 type Notification struct {
 	Base
-	UserID      uint       `gorm:"index" json:"user_id"` // 0 for system-wide notifications
-	Type        string     `gorm:"not null;index" json:"type"`
-	Title       string     `gorm:"not null" json:"title"`
-	Message     string     `gorm:"type:text;not null" json:"message"`
-	Severity    string     `gorm:"not null;default:'info'" json:"severity"`
-	Category    string     `gorm:"index" json:"category"`
-	IsRead      bool       `gorm:"not null;default:false;index" json:"is_read"`
-	ReadAt      *time.Time `json:"read_at,omitempty"`
-	Link        string     `json:"link,omitempty"`
-	Metadata    string     `gorm:"type:jsonb" json:"metadata,omitempty"` // JSON metadata
-	ExpiresAt   *time.Time `gorm:"index" json:"expires_at,omitempty"`
-	DeliveryChannels string `json:"delivery_channels"` // comma-separated: email,webhook,websocket,in-app
+	UserID           uint       `gorm:"index" json:"user_id"` // 0 for system-wide notifications
+	Type             string     `gorm:"not null;index" json:"type"`
+	Title            string     `gorm:"not null" json:"title"`
+	Message          string     `gorm:"type:text;not null" json:"message"`
+	Severity         string     `gorm:"not null;default:'info'" json:"severity"`
+	Category         string     `gorm:"index" json:"category"`
+	IsRead           bool       `gorm:"not null;default:false;index" json:"is_read"`
+	ReadAt           *time.Time `json:"read_at,omitempty"`
+	Link             string     `json:"link,omitempty"`
+	Metadata         string     `gorm:"type:jsonb" json:"metadata,omitempty"` // JSON metadata
+	ExpiresAt        *time.Time `gorm:"index" json:"expires_at,omitempty"`
+	DeliveryChannels string     `json:"delivery_channels"` // comma-separated: email,webhook,websocket,in-app
 
 	// Relationships
 	User *User `gorm:"foreignKey:UserID" json:"-"`
 }
 
+// TableName keeps regular-user notifications separate from administrator
+// notifications as required by the account ownership model.
+func (Notification) TableName() string { return "user_notifications" }
+
+// AdminNotification is an administrator-owned WebUI notification.
+type AdminNotification struct {
+	Base
+	AdminID          uint       `gorm:"not null;index" json:"admin_id"`
+	Type             string     `gorm:"not null;index" json:"type"`
+	Title            string     `gorm:"not null" json:"title"`
+	Message          string     `gorm:"type:text;not null" json:"message"`
+	Severity         string     `gorm:"not null;default:'info'" json:"severity"`
+	Category         string     `gorm:"index" json:"category"`
+	IsRead           bool       `gorm:"not null;default:false;index" json:"is_read"`
+	ReadAt           *time.Time `json:"read_at,omitempty"`
+	Link             string     `json:"link,omitempty"`
+	Metadata         string     `gorm:"type:jsonb" json:"metadata,omitempty"`
+	ExpiresAt        *time.Time `gorm:"index" json:"expires_at,omitempty"`
+	DeliveryChannels string     `json:"delivery_channels"`
+}
+
+// TableName gives administrator notifications their independent storage.
+func (AdminNotification) TableName() string { return "admin_notifications" }
+
+// BeforeCreate rejects incomplete administrator notifications and normalizes
+// their severity and delivery channel.
+func (n *AdminNotification) BeforeCreate(tx *gorm.DB) error {
+	if n.AdminID == 0 {
+		return errors.New("administrator notification owner is required")
+	}
+	if err := validateNotification(n.Type, n.Title, n.Message, &n.Severity); err != nil {
+		return err
+	}
+	if n.DeliveryChannels == "" {
+		n.DeliveryChannels = DeliveryChannelInApp
+	}
+	return nil
+}
+
 // Notification types
 const (
-	NotificationTypeSecurity     = "security"
-	NotificationTypeSystem       = "system"
-	NotificationTypeOperational  = "operational"
-	NotificationTypeAdmin        = "administrative"
-	NotificationTypeSupport      = "support"
+	NotificationTypeSecurity      = "security"
+	NotificationTypeSystem        = "system"
+	NotificationTypeOperational   = "operational"
+	NotificationTypeAdmin         = "administrative"
+	NotificationTypeSupport       = "support"
 	NotificationTypeVulnerability = "vulnerability"
-	NotificationTypeQuota        = "quota"
-	NotificationTypeAudit        = "audit"
+	NotificationTypeQuota         = "quota"
+	NotificationTypeAudit         = "audit"
 )
 
 // Notification severities
@@ -51,10 +139,10 @@ const (
 
 // Notification categories
 const (
-	NotificationCategoryAlert       = "alert"
-	NotificationCategoryUpdate      = "update"
+	NotificationCategoryAlert        = "alert"
+	NotificationCategoryUpdate       = "update"
 	NotificationCategoryAnnouncement = "announcement"
-	NotificationCategoryReminder    = "reminder"
+	NotificationCategoryReminder     = "reminder"
 )
 
 // Delivery channels
@@ -68,27 +156,39 @@ const (
 
 // BeforeCreate validates notification data before creation
 func (n *Notification) BeforeCreate(tx *gorm.DB) error {
-	if n.Title == "" {
+	if n.UserID == 0 {
+		return errors.New("user notification owner is required")
+	}
+	if err := validateNotification(n.Type, n.Title, n.Message, &n.Severity); err != nil {
+		return err
+	}
+	if n.DeliveryChannels == "" {
+		n.DeliveryChannels = DeliveryChannelInApp
+	}
+	return nil
+}
+
+func validateNotification(notifType, title, message string, severity *string) error {
+	if title == "" {
 		return errors.New("notification title is required")
 	}
-
-	if n.Message == "" {
+	if message == "" {
 		return errors.New("notification message is required")
 	}
 
 	// Validate type
 	validTypes := map[string]bool{
-		NotificationTypeSecurity:     true,
-		NotificationTypeSystem:       true,
-		NotificationTypeOperational:  true,
-		NotificationTypeAdmin:        true,
-		NotificationTypeSupport:      true,
+		NotificationTypeSecurity:      true,
+		NotificationTypeSystem:        true,
+		NotificationTypeOperational:   true,
+		NotificationTypeAdmin:         true,
+		NotificationTypeSupport:       true,
 		NotificationTypeVulnerability: true,
-		NotificationTypeQuota:        true,
-		NotificationTypeAudit:        true,
+		NotificationTypeQuota:         true,
+		NotificationTypeAudit:         true,
 	}
 
-	if !validTypes[n.Type] {
+	if !validTypes[notifType] {
 		return errors.New("invalid notification type")
 	}
 
@@ -101,15 +201,9 @@ func (n *Notification) BeforeCreate(tx *gorm.DB) error {
 		NotificationSeveritySuccess:  true,
 	}
 
-	if !validSeverities[n.Severity] {
-		n.Severity = NotificationSeverityInfo
+	if !validSeverities[*severity] {
+		*severity = NotificationSeverityInfo
 	}
-
-	// Set default delivery channel if not specified
-	if n.DeliveryChannels == "" {
-		n.DeliveryChannels = DeliveryChannelInApp
-	}
-
 	return nil
 }
 
@@ -186,26 +280,45 @@ func (n *Notification) GetDeliveryChannels() []string {
 		return []string{}
 	}
 
-	channels := []string{}
-	for _, ch := range splitAndTrim(n.DeliveryChannels, ",") {
-		channels = append(channels, ch)
-	}
-
-	return channels
+	return splitAndTrim(n.DeliveryChannels, ",")
 }
 
 // CreateSystemNotification creates a system-wide notification
 func CreateSystemNotification(db *gorm.DB, notifType, title, message, severity string) error {
-	notification := &Notification{
-		UserID:   0, // system-wide
-		Type:     notifType,
-		Title:    title,
-		Message:  message,
-		Severity: severity,
-		Category: NotificationCategoryAnnouncement,
-	}
+	return CreateSystemAdminNotification(db, AdminNotification{Type: notifType, Title: title, Message: message, Severity: severity, Category: NotificationCategoryAnnouncement})
+}
 
-	return db.Create(notification).Error
+// CreateSystemAdminNotification creates a distinct copy for each active server administrator.
+func CreateSystemAdminNotification(db *gorm.DB, notification AdminNotification) error {
+	var admins []ServerAdmin
+	if err := db.Select("id").Where("is_active = ?", true).Find(&admins).Error; err != nil {
+		return err
+	}
+	created := make([]AdminNotification, 0, len(admins))
+	err := db.Transaction(func(tx *gorm.DB) error {
+		for _, admin := range admins {
+			ownerRecord := notification
+			ownerRecord.ID = 0
+			ownerRecord.AdminID = admin.ID
+			ownerRecord.CreatedAt = time.Time{}
+			ownerRecord.UpdatedAt = time.Time{}
+			ownerRecord.DeletedAt = gorm.DeletedAt{}
+			if err := tx.Create(&ownerRecord).Error; err != nil {
+				return err
+			}
+			created = append(created, ownerRecord)
+			if err := trimAdminNotifications(tx, admin.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err == nil {
+		for _, record := range created {
+			PublishNotificationEvent(NotificationEvent{Kind: "notification", OwnerType: "admin", OwnerID: record.AdminID, ID: record.ID, Level: record.Severity, Title: record.Title, Body: record.Message, CreatedAt: record.CreatedAt.UTC()})
+		}
+	}
+	return err
 }
 
 // CreateUserNotification creates a notification for a specific user
@@ -219,14 +332,45 @@ func CreateUserNotification(db *gorm.DB, userID uint, notifType, title, message,
 		Category: NotificationCategoryAlert,
 	}
 
-	return db.Create(notification).Error
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(notification).Error; err != nil {
+			return err
+		}
+		return trimUserNotifications(tx, userID)
+	})
+	if err == nil {
+		PublishNotificationEvent(NotificationEvent{Kind: "notification", OwnerType: "user", OwnerID: userID, ID: notification.ID, Level: notification.Severity, Title: notification.Title, Body: notification.Message, CreatedAt: notification.CreatedAt.UTC()})
+	}
+	return err
+}
+
+func trimUserNotifications(db *gorm.DB, userID uint) error {
+	var ids []uint
+	if err := db.Model(&Notification{}).Where("user_id = ?", userID).Order("created_at DESC, id DESC").Offset(maxStoredNotifications).Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return db.Unscoped().Where("user_id = ? AND id IN ?", userID, ids).Delete(&Notification{}).Error
+}
+
+func trimAdminNotifications(db *gorm.DB, adminID uint) error {
+	var ids []uint
+	if err := db.Model(&AdminNotification{}).Where("admin_id = ?", adminID).Order("created_at DESC, id DESC").Offset(maxStoredNotifications).Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return db.Unscoped().Where("admin_id = ? AND id IN ?", adminID, ids).Delete(&AdminNotification{}).Error
 }
 
 // GetUnreadCount returns the count of unread notifications for a user
 func GetUnreadCount(db *gorm.DB, userID uint) (int64, error) {
 	var count int64
 	err := db.Model(&Notification{}).
-		Where("user_id IN (?, ?) AND is_read = ?", userID, 0, false).
+		Where("user_id = ? AND is_read = ?", userID, false).
 		Where("expires_at IS NULL OR expires_at > ?", time.Now()).
 		Count(&count).Error
 	return count, err
@@ -236,7 +380,7 @@ func GetUnreadCount(db *gorm.DB, userID uint) (int64, error) {
 func MarkAllAsRead(db *gorm.DB, userID uint) error {
 	now := time.Now()
 	return db.Model(&Notification{}).
-		Where("user_id IN (?, ?) AND is_read = ?", userID, 0, false).
+		Where("user_id = ? AND is_read = ?", userID, false).
 		Updates(map[string]interface{}{
 			"is_read": true,
 			"read_at": &now,
@@ -245,8 +389,11 @@ func MarkAllAsRead(db *gorm.DB, userID uint) error {
 
 // DeleteExpiredNotifications deletes all expired notifications
 func DeleteExpiredNotifications(db *gorm.DB) error {
-	return db.Where("expires_at IS NOT NULL AND expires_at < ?", time.Now()).
-		Delete(&Notification{}).Error
+	now := time.Now()
+	if err := db.Where("expires_at IS NOT NULL AND expires_at < ?", now).Delete(&Notification{}).Error; err != nil {
+		return err
+	}
+	return db.Where("expires_at IS NOT NULL AND expires_at < ?", now).Delete(&AdminNotification{}).Error
 }
 
 // Helper function to split and trim strings

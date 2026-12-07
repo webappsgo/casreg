@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}"><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin.web.pages_description"}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  {{if .PageName}}
+    <nav aria-label="{{t .Language "admin.web.page_list"}}"><ul class="admin-page-links">{{range .PageNames}}<li><a href="{{path $ (printf "/server/%v/pages/%v" $.AdminPath .)}}">{{t $.Language (printf "admin.web.page.%s" .)}}</a></li>{{end}}</ul></nav>
+    <section class="section-card stack" aria-labelledby="page-editor-heading">
+      <h2 id="page-editor-heading">{{t .Language (printf "admin.web.page.%s" .PageName)}}</h2>
+      <form class="stack" method="post" action="{{path $ (printf "/server/%v/pages/%v" .AdminPath .PageName)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        {{if eq .PageName "contact"}}
+          <label class="form-group" for="contact-enabled">{{t .Language "admin.web.contact_enabled"}}<select class="input" id="contact-enabled" name="enabled"><option value="true"{{if index .Settings "enabled"}} selected{{end}}>{{t .Language "common.enabled"}}</option><option value="false"{{if not (index .Settings "enabled")}} selected{{end}}>{{t .Language "common.disabled"}}</option></select></label>
+          <label class="form-group" for="contact-recipient">{{t .Language "admin.web.contact_recipient"}}<input class="input" id="contact-recipient" type="email" name="recipient_email" value="{{index .Settings "recipient_email"}}" maxlength="320"></label>
+          <label class="form-group" for="contact-captcha">{{t .Language "admin.web.contact_captcha"}}<select class="input" id="contact-captcha" name="captcha"><option value="simple"{{if eq (index .Settings "captcha") "simple"}} selected{{end}}>Simple</option><option value="recaptcha"{{if eq (index .Settings "captcha") "recaptcha"}} selected{{end}}>reCAPTCHA</option><option value="hcaptcha"{{if eq (index .Settings "captcha") "hcaptcha"}} selected{{end}}>hCaptcha</option></select></label>
+          <label class="form-group" for="contact-success">{{t .Language "admin.web.contact_success"}}<textarea class="input" id="contact-success" name="success_message" rows="4" maxlength="1000">{{index .Settings "success_message"}}</textarea></label>
+        {{else}}
+          <label class="form-group" for="page-format">{{t .Language "admin.web.content_format"}}<select class="input" id="page-format" name="format"><option value="md"{{if eq (index .Settings "format") "md"}} selected{{end}}>Markdown</option><option value="html"{{if eq (index .Settings "format") "html"}} selected{{end}}>HTML</option></select></label>
+          <label class="form-group" for="page-content">{{t .Language "admin.web.page_content"}}<textarea class="input" id="page-content" name="body" rows="18" maxlength="100000">{{index .Settings "body"}}</textarea></label>
+          <p>{{t .Language "admin.web.markdown_sanitized_help"}}</p>
+        {{end}}
+        <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button>{{if ne .PageName "contact"}}<button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' formaction="{{path $ (printf "/server/%v/pages/%v/preview" .AdminPath .PageName)}}">{{t .Language "admin.web.preview"}}</button>{{end}}</div>
+      </form>
+      {{if eq .PageName "contact"}}<form method="post" action="{{path $ (printf "/server/%v/pages/%v/test" .AdminPath .PageName)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.web.test_form"}}</button></form>{{end}}
+      {{if ne .PageName "contact"}}<form method="post" action="{{path $ (printf "/server/%v/pages/%v/delete" .AdminPath .PageName)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group" for="page-reset-confirm">{{t .Language "admin.web.reset_confirm"}}<input class="input" id="page-reset-confirm" name="confirm" required></label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.web.reset_default"}}</button></form>{{end}}
+    </section>
+  {{else}}
+    <section class="section-card stack" aria-labelledby="page-list-heading"><h2 id="page-list-heading">{{t .Language "admin.web.page_list"}}</h2><ul class="admin-page-links">{{range .PageNames}}<li><a class="btn" href="{{path $ (printf "/server/%v/pages/%v" $.AdminPath .)}}">{{t $.Language (printf "admin.web.page.%s" .)}}</a></li>{{end}}</ul></section>
+  {{end}}
+</div>
+{{end}}
+{{template "layout/admin" .}}

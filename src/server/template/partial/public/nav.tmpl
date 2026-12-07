@@ -1,0 +1,17 @@
+{{define "partial/public/nav"}}
+  <nav class="nav-links" id="navigation" aria-label="{{t .Language "common.main_navigation"}}">
+    <a href="{{path $ "/"}}"{{if eq .Mode "home"}} class="active" aria-current="page"{{end}}>{{t .Language "common.home"}}</a>
+    <a href="{{path $ "/search"}}"{{if eq .Mode "search"}} class="active" aria-current="page"{{end}}>{{t .Language "common.search"}}</a>
+    {{if .LoginEnabled}}<a href="{{path $ "/server/auth/login"}}"{{if eq .Mode "login"}} class="active" aria-current="page"{{end}}>{{t .Language "auth.login"}}</a>{{if .RegistrationEnabled}}<a href="{{path $ "/server/auth/register"}}">{{t .Language "auth.register"}}</a>{{end}}{{end}}
+  </nav>
+{{end}}
+
+{{define "partial/public/mobile-nav"}}
+  <div class="nav-panel" id="nav-panel">
+    <label for="nav-toggle" class="nav-close" aria-label="{{t .Language "common.close_menu"}}">✕</label>
+    <a href="{{path $ "/"}}"{{if eq .Mode "home"}} class="active" aria-current="page"{{end}}>{{t .Language "common.home"}}</a>
+    <a href="{{path $ "/search"}}"{{if eq .Mode "search"}} class="active" aria-current="page"{{end}}>{{t .Language "common.search"}}</a>
+    {{if .LoginEnabled}}<a href="{{path $ "/server/auth/login"}}"{{if eq .Mode "login"}} class="active" aria-current="page"{{end}}>{{t .Language "auth.login"}}</a>{{if .RegistrationEnabled}}<a href="{{path $ "/server/auth/register"}}">{{t .Language "auth.register"}}</a>{{end}}{{end}}
+  </div>
+  <label for="nav-toggle" class="nav-overlay" aria-label="{{t .Language "common.close_navigation_label"}}"></label>
+{{end}}

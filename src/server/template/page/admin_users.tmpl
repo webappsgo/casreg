@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{.Description}}</p></header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card" aria-labelledby="account-list-heading">
+    <h2 id="account-list-heading">{{t .Language "admin.users.accounts"}}</h2>
+    {{if .Users}}
+    <ul>
+      {{range .Users}}
+      <li><article>
+        <h3>{{.Username}}</h3>
+        <dl class="status-list"><dt>{{t $.Language "admin.users.email"}}</dt><dd class="long-string">{{.MaskedEmail}}</dd><dt>{{t $.Language "admin.users.status"}}</dt><dd>{{if eq .Status "active"}}{{t $.Language "admin.users.status_active"}}{{else if eq .Status "pending_activation"}}{{t $.Language "admin.users.status_pending_activation"}}{{else if eq .Status "suspended"}}{{t $.Language "admin.users.status_suspended"}}{{else if eq .Status "disabled"}}{{t $.Language "admin.users.status_disabled"}}{{else}}{{.Status}}{{end}}</dd><dt>{{t $.Language "admin.users.role"}}</dt><dd>{{if eq .Role "user"}}{{t $.Language "admin.users.role_user"}}{{else if eq .Role "moderator"}}{{t $.Language "admin.users.role_moderator"}}{{else if eq .Role "admin"}}{{t $.Language "admin.users.role_admin"}}{{else}}{{.Role}}{{end}}</dd></dl>
+        <a class="btn" href="{{path $ (printf "/server/%v/moderation/users/%v" $.AdminPath .ID)}}">{{t $.Language "admin.users.review_account"}}</a>
+      </article></li>
+      {{end}}
+    </ul>
+    {{else}}<p>{{t .Language "admin.users.empty"}}</p>{{end}}
+  </section>
+  <section class="section-card" aria-labelledby="create-account-heading">
+    <h2 id="create-account-heading">{{t .Language "admin.users.create_heading"}}</h2>
+    <p>{{t .Language "admin.users.activation_help"}}</p>
+    <form method="post" action="{{path $ (printf "/server/%v/users" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="new-username">{{t .Language "admin.users.username"}} <input class="input" id="new-username" name="username" autocomplete="username" required></label>
+      <label class="form-group" for="new-email">{{t .Language "admin.users.email"}} <input class="input" id="new-email" name="email" type="email" autocomplete="email" required></label>
+      <label class="form-group" for="new-role">{{t .Language "admin.users.role"}}
+        <select class="input" id="new-role" name="role"><option value="user">{{t .Language "admin.users.role_user"}}</option><option value="moderator">{{t .Language "admin.users.role_moderator"}}</option></select>
+      </label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.users.create_button"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

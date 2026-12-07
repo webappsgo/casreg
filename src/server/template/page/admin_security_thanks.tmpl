@@ -1,0 +1,16 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.security_thanks.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.security_thanks.title"}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{t .Language "admin.security_thanks.title"}}</h1><p class="page-lead">{{t .Language "admin.security_thanks.description"}}</p></header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}{{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+  <section class="section-card">
+    <div class="section-header"><h2>{{t .Language "admin.security_thanks.entries"}}</h2><nav aria-label="{{t .Language "admin.security_thanks.sort"}}"><a href="{{path $ (printf "/server/%v/security/thanks" .AdminPath)}}">{{t .Language "admin.security_thanks.sort_date"}}</a> · <a href="{{path $ (printf "/server/%v/security/thanks?sort=severity" .AdminPath)}}">{{t .Language "admin.security_thanks.sort_severity"}}</a></nav></div>
+    {{if .Entries}}
+    <div class="table-wrap"><table><thead><tr><th scope="col">{{t .Language "admin.security_thanks.credit"}}</th><th scope="col">{{t .Language "admin.security_thanks.handle"}}</th><th scope="col">{{t .Language "admin.security_thanks.severity"}}</th><th scope="col">{{t .Language "admin.security_thanks.disclosed_on"}}</th><th scope="col">{{t .Language "admin.security_thanks.visibility"}}</th><th scope="col">{{t .Language "admin.security_thanks.actions"}}</th></tr></thead><tbody>
+      {{range .Entries}}{{$form := printf "thanks-%s" .TrackingID}}<tr><td><form id="{{$form}}" method="post" action="{{path $ (printf "/server/%v/security/thanks" $.AdminPath)}}" class="form-stack"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><input type="hidden" name="tracking_id" value="{{.TrackingID}}"><label>{{t $.Language "admin.security_thanks.credit"}}<input class="input" name="credit" maxlength="120" value="{{.Credit}}" required></label></form></td><td><label>{{t $.Language "admin.security_thanks.handle"}}<input class="input" name="handle" form="{{$form}}" maxlength="120" value="{{if .Handle}}{{.Handle}}{{end}}"></label></td><td>{{.Severity}}</td><td><time datetime="{{.DisclosedOn.Format "2006-01-02"}}">{{.DisclosedOn.Format "2006-01-02"}}</time></td><td><label><input type="checkbox" name="visible" value="on" form="{{$form}}"{{if .Visible}} checked{{end}}> {{t $.Language "admin.security_thanks.visible"}}</label></td><td><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' form="{{$form}}">{{t $.Language "admin.security_thanks.save"}}</button></td></tr>{{end}}
+    </tbody></table></div>
+    {{else}}<p>{{t .Language "admin.security_thanks.empty"}}</p>{{end}}
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

@@ -1,0 +1,28 @@
+{{define "support_knowledge.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+<link rel="stylesheet" href="{{asset $ "/static/css/support.css"}}">
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="{{path $ "/support/tickets"}}">Support</a></li><li aria-current="page">Help articles</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">Search answers and guidance from the support team.</p></header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Article}}
+    <article class="section-card support-section"><p>{{.Article.Category}}</p><h2>{{.Article.Title}}</h2><div class="support-article-body">{{.Rendered}}</div>{{if .CanAuthor}}<a href="{{path $ (printf "/support/docs/%v?edit=true" .Article.Slug)}}">Edit article</a>{{end}}</article>
+    {{else}}
+    <section class="section-card support-section" aria-labelledby="article-search-heading">
+      <h2 id="article-search-heading">Search help articles</h2>
+      <form method="get" action="{{path $ "/support/docs"}}" class="support-form">
+        <label class="form-group">Search <input class="input" name="q" value="{{.Query}}" maxlength="200"></label>
+        <label class="form-group">Category <input class="input" name="category" value="{{.Category}}" maxlength="100"></label>
+        {{if .CanAuthor}}<label class="form-group">Workflow <select class="input" name="state"><option value="">Published</option><option value="draft">Draft</option><option value="review">Review</option><option value="archived">Archived</option></select></label>{{end}}
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Search</button>
+      </form>
+      <ul class="support-ticket-list">{{range .Articles}}<li class="support-ticket-card"><h3><a href="{{path $ (printf "/support/docs/%v" .Slug)}}">{{.Title}}</a></h3><p>{{.Category}}{{if $.CanAuthor}} · {{.State}}{{end}}</p></li>{{else}}<li class="support-empty-state">No matching help articles were found.</li>{{end}}</ul>
+    </section>
+    {{end}}
+    {{if and .CanAuthor .Editing .Article}}
+    <section class="section-card support-section" aria-labelledby="article-edit-heading"><h2 id="article-edit-heading">Edit article</h2><form method="post" action="{{path $ (printf "/support/docs/%v" .Article.Slug)}}" class="support-form"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="visibility" value="{{.Article.Visibility}}"><label class="form-group">Title <input class="input" name="title" value="{{.Article.Title}}" required maxlength="200"></label><label class="form-group">Slug <input class="input" name="slug" value="{{.Article.Slug}}" required maxlength="160" pattern="[a-z0-9][a-z0-9-]*"></label><label class="form-group">Category <input class="input" name="category" value="{{.Article.Category}}" required maxlength="100"></label>{{if .Admin}}<label class="form-group">State <select class="input" name="state"><option value="draft">Draft</option><option value="review">Review</option><option value="published">Published</option><option value="archived">Archived</option></select></label>{{else}}<input type="hidden" name="state" value="{{.Article.State}}">{{end}}<label class="form-group">Markdown body <textarea class="input" name="body" rows="16" required maxlength="100000">{{.Article.Body}}</textarea></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Save article</button></form></section>
+    {{else if and .CanAuthor (not .Article)}}
+    <section class="section-card support-section" aria-labelledby="article-create-heading"><h2 id="article-create-heading">Write a knowledge base article</h2><form method="post" action="{{path $ "/support/docs"}}" class="support-form"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">Title <input class="input" name="title" required maxlength="200"></label><label class="form-group">Slug <input class="input" name="slug" required maxlength="160" pattern="[a-z0-9][a-z0-9-]*"></label><label class="form-group">Category <input class="input" name="category" required maxlength="100"></label><label class="form-group">Visibility <select class="input" name="visibility"><option value="public">Public</option><option value="internal">Internal</option></select></label><label class="form-group">State <select class="input" name="state"><option value="draft">Draft</option><option value="review">Review</option></select></label><label class="form-group">Markdown body <textarea class="input" name="body" rows="16" required maxlength="100000"></textarea></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Create article</button></form></section>
+  </div>
+{{end}}
+{{end}}

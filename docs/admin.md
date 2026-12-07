@@ -108,8 +108,10 @@ verified when saved. If TOTP is enabled, save and acknowledge the recovery
 keys before proceeding. The setup token and generated credentials are secrets;
 do not publish them or place them in issue reports or logs.
 
-The setup wizard saves server mode, public origin, timezone, branding title,
-and multi-user enablement. Step 5 can enable HTTPS with automatic certificate
+The setup wizard saves server mode, `server.fqdn` for operator reference,
+timezone, branding title, and multi-user enablement. It does not set
+`server.public_origin`; configure that independently in `server.yml` or on the
+URL Detection page. Step 5 can enable HTTPS with automatic certificate
 detection, configure a manual certificate and key under the private
 `{config_dir}/ssl/` directory, or enable Let's Encrypt with a contact email,
 challenge type, and optional staging mode. Manual certificate and key paths
@@ -166,8 +168,9 @@ Each mutation uses a CSRF-protected form and returns to the task detail page.
 The URL Detection page at `/server/{admin_path}/url` edits the trusted-proxy
 learning controls and `server.public_origin`. It lists normalized `DOMAIN`
 entries and persisted trusted-proxy host observations while learning is
-enabled. The inferred wildcard uses the configured sample window and minimum
-when `DOMAIN` has zero or one entry.
+enabled. Explicit `DOMAIN` entries are not learning samples; the inferred
+wildcard uses the configured sample window and minimum number of trusted
+observations.
 
 The Server Admin area is server-rendered. Its mounted pages include the
 dashboard and first-run wizard; administrator invites and account management;

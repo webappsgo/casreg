@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.network_page.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.network_page.title"}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{t .Language "admin.network_page.title"}}</h1><p class="page-lead">{{t .Language "admin.network_page.description"}}</p></header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+  {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+  <section class="section-card" aria-labelledby="listeners-heading">
+    <h2 id="listeners-heading">{{t .Language "admin.network_page.listeners"}}</h2>
+    <dl class="metadata-list">
+      <dt>{{t .Language "admin.network_page.http_listener"}}</dt><dd><code class="long-string">{{.Address}}:{{.Port}}</code></dd>
+      <dt>{{t .Language "admin.network_page.https_listener"}}</dt><dd>{{if .HTTPSListener}}{{t .Language "admin.network_page.enabled"}} · <code class="long-string">{{.Address}}:{{.HTTPSPort}}</code>{{else}}{{t .Language "admin.network_page.disabled"}}{{end}}</dd>
+    </dl>
+    <p>{{t .Language "admin.network_page.listener_help"}}</p>
+  </section>
+  <section class="section-card" aria-labelledby="network-settings-heading">
+    <h2 id="network-settings-heading">{{t .Language "admin.network_page.settings"}}</h2>
+    <form method="post" action="{{path $ (printf "/server/%v/network" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <div class="form-group">
+        <label for="network-address">{{t .Language "admin.network_page.address"}}</label>
+        <input class="input long-string" id="network-address" name="address" type="text" value="{{.Address}}" maxlength="255" autocomplete="off" required>
+        <p>{{t .Language "admin.network_page.address_help"}}</p>
+      </div>
+      <div class="form-group">
+        <label for="network-port">{{t .Language "admin.network_page.port"}}</label>
+        <input class="input" id="network-port" name="port" type="number" min="1" max="65535" value="{{.Port}}" required>
+        <p>{{t .Language "admin.network_page.port_help"}}</p>
+      </div>
+      <div class="form-group">
+        <label for="trusted-proxies">{{t .Language "admin.network_page.trusted_proxies"}}</label>
+        <textarea class="input long-string" id="trusted-proxies" name="trusted_proxies.additional" rows="8" maxlength="8192" aria-describedby="trusted-proxies-help">{{.TrustedProxyList}}</textarea>
+        <p id="trusted-proxies-help">{{t .Language "admin.network_page.trusted_proxies_help"}}</p>
+      </div>
+      <div class="form-group">
+        <label for="client-ip-header">{{t .Language "admin.network_page.client_ip_header"}}</label>
+        <input class="input" id="client-ip-header" name="trusted_proxies.client_ip_header" type="text" value="{{.ClientIPHeader}}" maxlength="64" autocomplete="off" required>
+        <p>{{t .Language "admin.network_page.client_ip_header_help"}}</p>
+      </div>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network_page.save"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="network-controls-heading">
+    <h2 id="network-controls-heading">{{t .Language "admin.network_page.controls"}}</h2>
+    <ul>
+      <li><a href="{{path $ (printf "/server/%v/network/geoip" .AdminPath)}}">{{t .Language "admin.network.geoip_title"}}</a></li>
+      <li><a href="{{path $ (printf "/server/%v/network/blocklists" .AdminPath)}}">{{t .Language "admin.network.blocklists_title"}}</a></li>
+      <li><a href="{{path $ (printf "/server/%v/network/i2p" .AdminPath)}}">{{t .Language "admin.network.i2p_title"}}</a></li>
+      {{if .TorMounted}}<li><a href="{{path $ (printf "/server/%v/network/tor" .AdminPath)}}">{{t .Language "admin.network.tor_title"}}</a></li>{{end}}
+    </ul>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

@@ -1,0 +1,181 @@
+{{define "contact"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+<link rel="stylesheet" href="{{asset $ "/static/css/contact.css"}}">
+{{if eq .Captcha.Provider "recaptcha"}}<script src="https://www.google.com/recaptcha/api.js" async defer></script>{{end}}
+{{if eq .Captcha.Provider "hcaptcha"}}<script src="https://js.hcaptcha.com/1/api.js" async defer></script>{{end}}
+<div class="container container-md contact-page">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><ol><li><a href="{{path $ "/server/security"}}">Security and reporting</a></li><li aria-current="page">Contact</li></ol></nav>
+    <header class="page-header">
+      <p class="eyebrow">Private reporting</p>
+      <h1 class="page-title">{{if eq .Mode "security"}}Report a security vulnerability{{else if .TypeTitle}}{{.TypeTitle}}{{else}}Report a concern{{end}}</h1>
+      <p class="page-lead">This form is only for security reports, terms violations at a URL on this site, DMCA notices, and privacy requests. It cannot be used for support, bug reports, feature requests, or general questions.</p>
+    </header>
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+    {{if and .Notice (ne .Mode "success")}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+    {{if eq .Mode "success"}}
+      <section class="section-card contact-result" aria-labelledby="contact-success-title">
+        <h2 id="contact-success-title">Report received</h2>
+        <p>{{.Notice}}</p>
+        {{if .TrackingID}}<p>Tracking ID: <code class="long-string">{{.TrackingID}}</code></p>{{end}}
+        <p><a href="{{path $ "/server/security"}}">Security and reporting information</a></p>
+      </section>
+    {{else if eq .Mode "review"}}
+      <section class="section-card" aria-labelledby="review-title">
+        <h2 id="review-title">Review your report</h2>
+        <p>Check the details below before sending. Nothing has been sent yet.</p>
+        <dl class="contact-review-list">
+          {{range .ReviewFields}}<div><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>{{end}}
+        </dl>
+        <form method="post" action="{{path $ "/server/contact"}}" class="contact-form">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="step" value="confirm">
+          <input type="hidden" name="form_token" value="{{.FormToken}}">
+          <input type="hidden" name="review_token" value="{{.ReviewToken}}">
+          {{if not .SecurityID}}<input type="hidden" name="type" value="{{.Type}}">{{end}}
+          {{if .SecurityID}}<input type="hidden" name="security_id" value="{{.SecurityID}}">{{end}}
+          {{range .Values}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+          <label class="contact-confirmation"><input type="checkbox" name="confirmed" value="true" required> This email address is correct, and this is a genuine report, not an advertisement, a solicitation, or spam.</label>
+          <div class="contact-actions">
+            <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Send report</button>
+          </div>
+        </form>
+        <form method="post" action="{{path $ "/server/contact"}}" class="contact-edit-form">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="step" value="edit">
+          <input type="hidden" name="form_token" value="{{.FormToken}}">
+          <input type="hidden" name="review_token" value="{{.ReviewToken}}">
+          {{if not .SecurityID}}<input type="hidden" name="type" value="{{.Type}}">{{end}}
+          {{if .SecurityID}}<input type="hidden" name="security_id" value="{{.SecurityID}}">{{end}}
+          {{range .Values}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+          <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Edit report</button>
+        </form>
+      </section>
+    {{else if eq .Mode "chooser"}}
+      <section class="section-card" aria-labelledby="report-type-title">
+        <h2 id="report-type-title">Choose a report type</h2>
+        <p>Select the option that best describes your request.</p>
+        <ul class="contact-type-list">
+          {{range .Types}}<li><a class="btn btn-secondary" href="{{path $ (printf "/server/contact?type=%v" .Value)}}">{{.Label}}</a><p>{{.Description}}</p></li>{{end}}
+        </ul>
+      </section>
+      <div class="contact-information">
+        <section class="section-card" aria-labelledby="security-help-title">
+          <h2 id="security-help-title">Security issues</h2>
+          <p>To report a security vulnerability, consult our security policy at <a href="{{path $ "/server/security"}}">/server/security</a>.</p>
+        </section>
+        <section class="section-card" aria-labelledby="abuse-help-title">
+          <h2 id="abuse-help-title">Abuse reports</h2>
+          <p>To report abusive content or a terms violation, choose the type Abuse above. To send a DMCA notice, choose the type DMCA{{if .AbuseEmail}} or email <a href="mailto:{{.AbuseEmail}}">{{.AbuseEmail}}</a>{{end}}.</p>
+        </section>
+      </div>
+    {{else}}
+      <section class="section-card" aria-labelledby="report-form-title">
+        <h2 id="report-form-title">{{if .TypeTitle}}{{.TypeTitle}}{{else}}Submit a report{{end}}</h2>
+        {{if eq .Mode "security"}}
+          <p>Use this private form to describe a suspected vulnerability. Do not include passwords, API tokens, or other account credentials.</p>
+        {{else}}
+          <p>Provide the details needed to review this report. Fields marked required must be completed.</p>
+        {{end}}
+        <form method="post" action="{{path $ "/server/contact"}}" class="contact-form">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="step" value="submit">
+          <input type="hidden" name="form_token" value="{{.FormToken}}">
+          {{if not .SecurityID}}<input type="hidden" name="type" value="{{.Type}}">{{end}}
+          {{if .SecurityID}}<input type="hidden" name="security_id" value="{{.SecurityID}}">{{end}}
+          <div class="contact-honeypot" aria-hidden="true">
+            <label for="contact-website">Leave this field empty</label>
+            <input id="contact-website" name="website" type="text" maxlength="200" tabindex="-1" autocomplete="off">
+          </div>
+          <label class="form-group" for="contact-name">Name <span class="contact-required">Required</span>
+            <input class="input" id="contact-name" name="name" type="text" maxlength="100" autocomplete="name" required value="{{index .ValuesByName "name"}}">
+          </label>
+          <label class="form-group" for="contact-email">Email <span class="contact-required">Required</span>
+            <input class="input" id="contact-email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{index .ValuesByName "email"}}">
+          </label>
+          {{if eq .Type "abuse"}}
+            <label class="form-group" for="reported-url">Reported URL <span class="contact-required">Required</span>
+              <input class="input" id="reported-url" name="reported_url" type="url" maxlength="2048" required value="{{index .ValuesByName "reported_url"}}" aria-describedby="reported-url-help">
+            </label>
+            <p id="reported-url-help" class="contact-help">A page on this site, for example <code>https://{{.FQDN}}/...</code>.</p>
+            <label class="form-group" for="abuse-reason">Reason <span class="contact-required">Required</span>
+              <select class="input" id="abuse-reason" name="reason" required>
+                <option value="" disabled{{if not (index .ValuesByName "reason")}} selected{{end}}>Choose a reason</option>
+                <option value="illegal_content"{{if eq (index .ValuesByName "reason") "illegal_content"}} selected{{end}}>Illegal content</option>
+                <option value="terms_violation"{{if eq (index .ValuesByName "reason") "terms_violation"}} selected{{end}}>Terms violation</option>
+                <option value="harassment"{{if eq (index .ValuesByName "reason") "harassment"}} selected{{end}}>Harassment</option>
+                <option value="malware_phishing"{{if eq (index .ValuesByName "reason") "malware_phishing"}} selected{{end}}>Malware or phishing</option>
+                <option value="other"{{if eq (index .ValuesByName "reason") "other"}} selected{{end}}>Other</option>
+              </select>
+            </label>
+          {{else if eq .Type "dmca"}}
+            <label class="form-group" for="reported-url">Reported URL <span class="contact-required">Required</span>
+              <input class="input" id="reported-url" name="reported_url" type="url" maxlength="2048" required value="{{index .ValuesByName "reported_url"}}" aria-describedby="reported-url-help">
+            </label>
+            <p id="reported-url-help" class="contact-help">A page on this site, for example <code>https://{{.FQDN}}/...</code>.</p>
+            <label class="form-group" for="copyrighted-work">Copyrighted work <span class="contact-required">Required</span>
+              <textarea class="input" id="copyrighted-work" name="copyrighted_work" rows="4" maxlength="2000" required>{{index .ValuesByName "copyrighted_work"}}</textarea>
+            </label>
+            <label class="contact-confirmation"><input type="checkbox" name="good_faith" value="true" required{{if eq (index .ValuesByName "good_faith") "true"}} checked{{end}}> I have a good-faith belief that this use is not authorized by the copyright owner, its agent, or the law. <span class="contact-required">Required</span></label>
+            <label class="contact-confirmation"><input type="checkbox" name="accuracy" value="true" required{{if eq (index .ValuesByName "accuracy") "true"}} checked{{end}}> The information is accurate and, under penalty of perjury, I am the owner or authorized to act for the owner. <span class="contact-required">Required</span></label>
+            <label class="form-group" for="signature">Signature <span class="contact-required">Required</span>
+              <input class="input" id="signature" name="signature" type="text" maxlength="100" autocomplete="name" required value="{{index .ValuesByName "signature"}}">
+            </label>
+          {{else if eq .Type "privacy"}}
+            <label class="form-group" for="request-kind">Request kind <span class="contact-required">Required</span>
+              <select class="input" id="request-kind" name="request_kind" required>
+                <option value="" disabled{{if not (index .ValuesByName "request_kind")}} selected{{end}}>Choose a request</option>
+                <option value="access"{{if eq (index .ValuesByName "request_kind") "access"}} selected{{end}}>Access</option>
+                <option value="export"{{if eq (index .ValuesByName "request_kind") "export"}} selected{{end}}>Export</option>
+                <option value="deletion"{{if eq (index .ValuesByName "request_kind") "deletion"}} selected{{end}}>Deletion</option>
+                <option value="correction"{{if eq (index .ValuesByName "request_kind") "correction"}} selected{{end}}>Correction</option>
+                <option value="opt_out"{{if eq (index .ValuesByName "request_kind") "opt_out"}} selected{{end}}>Opt out</option>
+                <option value="other"{{if eq (index .ValuesByName "request_kind") "other"}} selected{{end}}>Other</option>
+              </select>
+            </label>
+          {{else if eq .Mode "security"}}
+            <label class="form-group" for="researcher-gpg">Researcher GPG (optional)
+              <textarea class="input" id="researcher-gpg" name="researcher_gpg" rows="5" maxlength="16384">{{index .ValuesByName "researcher_gpg"}}</textarea>
+            </label>
+            <label class="form-group" for="affected-component">Affected component <span class="contact-required">Required</span>
+              <input class="input" id="affected-component" name="affected_component" type="text" maxlength="255" required value="{{index .ValuesByName "affected_component"}}">
+            </label>
+            <label class="form-group" for="affected-endpoint">Affected endpoint or URL (optional)<input class="input" id="affected-endpoint" name="affected_endpoint" type="text" maxlength="2048" value="{{index .ValuesByName "affected_endpoint"}}"></label>
+            <label class="form-group" for="severity">Severity <span class="contact-required">Required</span><select class="input" id="severity" name="severity" required><option value="critical"{{if eq (index .ValuesByName "severity") "critical"}} selected{{end}}>Critical</option><option value="high"{{if eq (index .ValuesByName "severity") "high"}} selected{{end}}>High</option><option value="medium"{{if or (eq (index .ValuesByName "severity") "medium") (not (index .ValuesByName "severity"))}} selected{{end}}>Medium</option><option value="low"{{if eq (index .ValuesByName "severity") "low"}} selected{{end}}>Low</option><option value="informational"{{if eq (index .ValuesByName "severity") "informational"}} selected{{end}}>Informational</option></select></label>
+            <label class="form-group" for="vulnerability-summary">Vulnerability summary <span class="contact-required">Required</span><input class="input" id="vulnerability-summary" name="vulnerability_summary" type="text" maxlength="200" required value="{{index .ValuesByName "vulnerability_summary"}}"></label>
+            <label class="form-group" for="steps-to-reproduce">Steps to reproduce <span class="contact-required">Required</span><textarea class="input" id="steps-to-reproduce" name="steps_to_reproduce" rows="6" maxlength="10000" required>{{index .ValuesByName "steps_to_reproduce"}}</textarea></label>
+            <label class="form-group" for="impact">Impact <span class="contact-required">Required</span><textarea class="input" id="impact" name="impact" rows="5" maxlength="5000" required>{{index .ValuesByName "impact"}}</textarea></label>
+            <label class="form-group" for="suggested-fix">Suggested fix (optional)<textarea class="input" id="suggested-fix" name="suggested_fix" rows="4" maxlength="5000">{{index .ValuesByName "suggested_fix"}}</textarea></label>
+            <label class="contact-confirmation"><input type="checkbox" name="cve_requested" value="true"{{if eq (index .ValuesByName "cve_requested") "true"}} checked{{end}}> I would like a CVE assignment to be considered.</label>
+            <label class="form-group" for="disclosure-days">Preferred disclosure timeline in days (optional)<input class="input" id="disclosure-days" name="disclosure_days" type="number" min="1" max="365" value="{{if index .ValuesByName "disclosure_days"}}{{index .ValuesByName "disclosure_days"}}{{else}}90{{end}}"></label>
+            <label class="form-group" for="credit-preference">Credit preference <span class="contact-required">Required</span><select class="input" id="credit-preference" name="credit_preference" required><option value="real_name"{{if eq (index .ValuesByName "credit_preference") "real_name"}} selected{{end}}>Yes, use my real name</option><option value="handle"{{if eq (index .ValuesByName "credit_preference") "handle"}} selected{{end}}>Yes, use a handle</option><option value="no"{{if eq (index .ValuesByName "credit_preference") "no"}} selected{{end}}>No credit</option><option value="anonymous"{{if eq (index .ValuesByName "credit_preference") "anonymous"}} selected{{end}}>Anonymous</option></select></label>
+            {{if eq (index .ValuesByName "credit_preference") "handle"}}<label class="form-group" for="credit-handle">Credit handle <span class="contact-required">Required</span><input class="input" id="credit-handle" name="credit_handle" type="text" maxlength="100" required value="{{index .ValuesByName "credit_handle"}}"></label>{{end}}
+            <label class="contact-confirmation"><input type="checkbox" name="coordinated_disclosure" value="true" required{{if eq (index .ValuesByName "coordinated_disclosure") "true"}} checked{{end}}> I agree to coordinated disclosure and will not publish the report before the coordinated date or 90 days, whichever comes first. <span class="contact-required">Required</span></label>
+          {{end}}
+          {{if ne .Mode "security"}}
+            <label class="form-group" for="subject">Subject <span class="contact-required">Required</span><input class="input" id="subject" name="subject" type="text" maxlength="200" required value="{{index .ValuesByName "subject"}}"></label>
+            <label class="form-group" for="message">Message <span class="contact-required">Required</span><textarea class="input" id="message" name="message" rows="7" maxlength="5000" required>{{index .ValuesByName "message"}}</textarea></label>
+          {{end}}
+          <fieldset class="contact-captcha">
+            <legend>Spam prevention <span class="contact-required">Required</span></legend>
+            {{if eq .Captcha.Provider "recaptcha"}}
+              <div class="g-recaptcha" data-sitekey="{{.Captcha.SiteKey}}"></div>
+              <noscript><div class="contact-captcha-fallback"><p>{{.Captcha.Fallback.Question}}</p><label class="form-group" for="captcha-answer">Answer<input class="input" id="captcha-answer" name="captcha_answer" type="text" inputmode="numeric" autocomplete="off" required></label><input type="hidden" name="captcha_id" value="{{.Captcha.Fallback.ID}}"></div></noscript>
+            {{else if eq .Captcha.Provider "hcaptcha"}}
+              <div class="h-captcha" data-sitekey="{{.Captcha.SiteKey}}"></div>
+              <noscript><div class="contact-captcha-fallback"><p>{{.Captcha.Fallback.Question}}</p><label class="form-group" for="captcha-answer">Answer<input class="input" id="captcha-answer" name="captcha_answer" type="text" inputmode="numeric" autocomplete="off" required></label><input type="hidden" name="captcha_id" value="{{.Captcha.Fallback.ID}}"></div></noscript>
+            {{else}}
+              {{if .Captcha.Question}}<p id="captcha-question">{{.Captcha.Question}}</p>{{end}}
+              <label class="form-group" for="captcha-answer">Answer
+                <input class="input" id="captcha-answer" name="captcha_answer" type="text" inputmode="numeric" autocomplete="off" required aria-describedby="captcha-help">
+              </label>
+              {{if .Captcha.ID}}<input type="hidden" name="captcha_id" value="{{.Captcha.ID}}">{{end}}
+            {{end}}
+            <p id="captcha-help" class="contact-help">A new challenge is required each time you submit this form.</p>
+          </fieldset>
+          <p class="contact-security-note">To report a security vulnerability, see <a href="{{path $ "/server/security"}}">/server/security</a>.</p>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Review report</button>
+        </form>
+      </section>
+    {{end}}
+ </div>
+{{end}}

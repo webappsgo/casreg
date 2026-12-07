@@ -1,0 +1,15 @@
+{{define "layout/account"}}{{template "base" .}}{{end}}
+{{define "body"}}
+{{if .MaintenancePage}}
+  <main id="main-content" class="site-main">{{template "content" .}}</main>
+{{else}}
+  <input type="checkbox" id="nav-toggle" class="nav-checkbox" aria-label="{{t .Language "common.toggle_navigation"}}">
+  {{template "partial/public/header" .}}
+  <main id="main-content" class="site-main">
+    {{template "partial/account/subnav" .}}
+    {{template "content" .}}
+  </main>
+  {{template "partial/public/footer" .}}
+  {{template "partial/public/nav_drawer" .}}
+{{end}}
+{{end}}

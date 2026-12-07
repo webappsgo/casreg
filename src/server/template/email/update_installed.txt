@@ -1,0 +1,7 @@
+Subject: Update Installed - {app_name}
+---
+{app_name} updated successfully.
+
+Previous version: {previous_version}
+New version: {version}
+Time: {timestamp}

@@ -1,0 +1,14 @@
+{{define "layout/public"}}{{template "base" .}}{{end}}
+{{define "body"}}
+{{if .MaintenancePage}}
+  <main id="main-content" class="site-main">{{template "content" .}}</main>
+{{else}}
+  <input type="checkbox" id="nav-toggle" class="nav-checkbox" aria-label="{{t .Language "common.toggle_navigation"}}">
+  {{template "partial/public/header" .}}
+  <main id="main-content" class="site-main{{if eq .Mode "home"}} page-home{{end}}">
+    {{template "content" .}}
+  </main>
+  {{template "partial/public/footer" .}}
+  {{template "partial/public/nav_drawer" .}}
+{{end}}
+{{end}}

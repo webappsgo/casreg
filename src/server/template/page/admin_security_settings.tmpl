@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.security_settings.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.security_settings.title"}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{t .Language "admin.security_settings.title"}}</h1><p class="page-lead">{{t .Language "admin.security_settings.description"}}</p></header>
+  {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}{{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+  <section class="section-card"><form method="post" action="{{path $ (printf "/server/%v/security/settings" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    {{range .Fields}}{{if eq .Kind "checkbox"}}<label class="form-group"><input type="checkbox" name="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Label}}</label>{{else if eq .Kind "textarea"}}<label class="form-group">{{.Label}}<textarea class="input" name="{{.Name}}" rows="4">{{.Value}}</textarea></label>{{else}}<label class="form-group">{{.Label}}<input class="input{{if eq .Kind "text"}} long-string{{end}}" name="{{.Name}}" type="{{.Kind}}" value="{{.Value}}" required></label>{{end}}{{end}}
+    <fieldset class="form-group"><legend>{{t .Language "admin.security_settings.field.cors_methods"}}</legend>{{range .Methods}}<label class="form-group"><input type="checkbox" name="cors.methods" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Label}}</label>{{end}}</fieldset>
+    <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.security_settings.save"}}</button>
+  </form></section>
+</div>{{end}}{{template "layout/admin" .}}

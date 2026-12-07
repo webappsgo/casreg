@@ -1,0 +1,40 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="Breadcrumb"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.network.blocklists_title"}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{t .Language "admin.network.blocklists_title"}}</h1><p class="page-lead">{{t .Language "admin.network.blocklists_description"}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card" aria-labelledby="blocklist-status"><h2 id="blocklist-status">{{t .Language "admin.network.status"}}</h2>
+    <dl class="metadata-list"><dt>{{t .Language "admin.network.blocklist_total_rules"}}</dt><dd>{{.Total}}</dd><dt>{{t .Language "admin.network.blocklist_blocked_today"}}</dt><dd>{{.Blocked}}</dd></dl>
+    <form method="post" action="{{path $ (printf "/server/%v/network/blocklists" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <input type="hidden" name="enabled" value="false"><label><input type="checkbox" name="enabled" value="true" {{if .Settings.Enabled}}checked{{end}}> {{t .Language "admin.network.blocklist_enabled"}}</label>
+      <input type="hidden" name="auto_update" value="false"><label><input type="checkbox" name="auto_update" value="true" {{if .Settings.AutoUpdate}}checked{{end}}> {{t .Language "admin.network.blocklist_auto_update"}}</label>
+      <label for="blocklist-action">{{t .Language "admin.network.blocklist_action"}}</label><select id="blocklist-action" name="action"><option value="reject" {{if eq .Settings.Action "reject"}}selected{{end}}>{{t .Language "admin.network.blocklist_reject"}}</option><option value="drop" {{if eq .Settings.Action "drop"}}selected{{end}}>{{t .Language "admin.network.blocklist_drop"}}</option></select>
+      <label for="blocklist-message">{{t .Language "admin.network.blocklist_reject_message"}}</label><input class="input" id="blocklist-message" name="reject_message" maxlength="512" value="{{.Settings.RejectMessage}}">
+      <input type="hidden" name="log_blocked" value="false"><label><input type="checkbox" name="log_blocked" value="true" {{if .Settings.LogBlocked}}checked{{end}}> {{t .Language "admin.network.blocklist_log_blocked"}}</label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.save_configuration"}}</button>
+    </form>
+    <form method="post" action="{{path $ (printf "/server/%v/network/blocklists/update" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.blocklist_update_all"}}</button></form>
+    <form method="get" action="{{path $ (printf "/server/%v/network/blocklists" .AdminPath)}}"><label for="blocklist-ip">{{t .Language "admin.network.blocklist_check_ip"}}</label><input class="input" id="blocklist-ip" name="check_ip" type="text" inputmode="numeric" value="{{.CheckIP}}" required><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.blocklist_check"}}</button></form>
+    {{if .CheckIP}}<p role="status">{{if .CheckBlocked}}{{t .Language "admin.network.blocklist_match"}} {{range .CheckLists}}{{.}} {{end}} ({{.CheckRange}}){{else}}{{t .Language "admin.network.blocklist_no_match"}}{{end}}</p>{{end}}
+  </section>
+  <section class="section-card" aria-labelledby="blocklist-sources"><h2 id="blocklist-sources">{{t .Language "admin.network.blocklist_sources"}}</h2>
+    {{if .Sources}}<div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.network.blocklist_sources"}}</caption><thead><tr><th scope="col">{{t .Language "admin.network.blocklist_source_id"}}</th><th scope="col">{{t .Language "admin.network.blocklist_rule_count"}}</th><th scope="col">{{t .Language "admin.network.blocklist_last_updated"}}</th><th scope="col">{{t .Language "admin.network.blocklist_status"}}</th></tr></thead><tbody>
+    {{range .Sources}}<tr><th scope="row">{{.ID}}<small>{{.URL}}</small></th><td>{{.RuleCount}}</td><td>{{if .LastUpdated}}{{.LastUpdated}}{{else}}—{{end}}</td><td>{{.Status}}{{if .LastError}} · {{.LastError}}{{end}}
+      <form method="post" action="{{path $ (printf "/server/%v/network/blocklists/update/%v" $.AdminPath .ID)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.network.blocklist_update_source"}}</button></form>
+      {{if eq .Builtin false}}<form method="post" action="{{path $ (printf "/server/%v/network/blocklists/sources/%v" $.AdminPath .ID)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><label>{{t $.Language "admin.network.blocklist_source_url"}}<input class="input" name="url" type="url" value="{{.URL}}" required></label><label>{{t $.Language "admin.network.blocklist_source_type"}}<select name="type"><option value="ip" {{if eq .Type "ip"}}selected{{end}}>IP</option><option value="domain" {{if eq .Type "domain"}}selected{{end}}>Domain</option></select></label><label>{{t $.Language "admin.network.blocklist_source_format"}}<select name="format"><option value="auto" {{if eq .Format "auto"}}selected{{end}}>auto</option><option value="plain" {{if eq .Format "plain"}}selected{{end}}>plain</option><option value="cidr" {{if eq .Format "cidr"}}selected{{end}}>cidr</option><option value="hosts" {{if eq .Format "hosts"}}selected{{end}}>hosts</option></select></label><input type="hidden" name="enabled" value="false"><label><input type="checkbox" name="enabled" value="true" {{if .Enabled}}checked{{end}}> {{t $.Language "admin.network.blocklist_enabled"}}</label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.network.save_configuration"}}</button></form>
+      <form method="post" action="{{path $ (printf "/server/%v/network/blocklists/sources/%v/remove" $.AdminPath .ID)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><label>{{t $.Language "admin.network.blocklist_confirm"}}<input class="input" name="confirm" required></label><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "admin.network.blocklist_remove_source"}}</button></form>{{end}}
+    </td></tr>{{end}}
+    </tbody></table></div>{{else}}<p>{{t .Language "admin.network.blocklist_no_sources"}}</p>{{end}}
+    <form method="post" action="{{path $ (printf "/server/%v/network/blocklists/sources" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}"><h3>{{t .Language "admin.network.blocklist_add_source"}}</h3>
+      <label for="source-id">{{t .Language "admin.network.blocklist_source_id"}}</label><input class="input" id="source-id" name="id" maxlength="64" required>
+      <label for="source-type">{{t .Language "admin.network.blocklist_source_type"}}</label><select id="source-type" name="type"><option value="ip">IP</option><option value="domain">Domain</option></select>
+      <label for="source-url">{{t .Language "admin.network.blocklist_source_url"}}</label><input class="input" id="source-url" name="url" type="url" inputmode="url" required>
+      <label for="source-format">{{t .Language "admin.network.blocklist_source_format"}}</label><select id="source-format" name="format"><option value="auto">auto</option><option value="plain">plain</option><option value="cidr">cidr</option><option value="hosts">hosts</option></select>
+      <input type="hidden" name="enabled" value="false"><label><input type="checkbox" name="enabled" value="true" checked> {{t .Language "admin.network.blocklist_enabled"}}</label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.blocklist_add_source"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}

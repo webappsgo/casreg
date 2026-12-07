@@ -1,0 +1,15 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{.Description}}</p></header>
+  <section class="section-card stack" aria-labelledby="privacy-requests-heading">
+    <h2 id="privacy-requests-heading">{{t .Language "admin_compliance.data_requests"}}</h2>
+    {{if .PrivacyRequests}}
+      <div class="table-scroll"><table><thead><tr><th scope="col">{{t .Language "admin_compliance.request_id"}}</th><th scope="col">{{t .Language "admin_compliance.kind"}}</th><th scope="col">{{t .Language "admin_compliance.status"}}</th><th scope="col">{{t .Language "admin_compliance.created"}}</th><th scope="col">{{t .Language "admin_compliance.attempts"}}</th><th scope="col">{{t .Language "admin_compliance.error"}}</th></tr></thead><tbody>
+      {{range .PrivacyRequests}}<tr><td><code>{{.ID}}</code></td><td>{{t $.Language (printf "user_data.kind.%s" .Kind)}}</td><td>{{t $.Language (printf "user_data.state.%s" .Status)}}</td><td><time datetime="{{.CreatedAt}}">{{.Created}}</time></td><td>{{.Attempts}}</td><td>{{.Error}}</td></tr>{{end}}
+      </tbody></table></div>
+    {{else}}<p>{{t .Language "admin_compliance.no_requests"}}</p>{{end}}
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

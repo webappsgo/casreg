@@ -1,0 +1,47 @@
+{{define "content"}}
+<div class="container container-lg">
+    <nav aria-label="Breadcrumb"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.admin_tokens.title"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{t .Language "admin.admin_tokens.title"}}</h1><p class="page-lead">{{t .Language "admin.admin_tokens.description"}}</p></header>
+    {{if eq .Notice "The API token was revoked."}}<p class="status-banner status-healthy" role="status">{{t .Language "admin.admin_tokens.revoked"}}</p>{{else if eq .Notice "The API token was rotated. Copy the replacement token below."}}<p class="status-banner status-healthy" role="status">{{t .Language "admin.admin_tokens.rotated"}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+
+    {{if .RevealedToken}}
+      <section class="section-card" aria-labelledby="revealed-token-heading">
+        <h2 id="revealed-token-heading">{{t .Language "admin.admin_tokens.copy_heading"}}</h2>
+        <p>{{t .Language "admin.admin_tokens.copy_description"}}</p>
+        <label class="form-group" for="revealed-token">{{t .Language "admin.admin_tokens.new_token"}}</label>
+        <input class="input api-token" id="revealed-token" type="text" value="{{.RevealedToken}}" readonly autocomplete="off" spellcheck="false">
+      </section>
+    {{end}}
+
+    <section class="section-card" aria-labelledby="tokens-heading">
+      <h2 id="tokens-heading">{{t .Language "admin.admin_tokens.your_tokens"}}</h2>
+      {{if .Tokens}}
+        <div class="table-wrapper"><table class="data-table">
+          <caption>{{t .Language "admin.admin_tokens.caption"}}</caption>
+          <thead><tr><th scope="col">{{t .Language "admin.admin_tokens.name"}}</th><th scope="col">{{t .Language "user_tokens.fingerprint"}}</th><th scope="col">{{t .Language "admin.admin_tokens.scope"}}</th><th scope="col">{{t .Language "user_tokens.created"}}</th><th scope="col">{{t .Language "user_tokens.last_used"}}</th><th scope="col">{{t .Language "user_tokens.expires"}}</th><th scope="col">{{t .Language "admin.users.status"}}</th><th scope="col">{{t .Language "admin.admin_tokens.actions"}}</th></tr></thead>
+          <tbody>{{range .Tokens}}
+            <tr>
+              <th scope="row">{{.Name}}</th>
+              <td><code class="api-token">{{.Prefix}}</code></td>
+              <td>{{range $index, $scope := .Scopes}}{{if $index}}, {{end}}{{if eq $scope "global"}}{{t $.Language "user_tokens.scope.global"}}{{else if eq $scope "read_write"}}{{t $.Language "user_tokens.scope.read_write"}}{{else if eq $scope "read"}}{{t $.Language "user_tokens.scope.read"}}{{else}}{{$scope}}{{end}}{{end}}</td>
+              <td><time>{{.CreatedAt}}</time></td>
+              <td>{{if .LastUsed}}<time>{{.LastUsed}}</time>{{else}}{{t $.Language "user_tokens.never"}}{{end}}</td>
+              <td>{{if .ExpiresAt}}<time>{{.ExpiresAt}}</time>{{else}}{{t $.Language "user_tokens.never"}}{{end}}</td>
+              <td><span class="badge">{{if eq .Status "Active"}}{{t $.Language "user_tokens.status.active"}}{{else if eq .Status "Revoked"}}{{t $.Language "user_tokens.status.revoked"}}{{else if eq .Status "Expired"}}{{t $.Language "user_tokens.status.expired"}}{{else}}{{.Status}}{{end}}</span></td>
+              <td>
+                {{if eq .Status "Active"}}
+                  <form method="post" action="{{path $ (printf "/server/%v/security/tokens/%v/rotate" $.AdminPath .ID)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_tokens.rotate"}}</button></form>
+                  <form method="post" action="{{path $ (printf "/server/%v/security/tokens/%v/revoke" $.AdminPath .ID)}}"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_tokens.revoke"}}</button></form>
+                {{else}}—{{end}}
+              </td>
+            </tr>
+          {{end}}</tbody>
+        </table></div>
+      {{else}}
+        <div class="empty-state"><p>{{t .Language "admin.admin_tokens.empty"}}</p><p>{{t .Language "admin.admin_tokens.empty_help"}}</p></div>
+      {{end}}
+    </section>
+  </div>
+{{end}}
+{{template "layout/admin" .}}

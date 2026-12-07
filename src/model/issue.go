@@ -34,9 +34,9 @@ type Issue struct {
 // IssueComment represents a comment on an issue
 type IssueComment struct {
 	Base
-	IssueID  uint   `gorm:"not null;index" json:"issue_id"`
-	UserID   uint   `gorm:"not null;index" json:"user_id"`
-	Comment  string `gorm:"type:text;not null" json:"comment"`
+	IssueID  uint       `gorm:"not null;index" json:"issue_id"`
+	UserID   uint       `gorm:"not null;index" json:"user_id"`
+	Comment  string     `gorm:"type:text;not null" json:"comment"`
 	EditedAt *time.Time `json:"edited_at,omitempty"`
 
 	// Relationships
@@ -67,12 +67,12 @@ const (
 
 // Default issue labels
 const (
-	LabelBug             = "bug"
-	LabelEnhancement     = "enhancement"
-	LabelDocumentation   = "documentation"
-	LabelQuestion        = "question"
-	LabelHelpWanted      = "help-wanted"
-	LabelGoodFirstIssue  = "good-first-issue"
+	LabelBug            = "bug"
+	LabelEnhancement    = "enhancement"
+	LabelDocumentation  = "documentation"
+	LabelQuestion       = "question"
+	LabelHelpWanted     = "help-wanted"
+	LabelGoodFirstIssue = "good-first-issue"
 )
 
 // BeforeCreate validates issue data and assigns issue number

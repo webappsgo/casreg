@@ -1,0 +1,70 @@
+# nginx proxy address - http://172.17.0.1:64580
+
+name: casreg
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "1"
+
+services:
+  casreg:
+    image: ghcr.io/webappsgo/casreg:latest
+    container_name: casreg-app
+    hostname: casreg
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      PORT: 80
+      TZ: ${TZ:-America/New_York}
+      CACHE_URL: valkey://casreg-cache:6379
+    volumes:
+      - ./volumes/config:/config:z
+      - ./volumes/data:/data:z
+    ports:
+      - "172.17.0.1:${PORT:-64580}:80"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/casreg", "--status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    depends_on:
+      casreg-cache:
+        condition: service_healthy
+    networks:
+      - casreg
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2g
+
+  casreg-cache:
+    image: valkey/valkey:alpine
+    container_name: casreg-cache
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    volumes:
+      - ./volumes/data/db/valkey:/data:z
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - casreg
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+
+networks:
+  casreg:
+    name: casreg
+    external: false

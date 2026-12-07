@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="Breadcrumb"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.network.geoip_title"}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{t .Language "admin.network.geoip_title"}}</h1><p class="page-lead">{{t .Language "admin.network.geoip_description"}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card" aria-labelledby="geoip-databases"><h2 id="geoip-databases">{{t .Language "admin.network.geoip_databases"}}</h2>
+    <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.network.geoip_databases"}}</caption><thead><tr><th scope="col">{{t .Language "admin.network.geoip_file"}}</th><th scope="col">{{t .Language "admin.network.geoip_database_type"}}</th><th scope="col">{{t .Language "admin.network.geoip_build_epoch"}}</th><th scope="col">{{t .Language "admin.network.geoip_size"}}</th><th scope="col">{{t .Language "admin.network.blocklist_status"}}</th></tr></thead><tbody>
+    {{range .Databases}}<tr><th scope="row">{{.File}}</th><td>{{.DatabaseType}}</td><td>{{.BuildEpoch}}</td><td>{{.Size}}</td><td>{{.Status}}</td></tr>{{end}}
+    </tbody></table></div>
+    <form method="post" action="{{path $ (printf "/server/%v/network/geoip/update" .AdminPath)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.geoip_update"}}</button></form>
+  </section>
+  <section class="section-card" aria-labelledby="geoip-policy"><h2 id="geoip-policy">{{t .Language "admin.network.geoip_policy"}}</h2>
+    <form method="post" action="{{path $ (printf "/server/%v/network/geoip" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label for="geoip-deny">{{t .Language "admin.network.geoip_deny_countries"}}</label><textarea class="input" id="geoip-deny" name="deny_countries" rows="3">{{.DenyText}}</textarea>
+      <label for="geoip-allow">{{t .Language "admin.network.geoip_allow_countries"}}</label><textarea class="input" id="geoip-allow" name="allow_countries" rows="3">{{.AllowText}}</textarea>
+      <label for="geoip-unknown">{{t .Language "admin.network.geoip_unknown_behavior"}}</label><select id="geoip-unknown" name="unknown_behavior"><option value="allow" {{if eq .GeoIP.UnknownBehavior "allow"}}selected{{end}}>{{t .Language "admin.network.allow"}}</option><option value="block" {{if eq .GeoIP.UnknownBehavior "block"}}selected{{end}}>{{t .Language "admin.network.block"}}</option></select>
+      <label for="geoip-tor">{{t .Language "admin.network.geoip_tor_behavior"}}</label><select id="geoip-tor" name="tor_behavior"><option value="allow" {{if eq .GeoIP.TorBehavior "allow"}}selected{{end}}>{{t .Language "admin.network.allow"}}</option><option value="block" {{if eq .GeoIP.TorBehavior "block"}}selected{{end}}>{{t .Language "admin.network.block"}}</option></select>
+      <label for="geoip-restrictions">{{t .Language "admin.network.geoip_content_restrictions"}}</label><textarea class="input" id="geoip-restrictions" name="content_restrictions" rows="5" aria-describedby="geoip-restrictions-help">{{.Restrictions}}</textarea><small id="geoip-restrictions-help">{{t .Language "admin.network.geoip_content_restrictions_help"}}</small>
+      <label for="geoip-presets">{{t .Language "admin.network.geoip_presets"}}</label><textarea class="input" id="geoip-presets" name="presets" rows="5" aria-describedby="geoip-presets-help">{{.Presets}}</textarea><small id="geoip-presets-help">{{t .Language "admin.network.geoip_presets_help"}}</small>
+      <label for="preset-name">{{t .Language "admin.network.geoip_preset_name"}}</label><input class="input" id="preset-name" name="preset_name" maxlength="64">
+      <label for="preset-source">{{t .Language "admin.network.geoip_preset_source"}}</label><select id="preset-source" name="preset_source"><option value="deny">{{t .Language "admin.network.deny"}}</option><option value="allow">{{t .Language "admin.network.allow"}}</option></select>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.network.save_configuration"}}</button>
+    </form>
+    {{if .GeoIP.Presets}}<h3>{{t .Language "admin.network.geoip_select_preset"}}</h3><ul>{{range $name, $codes := .GeoIP.Presets}}<li><a href="{{path $ (printf "/server/%v/network/geoip?preset=%v&source=deny" $.AdminPath $name)}}">{{$name}} → {{t $.Language "admin.network.deny"}}</a> · <a href="{{path $ (printf "/server/%v/network/geoip?preset=%v&source=allow" $.AdminPath $name)}}">{{$name}} → {{t $.Language "admin.network.allow"}}</a></li>{{end}}</ul>{{end}}
+  </section>
+</div>
+{{end}}

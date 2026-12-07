@@ -1,0 +1,6 @@
+Subject: SSL Certificate Expiring - {app_name}
+---
+The SSL certificate for {domain} expires in {days_until_expiry} days.
+
+The renewal process will retry at: {next_retry}
+Time: {timestamp}

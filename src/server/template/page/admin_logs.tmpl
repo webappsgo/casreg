@@ -1,0 +1,220 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-lg">
+      <nav aria-label="Breadcrumb">
+        <ol>
+          <li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">Overview</a></li>
+          {{if .Type}}
+          <li><a href="{{path $ (printf "/server/%v/logs" .AdminPath)}}">Logs</a></li>
+          <li aria-current="page">{{.Title}}</li>
+          {{else}}
+          <li aria-current="page">Logs</li>
+          {{end}}
+        </ol>
+      </nav>
+      <header class="page-header">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{.Description}}</p>
+      </header>
+      {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+      {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+
+      <section class="section-card" aria-labelledby="log-types-heading">
+        <h2 id="log-types-heading">Log types</h2>
+        <ul>
+          {{range .Types}}
+          <li>
+            {{if .Available}}
+            {{if eq .Value $.Type}}
+            <span aria-current="page">{{.Label}}</span>
+            {{else}}
+            <a href="{{path $ (printf "/server/%v/logs/%v" $.AdminPath .Value)}}">{{.Label}}</a>
+            {{end}}
+            {{else}}
+            <span>{{.Label}} <span class="text-muted">(not available)</span></span>
+            {{end}}
+          </li>
+          {{else}}
+          <li>No log types are configured.</li>
+          {{end}}
+        </ul>
+      </section>
+
+      {{if .Type}}
+      <section class="section-card" aria-labelledby="filters-heading">
+        <h2 id="filters-heading">Filter {{.Title}}</h2>
+        <form method="get" action="{{path $ (printf "/server/%v/logs/%v" .AdminPath .Type)}}">
+          <div class="form-group">
+            <label class="form-group-label" for="log-limit">Entries per page</label>
+            <select class="input" id="log-limit" name="limit">
+              <option value="50"{{if eq .Limit 50}} selected{{end}}>50</option>
+              <option value="100"{{if eq .Limit 100}} selected{{end}}>100</option>
+              <option value="250"{{if eq .Limit 250}} selected{{end}}>250</option>
+              <option value="500"{{if eq .Limit 500}} selected{{end}}>500</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="log-query">Search log text</label>
+            <input class="input" id="log-query" name="q" type="search" value="{{.Query}}" maxlength="256" autocomplete="off">
+          </div>
+          {{if eq .Type "audit"}}
+          <div class="form-group">
+            <label class="form-group-label" for="audit-category">Category</label>
+            <select class="input" id="audit-category" name="category">
+              <option value="">All categories</option>
+              {{range $category := slice "authentication" "authorization" "configuration" "data" "security" "registry" "system" "compliance"}}
+              <option value="{{$category}}"{{if eq $.Category $category}} selected{{end}}>{{$category}}</option>
+              {{end}}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="audit-severity">Severity</label>
+            <select class="input" id="audit-severity" name="severity">
+              <option value="">All severities</option>
+              {{range $severity := slice "info" "warn" "error" "critical"}}
+              <option value="{{$severity}}"{{if eq $.Severity $severity}} selected{{end}}>{{$severity}}</option>
+              {{end}}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="audit-result">Result</label>
+            <select class="input" id="audit-result" name="result">
+              <option value="">All results</option>
+              {{range $result := slice "success" "failure"}}
+              <option value="{{$result}}"{{if eq $.Result $result}} selected{{end}}>{{$result}}</option>
+              {{end}}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="audit-actor">Actor</label>
+            <input class="input" id="audit-actor" name="actor" type="search" value="{{.Actor}}" maxlength="256" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="audit-ip">IP address</label>
+            <input class="input" id="audit-ip" name="ip" type="search" value="{{.IP}}" maxlength="256" autocomplete="off">
+          </div>
+          {{end}}
+          <div class="form-group">
+            <label class="form-group-label" for="log-since">From (UTC)</label>
+            <input class="input" id="log-since" name="since" type="text" value="{{.Since}}" placeholder="2026-01-31T12:00:00Z" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z" aria-describedby="log-time-help">
+          </div>
+          <div class="form-group">
+            <label class="form-group-label" for="log-until">Until (UTC)</label>
+            <input class="input" id="log-until" name="until" type="text" value="{{.Until}}" placeholder="2026-01-31T13:00:00Z" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z" aria-describedby="log-time-help">
+          </div>
+          <p id="log-time-help">Use UTC RFC 3339 timestamps ending in Z.</p>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Apply filters</button>
+          <a class="btn" href="{{path $ (printf "/server/%v/logs/%v" .AdminPath .Type)}}">Clear filters</a>
+        </form>
+      </section>
+
+      <section class="section-card" aria-labelledby="entries-heading">
+        <h2 id="entries-heading">Newest entries</h2>
+        {{if .Entries}}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>{{.Title}} entries, newest first</caption>
+            <thead><tr><th scope="col">Time ({{.Timezone}})</th><th scope="col">Message</th><th scope="col">Structured fields</th></tr></thead>
+            <tbody>
+              {{range .Entries}}
+              <tr>
+                <td><time datetime="{{.Timestamp}}">{{.DisplayTimestamp}}</time></td>
+                <td><p class="long-string">{{.Message}}</p></td>
+                <td>
+                  {{if .Fields}}
+                  <details>
+                    <summary>View fields</summary>
+                    <dl class="metadata-list">
+                      {{range $name, $value := .Fields}}
+                      <dt>{{$name}}</dt><dd class="long-string">{{$value}}</dd>
+                      {{end}}
+                    </dl>
+                  </details>
+                  {{else}}—{{end}}
+                </td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+        {{else}}
+        <p>No log entries match these filters.</p>
+        {{end}}
+        {{if or .PreviousCursor .NextCursor}}
+        <nav aria-label="Log entry pages">
+          <ul>
+            {{if .PreviousCursor}}
+            <li>
+              <form method="get" action="{{path $ (printf "/server/%v/logs/%v" .AdminPath .Type)}}">
+                <input type="hidden" name="limit" value="{{.Limit}}">
+                <input type="hidden" name="q" value="{{.Query}}">
+                <input type="hidden" name="since" value="{{.Since}}">
+                <input type="hidden" name="until" value="{{.Until}}">
+                <input type="hidden" name="category" value="{{.Category}}">
+                <input type="hidden" name="severity" value="{{.Severity}}">
+                <input type="hidden" name="result" value="{{.Result}}">
+                <input type="hidden" name="actor" value="{{.Actor}}">
+                <input type="hidden" name="ip" value="{{.IP}}">
+                <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' name="cursor" value="{{.PreviousCursor}}">Previous entries</button>
+              </form>
+            </li>
+            {{end}}
+            {{if .NextCursor}}
+            <li>
+              <form method="get" action="{{path $ (printf "/server/%v/logs/%v" .AdminPath .Type)}}">
+                <input type="hidden" name="limit" value="{{.Limit}}">
+                <input type="hidden" name="q" value="{{.Query}}">
+                <input type="hidden" name="since" value="{{.Since}}">
+                <input type="hidden" name="until" value="{{.Until}}">
+                <input type="hidden" name="category" value="{{.Category}}">
+                <input type="hidden" name="severity" value="{{.Severity}}">
+                <input type="hidden" name="result" value="{{.Result}}">
+                <input type="hidden" name="actor" value="{{.Actor}}">
+                <input type="hidden" name="ip" value="{{.IP}}">
+                <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' name="cursor" value="{{.NextCursor}}">Next entries</button>
+              </form>
+            </li>
+            {{end}}
+          </ul>
+        </nav>
+        {{end}}
+      </section>
+
+      <section class="section-card" aria-labelledby="download-heading">
+        <h2 id="download-heading">Download log file</h2>
+        {{if eq .Type "audit"}}
+        <p>Export audit records as JSON or CSV. Choose the current page, all matching filters, or the full log.</p>
+        <ul>
+          <li><a class="btn" href="{{.CurrentJSONURL}}">Current page · JSON</a> <a class="btn" href="{{.CurrentCSVURL}}">Current page · CSV</a></li>
+          <li><a class="btn" href="{{.DownloadURL}}">All matching filters · JSON</a> <a class="btn" href="{{.CSVURL}}">All matching filters · CSV</a></li>
+          <li><a class="btn" href="{{.FullJSONURL}}">Full log · JSON</a> <a class="btn" href="{{.FullCSVURL}}">Full log · CSV</a></li>
+        </ul>
+        {{else}}
+        <p>Save the selected log as a plain text attachment.</p>
+        <a class="btn" href="{{path $ (printf "/server/%v/logs/%v/download" .AdminPath .Type)}}">Download {{.Title}}</a>
+        {{end}}
+      </section>
+
+      {{if .CanClear}}
+      <section class="section-card" aria-labelledby="clear-log-heading">
+        <h2 id="clear-log-heading">Clear {{.Title}}</h2>
+        <p>Clearing permanently truncates this log file. Type <strong>CLEAR</strong> to confirm.</p>
+        <form method="post" action="{{path $ (printf "/server/%v/logs/%v/clear" .AdminPath .Type)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <div class="form-group">
+            <label class="form-group-label" for="confirm-clear">Confirmation</label>
+            <input class="input" id="confirm-clear" name="confirm" type="text" pattern="CLEAR" aria-describedby="confirm-clear-help" required>
+            <small id="confirm-clear-help">Enter CLEAR exactly. This action cannot be undone.</small>
+          </div>
+          <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Clear log file</button>
+        </form>
+      </section>
+      {{end}}
+      {{else}}
+      <section class="section-card" aria-labelledby="logs-empty-heading">
+        <h2 id="logs-empty-heading">Choose a log</h2>
+        <p>Select an available log type above to search, review, or download its entries.</p>
+      </section>
+      {{end}}
+  </div>
+{{end}}

@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{.Description}}</p></header>
+  {{if .Notice}}<p class="status-banner" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card stack" aria-labelledby="role-list-heading">
+    <h2 id="role-list-heading">{{t .Language "admin.server_roles.list_heading"}}</h2>
+    {{if .Roles}}
+    <ul>
+      {{range .Roles}}<li><article>
+        <h3><a href="{{path $ (printf "/server/%v/users/roles/%v" $.AdminPath .ID)}}">{{.Name}}</a> {{if .Builtin}}<span>{{t $.Language "admin.server_roles.builtin"}}</span>{{end}}</h3>
+        <p>{{range $index, $permission := .Permissions}}{{if $index}}, {{end}}{{t $.Language (printf "admin.server_roles.permission.%s" $permission)}}{{end}}</p>
+      </article></li>{{end}}
+    </ul>
+    {{else}}<p>{{t .Language "admin.server_roles.empty"}}</p>{{end}}
+  </section>
+  <section class="section-card stack" aria-labelledby="create-role-heading">
+    <h2 id="create-role-heading">{{t .Language "admin.server_roles.create_heading"}}</h2>
+    <p>{{t .Language "admin.server_roles.create_help"}}</p>
+    <form method="post" action="{{path $ (printf "/server/%v/users/roles" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="new-role-name">{{t .Language "admin.server_roles.name"}} <input class="input" id="new-role-name" name="name" pattern="[a-z][a-z0-9-]{0,62}" maxlength="63" required></label>
+      <fieldset><legend>{{t .Language "admin.server_roles.permissions"}}</legend>
+        {{range slice "read" "write" "delete" "moderate"}}<label class="form-group"><input type="checkbox" name="permissions" value="{{.}}"> {{t $.Language (printf "admin.server_roles.permission.%s" .)}}</label>{{end}}
+      </fieldset>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.server_roles.create_button"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

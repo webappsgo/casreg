@@ -1,0 +1,26 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-lg">
+    <header class="page-header">
+      <h1 class="page-title">{{.Title}}</h1>
+      <p class="page-lead">{{.Description}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="activity-heading">
+      <h2 id="activity-heading">{{t .Language "admin.stats.activity"}}</h2>
+      <dl class="status-list">
+        <dt>{{t .Language "health.stat.requests_total"}}</dt><dd>{{.RequestStats.RequestsTotal}}</dd>
+        <dt>{{t .Language "health.stat.requests_24h"}}</dt><dd>{{.RequestStats.Requests24h}}</dd>
+        <dt>{{t .Language "health.stat.active_connections"}}</dt><dd>{{.RequestStats.ActiveConnections}}</dd>
+        {{range .RequestStats.ProjectStats}}<dt>{{healthStatLabel $.Language .Key}}</dt><dd>{{.Value}}</dd>{{end}}
+      </dl>
+    </section>
+    <section class="section-card" aria-labelledby="records-heading">
+      <h2 id="records-heading">{{t .Language "admin.stats.database_records"}}</h2>
+      <dl class="status-list">
+        <dt><a href="{{path $ (printf "/server/%v/users" .AdminPath)}}">{{t .Language "admin.stats.users"}}</a></dt><dd>{{index .Counts "users"}}</dd>
+        <dt><a href="{{path $ (printf "/server/%v/orgs" .AdminPath)}}">{{t .Language "admin.stats.organizations"}}</a></dt><dd>{{index .Counts "organizations"}}</dd>
+        <dt><a href="{{path $ (printf "/server/%v/orgs/registries" .AdminPath)}}">{{t .Language "admin.stats.registries"}}</a></dt><dd>{{index .Counts "registries"}}</dd>
+      </dl>
+    </section>
+  </div>
+{{end}}

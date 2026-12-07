@@ -1,0 +1,55 @@
+{{define "guest_preferences.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header"><h1 class="page-title">{{t .Language "common.preferences"}}</h1><p class="page-lead">{{tf .Language "preferences.description" "app_name" .ApplicationName}}</p></header>
+  {{if .GPCOptOut}}<p class="status-banner status-info" role="status">{{t .Language "preferences.gpc_received"}}</p>{{end}}
+  {{if .ConsentRequired}}<p class="status-banner status-info" role="status">{{t .Language "preferences.consent_required"}}</p>{{end}}
+  <form method="post" action="{{path $ "/server/preferences"}}">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <input type="hidden" name="consent_form" value="1">
+    <section class="section-card" aria-labelledby="appearance-title">
+      <h2 id="appearance-title">{{t .Language "common.appearance"}}</h2>
+      <label class="form-group" for="theme">{{t .Language "common.theme"}}
+      <select class="input" id="theme" name="theme">
+        <option value="dark"{{if eq .Theme "dark"}} selected{{end}}>{{t .Language "common.dark"}}</option>
+        <option value="light"{{if eq .Theme "light"}} selected{{end}}>{{t .Language "common.light"}}</option>
+        <option value="auto"{{if eq .Theme "auto"}} selected{{end}}>{{t .Language "common.automatic"}}</option>
+      </select>
+      </label>
+    </section>
+    <section class="section-card" aria-labelledby="language-title">
+      <h2 id="language-title">{{t .Language "common.language"}}</h2>
+      <label class="form-group" for="lang">{{t .Language "common.language"}}
+      <select class="input" id="lang" name="lang"><option value="auto"{{if not .LanguagePreferenceSet}} selected{{end}}>{{t .Language "common.automatic"}}</option>{{range .Languages}}<option value="{{.Code}}" lang="{{.Code}}"{{if and $.LanguagePreferenceSet (eq $.PreferenceLang .Code)}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+      </label>
+    </section>
+    <section class="section-card" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">{{t .Language "common.privacy"}}</h2>
+      <label class="form-group"><input type="checkbox" checked disabled> {{t .Language "preferences.essential_cookies"}}</label>
+      {{if .PreferencesEnabled}}<label class="form-group"><input type="checkbox" name="consent_preferences" value="on"{{if .ConsentPrefs}} checked{{end}}> {{t .Language "preferences.preference_cookies"}}</label>{{end}}
+      {{if .AnalyticsEnabled}}<label class="form-group"><input type="checkbox" name="consent_analytics" value="on"{{if .ConsentAnalytics}} checked{{end}}> {{t .Language "preferences.analytics_cookies"}}</label>{{end}}
+      {{if .DataSold}}<label class="form-group"><input type="checkbox" name="ccpa_opt_out" value="on"{{if .CCPAOptOut}} checked{{end}}> {{t .Language "preferences.ccpa_opt_out"}}</label>{{end}}
+    </section>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button>
+      <a class="btn btn-secondary" href="{{path $ .CancelURL}}">{{t .Language "common.cancel"}}</a>
+      <button class="btn btn-danger" type="button" popovertarget="reset-preferences">{{t .Language "common.reset"}}</button>
+    </div>
+    <div class="modal" id="reset-preferences" popover>
+      <div class="modal-body">
+        <p>{{t .Language "preferences.reset_warning"}}</p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" popovertarget="reset-preferences" popovertargetaction="hide">{{t .Language "common.cancel"}}</button>
+          <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' name="action" value="reset">{{t .Language "preferences.erase_everything"}}</button>
+        </div>
+      </div>
+    </div>
+  </form>
+  <section class="section-card more-preferences" aria-labelledby="more-preferences-title">
+    <h2 id="more-preferences-title">{{t .Language "common.more_preferences"}}</h2>
+    <ul class="hub-list">
+      {{range .PreferencePages}}<li class="hub-item"><a class="hub-link" href="{{path $ .Path}}"><span class="hub-title">{{.Title}}</span><span class="hub-desc">{{.Description}}</span></a></li>{{end}}
+    </ul>
+  </section>
+</div>
+{{end}}

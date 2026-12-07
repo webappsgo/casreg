@@ -1,0 +1,12 @@
+{{define "consent_banner.tmpl"}}
+<div id="cookie-consent" class="cookie-banner" role="region" aria-label="{{t .Lang "cookie_consent.label"}}" data-sold="{{.DataSold}}">
+  <div class="cookie-banner-content">
+    <span class="cookie-message">{{.Message}} - <a href="{{.PolicyURL}}" class="policy-link">{{.PolicyText}}</a></span>
+    <div class="cookie-buttons">
+      <form method="post" action="{{path $ "/server/consent"}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="choice" value="decline"><button class="btn-decline" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{.DeclineText}}</button></form>
+      <form method="post" action="{{path $ "/server/consent"}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="choice" value="accept"><button class="btn-accept" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{.AcceptText}}</button></form>
+      {{if .ShowPreferences}}<a class="cookie-preferences-link" href="{{path $ "/server/preferences"}}">{{.PreferencesText}}</a>{{end}}
+    </div>
+  </div>
+</div>
+{{end}}

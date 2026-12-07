@@ -1,0 +1,16 @@
+{{define "support_guest_ticket.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <link rel="stylesheet" href="{{asset $ "/static/css/support.css"}}">
+    <nav class="breadcrumb" aria-label="{{t .Language "support.guest.breadcrumb_label"}}"><ol><li><a href="{{path $ "/support/docs"}}">{{t .Language "support.guest.support"}}</a></li><li aria-current="page">{{t .Language "support.ticket.conversation"}}</li></ol></nav>
+    <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "support.guest.ticket_status"}} {{t .Language (printf "support.status.%s" .Status)}}</p></header>
+    {{if .Verified}}
+      <section class="section-card support-section" aria-labelledby="conversation-heading"><h2 id="conversation-heading">{{t .Language "support.ticket.conversation"}}</h2><ol class="support-comments">{{range .Comments}}<li><time>{{.CreatedAt}}</time><p>{{.Comment}}</p></li>{{else}}<li>{{t .Language "support.guest.no_replies"}}</li>{{end}}</ol></section>
+      <section class="section-card support-section" aria-labelledby="reply-heading"><h2 id="reply-heading">{{t .Language "support.guest.add_reply"}}</h2>
+        {{if ne .Status "closed"}}<form method="post" action="{{path $ (printf "/support/verify?token=%v" .Token)}}" class="support-form"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="action" value="reply"><label class="form-group">{{t .Language "support.guest.reply"}} <textarea class="input" name="comment" maxlength="20000" required></textarea></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.send_reply"}}</button></form>{{else}}<p>{{t .Language "support.guest.closed"}}</p>{{end}}
+      </section>
+    {{else}}
+      <section class="section-card support-section" aria-labelledby="verify-heading"><h2 id="verify-heading">{{t .Language "support.guest.confirm_email"}}</h2><p>{{t .Language "support.guest.confirm_description"}}</p><form method="post" action="{{path $ (printf "/support/verify?token=%v" .Token)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="action" value="verify"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.guest.confirm_button"}}</button></form></section>
+    {{end}}
+  </div>
+{{end}}

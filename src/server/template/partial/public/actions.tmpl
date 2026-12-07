@@ -1,0 +1,100 @@
+    {{define "partial/public/actions"}}
+  {{$themeLabel := t .Language "common.dark"}}
+  {{if eq .Theme "light"}}{{$themeLabel = t .Language "common.light"}}{{else if eq .Theme "auto"}}{{$themeLabel = t .Language "common.automatic"}}{{end}}
+<div class="site-header-actions">
+      {{if .SignedIn}}
+        <details class="notification-bell" data-notification-ws="{{path $ (printf "%s/ws" .NotificationCenterPath)}}" data-notification-history="{{path $ .NotificationCenterPath}}" data-notifications-label="{{t .Language "common.notifications"}}" data-unread-label="{{tf .Language "common.notifications_unread" "count" "{count}"}}">
+          <summary class="bell-button" aria-haspopup="true" aria-label="{{if gt .NotificationCount 0}}{{tf .Language "common.notifications_unread" "count" .NotificationCount}}{{else}}{{t .Language "common.notifications"}}{{end}}">
+            {{if gt .NotificationCount 0}}
+              <svg class="bell-icon bell-icon-filled" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 22a2.25 2.25 0 0 0 2.2-1.8H9.8A2.25 2.25 0 0 0 12 22Zm7-6.2-1.4-1.5V10a5.6 5.6 0 0 0-4.5-5.5V4a1.1 1.1 0 0 0-2.2 0v.5A5.6 5.6 0 0 0 6.4 10v4.3L5 15.8v1.5h14v-1.5Z"/>
+              </svg>
+              <span class="badge" aria-label="{{tf .Language "common.unread_count" "count" .NotificationCount}}">{{if gt .NotificationCount 9}}9+{{else}}{{.NotificationCount}}{{end}}</span>
+            {{else}}
+              <svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+              </svg>
+            {{end}}
+          </summary>
+          <div class="notification-dropdown" role="menu" aria-label="{{t .Language "common.notifications"}}">
+            <div class="dropdown-header">
+              <strong>{{t .Language "common.notifications"}}</strong>
+              {{if gt .NotificationCount 0}}
+                <form action="{{path $ .NotificationReadAllPath}}" method="post" class="notification-mark-all-form">
+                  <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+                  <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' role="menuitem">{{t .Language "common.mark_all_read"}}</button>
+                </form>
+              {{end}}
+            </div>
+            <div class="notification-list">
+              {{if .Notifications}}
+                {{range .Notifications}}
+                  <form action="{{path $ (printf "%s/%d/read" $.NotificationCenterPath .ID)}}" method="post" class="notification-entry">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                    <input type="hidden" name="return_to" value="{{if .Link}}{{.Link}}{{else}}{{$.NotificationCenterPath}}{{end}}">
+                    <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' class="notification-item{{if not .Read}} is-unread{{end}}" role="menuitem">
+                      <span class="notification-dot" aria-hidden="true"></span>
+                      <span class="notification-icon notification-icon-{{.Severity}}" aria-hidden="true">{{if eq .Severity "success"}}✓{{else if eq .Severity "warning"}}!{{else if or (eq .Severity "error") (eq .Severity "critical")}}×{{else}}i{{end}}</span>
+                      <span class="notification-content">
+                        <span class="notification-title">{{.Title}}</span>
+                        <span class="notification-message">{{.Message}}</span>
+                        <span class="notification-time">{{.Timestamp}}</span>
+                      </span>
+                    </button>
+                  </form>
+                {{end}}
+              {{else}}
+                <p class="notification-empty">{{t $.Language "common.no_notifications"}}</p>
+              {{end}}
+            </div>
+            <a href="{{path $ .NotificationCenterPath}}" class="dropdown-footer" role="menuitem">{{t .Language "common.view_all_notifications"}}</a>
+          </div>
+        </details>
+        <span class="sr-only" data-notification-live aria-live="polite" aria-atomic="true"></span>
+        <details class="profile-menu">
+          <summary class="profile-button" aria-haspopup="true" aria-label="{{tf .Language "common.user_menu" "username" .SignedInUsername}}">
+            {{if .SignedInAvatarURL}}
+              <img src="{{path $ .SignedInAvatarURL}}" alt="{{.SignedInUsername}}" class="avatar" width="32" height="32">
+            {{else}}
+              <span class="avatar-placeholder" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2c-4.2 0-7.5 2.1-7.5 4.8V21h15v-2.2c0-2.7-3.3-4.8-7.5-4.8Z"/></svg>
+              </span>
+            {{end}}
+            <svg class="dropdown-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/></svg>
+            <span class="username">{{.SignedInUsername}}</span>
+          </summary>
+          <div class="profile-dropdown" role="menu" aria-label="{{tf .Language "common.user_menu" "username" .SignedInUsername}}">
+            <div class="dropdown-header"><span class="username">{{.SignedInUsername}}</span></div>
+            <a href="{{path $ "/users"}}" class="dropdown-item" role="menuitem">{{t .Language "common.profile"}}</a>
+            <a href="{{path $ "/users/settings"}}" class="dropdown-item" role="menuitem">{{t .Language "common.settings"}}</a>
+            <a href="{{path $ "/users/security"}}" class="dropdown-item" role="menuitem">{{t .Language "common.security"}}</a>
+            <a href="{{path $ "/users/tokens"}}" class="dropdown-item" role="menuitem">{{t .Language "common.api_tokens"}}</a>
+            <a href="{{path $ "/server/preferences"}}" class="dropdown-item" role="menuitem">{{t .Language "common.preferences"}}</a>
+            {{if ne .Mode "preferences"}}
+              <div class="dropdown-divider" role="separator"></div>
+              <form action="{{path $ "/server/preferences"}}" method="post" class="dropdown-item theme-toggle-form">
+                <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+                <input type="hidden" name="theme" value="{{.NextTheme}}">
+                <button class="theme-button" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' role="menuitem" aria-label="{{tf .Language "common.theme_value" "theme" $themeLabel}} {{tf .Language "common.switch_theme" "theme" $themeLabel}}">{{tf .Language "common.theme_value" "theme" $themeLabel}}</button>
+              </form>
+            {{end}}
+            <div class="dropdown-divider" role="separator"></div>
+            <a href="{{path $ "/server/help"}}" class="dropdown-item" role="menuitem">{{t .Language "common.help"}}</a>
+            <form action="{{path $ "/server/auth/logout"}}" method="post" class="profile-logout-form">
+              <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+              <button class="dropdown-item logout" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' role="menuitem">{{t .Language "auth.logout"}}</button>
+            </form>
+          </div>
+        </details>
+      {{else}}
+        <a class="site-header-link" href="{{path $ "/server/preferences"}}" aria-label="{{t .Language "common.preferences"}}" title="{{t .Language "common.preferences"}}">{{t .Language "common.preferences"}}</a>
+        {{if ne .Mode "preferences"}}
+          <form action="{{path $ "/server/preferences"}}" method="post" class="theme-toggle-form">
+            <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+            <input type="hidden" name="theme" value="{{.NextTheme}}">
+            <button class="theme-button" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' aria-label="{{tf .Language "common.theme_value" "theme" $themeLabel}} {{tf .Language "common.switch_theme" "theme" $themeLabel}}" title="{{t .Language "common.theme"}}">{{tf .Language "common.theme_value" "theme" $themeLabel}}</button>
+          </form>
+        {{end}}
+      {{end}}
+  </div>
+{{end}}

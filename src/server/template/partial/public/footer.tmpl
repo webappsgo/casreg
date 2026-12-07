@@ -1,0 +1,12 @@
+{{define "partial/public/footer"}}
+  <footer class="site-footer">
+    <div class="container container-lg footer-inner">
+      {{if .OperatorFooter}}<div class="custom-footer-brand">{{.OperatorFooter}}</div>{{end}}
+      {{if and .TorEnabled .TorRunning .OnionAddress .TorExpose}}<p class="footer-onion"><a href="{{path $ "/server/help#tor-access"}}" aria-label="{{t .Language "common.tor_support"}}">🧅</a> <code id="footer-onion-address" class="onion-address">{{.OnionAddress}}</code> <button class="copy-btn" type="button" data-copy="footer-onion-address" aria-label="{{t .Language "common.copy_onion"}}">📋</button></p><p class="copy-feedback" data-copy-feedback aria-live="polite"></p>{{end}}
+      {{if and .I2PEnabled .I2PRunning .I2PAddress}}<p class="footer-i2p"><a href="{{path $ "/server/help#i2p-access"}}" aria-label="{{t .Language "common.i2p_support"}}">🔗</a> <code id="footer-i2p-address" class="i2p-address">{{.I2PAddress}}</code> <button class="copy-btn" type="button" data-copy="footer-i2p-address" aria-label="{{t .Language "common.copy_i2p"}}">📋</button></p><p class="copy-feedback" data-copy-feedback aria-live="polite"></p>{{end}}
+      <p class="footer-links"><a href="{{path $ "/server/about"}}">{{t .Language "common.about"}}</a> <span>•</span> <a href="{{path $ "/server/privacy"}}">{{t .Language "common.privacy"}}</a> <span>•</span> <a href="{{path $ "/server/terms"}}">{{t .Language "common.terms"}}</a> <span>•</span> <a href="{{path $ "/server/help"}}">{{t .Language "common.help"}}</a> <span>•</span> <a href="{{path $ "/server/docs/swagger"}}">API</a> <span>•</span> <a href="{{path $ "/server/preferences"}}">{{t .Language "common.preferences"}}</a> <span>•</span> <a href="{{path $ "/server/preferences#language"}}" lang="{{.Language}}">{{.LanguageName}}</a></p>
+      <p class="footer-branding">{{if not .Tor}}<a href="https://github.com/webappsgo/casreg" target="_blank" rel="noopener noreferrer">{{t .Language "common.made_with"}}</a>{{else}}{{t .Language "common.made_with"}}{{end}} ❤️ <span>•</span> <span>{{.Version}}</span></p>
+      {{if .FooterBuildDate}}<p class="footer-update"><a href="{{path $ "/server/healthz"}}">{{t .Language "common.last_update"}}: {{.FooterBuildDate}}</a></p>{{end}}
+    </div>
+  </footer>
+{{end}}

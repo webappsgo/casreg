@@ -1,0 +1,32 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-md">
+    <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}">
+      <a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "admin.shell.server_information"}}</h1>
+      <p class="page-lead">{{t .Language "admin.info.description"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="build-heading">
+      <h2 id="build-heading">{{t .Language "admin.info.build_heading"}}</h2>
+      <dl class="metadata-list">
+        <dt>{{t .Language "admin.info.application"}}</dt><dd>{{.Info.Application}}</dd>
+        <dt>{{t .Language "admin.info.version"}}</dt><dd>{{.Info.Version}}</dd>
+        <dt>{{t .Language "admin.info.commit"}}</dt><dd class="long-string">{{.Info.Commit}}</dd>
+        <dt>{{t .Language "admin.info.build_date"}}</dt><dd>{{.Info.BuildDate}}</dd>
+      </dl>
+    </section>
+    <section class="section-card" aria-labelledby="runtime-heading">
+      <h2 id="runtime-heading">{{t .Language "admin.info.runtime_heading"}}</h2>
+      <dl class="metadata-list">
+        <dt>{{t .Language "admin.info.mode"}}</dt><dd>{{.Info.Mode}}</dd>
+        <dt>{{t .Language "admin.info.go_version"}}</dt><dd>{{.Info.GoVersion}}</dd>
+        <dt>{{t .Language "admin.info.operating_system"}}</dt><dd>{{.Info.OS}}</dd>
+        <dt>{{t .Language "admin.info.architecture"}}</dt><dd>{{.Info.Architecture}}</dd>
+        <dt>{{t .Language "admin.info.database"}}</dt><dd>{{.Info.Database}}</dd>
+        <dt>{{t .Language "admin.info.storage"}}</dt><dd>{{.Info.Storage}}</dd>
+      </dl>
+    </section>
+  </div>
+{{end}}

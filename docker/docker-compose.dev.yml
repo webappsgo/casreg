@@ -1,0 +1,44 @@
+name: casreg
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "1"
+
+services:
+  casreg:
+    image: ghcr.io/webappsgo/casreg:devel
+    container_name: casreg-app
+    hostname: casreg
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      DEBUG: true
+      MODE: development
+      PORT: 80
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - ./volumes/config:/config
+      - ./volumes/data:/data
+    ports:
+      - "${HOST_PORT:-64580}:80"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/casreg", "--status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    networks:
+      - casreg
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2g
+
+networks:
+  casreg:
+    name: casreg
+    external: false

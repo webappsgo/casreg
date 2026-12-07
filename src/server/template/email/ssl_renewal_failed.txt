@@ -1,0 +1,8 @@
+Subject: SSL Renewal Failed - {app_name}
+---
+SSL certificate renewal failed for {domain}.
+
+Days until expiry: {days_until_expiry}
+Next retry: {next_retry}
+Error: {error}
+Time: {timestamp}

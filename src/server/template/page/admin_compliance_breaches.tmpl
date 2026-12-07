@@ -1,0 +1,33 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li><a href="{{path $ (printf "/server/%v/compliance" .AdminPath)}}">{{t .Language "admin.compliance.title"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin_compliance.breaches.description"}}</p></header>
+  {{if .Notice}}<p role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card stack" aria-labelledby="breaches-heading">
+    <h2 id="breaches-heading">{{t .Language "admin_compliance.breaches.list"}}</h2>
+    {{if .Breaches}}
+    <div class="table-scroll"><table><thead><tr><th scope="col">{{t .Language "admin_compliance.breaches.id"}}</th><th scope="col">{{t .Language "admin_compliance.breaches.summary"}}</th><th scope="col">{{t .Language "admin_compliance.breaches.severity"}}</th><th scope="col">{{t .Language "admin_compliance.breaches.status"}}</th><th scope="col">{{t .Language "admin_compliance.breaches.discovered"}}</th><th scope="col">{{t .Language "admin_compliance.breaches.affected_estimate"}}</th></tr></thead><tbody>
+    {{range .Breaches}}<tr><td><a href="{{path $ (printf "/server/%v/compliance/breaches/%v" $.AdminPath .BreachID)}}"><code>{{.BreachID}}</code></a></td><td>{{.Summary}}</td><td>{{.Severity}}</td><td>{{t $.Language (printf "admin_compliance.breaches.status.%s" .Status)}}</td><td><time datetime="{{.DiscoveredAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatAdminTime $.Language $.Preferences.DateFormat $.Preferences.TimeFormat $.TorRequest $.ServerTimezone .DiscoveredAt}}</time></td><td>{{.AffectedCount}}</td></tr>{{end}}
+    </tbody></table></div>
+    {{else}}<p>{{t .Language "admin_compliance.breaches.empty"}}</p>{{end}}
+  </section>
+  <section class="section-card stack" aria-labelledby="report-breach-heading">
+    <h2 id="report-breach-heading">{{t .Language "admin_compliance.breaches.report_title"}}</h2>
+    <form method="post" action="{{path $ (printf "/server/%v/compliance/breaches" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label>{{t .Language "admin_compliance.breaches.severity"}}<select name="severity" required><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="critical">critical</option></select></label>
+      <label>{{t .Language "admin_compliance.breaches.type"}}<input name="type" required maxlength="100"></label>
+      <label>{{t .Language "admin_compliance.breaches.summary"}}<input name="summary" required maxlength="200"></label>
+      <label>{{t .Language "admin_compliance.breaches.description_field"}}<textarea name="description" required maxlength="10000"></textarea></label>
+      <label>{{t .Language "admin_compliance.breaches.affected_data"}}<textarea name="affected_data" required aria-describedby="affected-data-help"></textarea></label><p id="affected-data-help">{{t .Language "admin_compliance.breaches.affected_data_help"}}</p>
+      <label>{{t .Language "admin_compliance.breaches.detection_method"}}<input name="detection_method" required maxlength="200"></label>
+      <label>{{t .Language "admin_compliance.breaches.occurred_at"}}<input type="datetime-local" name="occurred_at" required></label>
+      <label>{{t .Language "admin_compliance.breaches.discovered_at"}}<input type="datetime-local" name="discovered_at" required></label>
+      <label>{{t .Language "admin_compliance.breaches.affected_estimate"}}<input type="number" min="0" name="affected_count"></label>
+      <label>{{t .Language "admin_compliance.breaches.containment"}}<textarea name="containment" maxlength="4000"></textarea></label>
+      <button type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin_compliance.breaches.submit"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

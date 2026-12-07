@@ -1,0 +1,84 @@
+{{define "organization_audit"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <section class="container container-lg profile-page">
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "organization_audit.title"}}</h1>
+      <p>@{{.Slug}} · {{.Organization}}</p>
+      <p>{{t .Language "organization_audit.retention"}}: {{.RetentionDays}} {{t .Language "organization_audit.days"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="audit-export-heading">
+      <h2 id="audit-export-heading">{{t .Language "organization_audit.export_heading"}}</h2>
+      {{if .ExportNotice}}<p role="status">{{t .Language "organization_audit.export_requested"}}</p>{{end}}
+      {{if .ExportError}}<p role="alert">{{if eq .ExportError "in_progress"}}{{t .Language "organization_audit.export_in_progress"}}{{else if eq .ExportError "invalid"}}{{t .Language "organization_audit.export_invalid"}}{{else}}{{t .Language "organization_audit.export_unavailable"}}{{end}}</p>{{end}}
+      {{if .ExportStatus}}<p>{{t .Language "organization_audit.current_export"}}: {{t .Language (printf "organization_audit.export_status_%s" .ExportStatus)}}</p>{{end}}
+      {{if .CanDownloadExport}}<p><a class="btn btn-secondary" href="{{.ExportDownloadURL}}">{{t .Language "organization_audit.download_export"}}</a></p>{{end}}
+      <form method="post" action="{{path $ (printf "/orgs/%v/security/audit/export" .Slug)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label for="audit-export-format">{{t .Language "organization_audit.export_format"}}</label>
+        <select id="audit-export-format" name="format" required>
+          <option value="json">JSON</option><option value="csv">CSV</option><option value="pdf">PDF</option>
+        </select>
+        <label for="audit-export-from">{{t .Language "organization_audit.export_from"}}</label>
+        <input id="audit-export-from" name="from" type="date" value="{{.ExportFrom}}">
+        <label for="audit-export-to">{{t .Language "organization_audit.export_to"}}</label>
+        <input id="audit-export-to" name="to" type="date" value="{{.ExportTo}}">
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "organization_audit.export_submit"}}</button>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="audit-filter-heading">
+      <h2 id="audit-filter-heading">{{t .Language "organization_audit.filters"}}</h2>
+      <form method="get" action="/orgs/{{.Slug}}/security/audit">
+        <label for="audit-search">{{t .Language "organization_audit.search"}}</label>
+        <input id="audit-search" name="search" value="{{index .Filters "search"}}" maxlength="256">
+        <label for="audit-event">{{t .Language "organization_audit.event"}}</label>
+        <input id="audit-event" name="event" value="{{index .Filters "event"}}" maxlength="128">
+        <label for="audit-actor">{{t .Language "organization_audit.actor"}}</label>
+        <input id="audit-actor" name="actor" value="{{index .Filters "actor"}}" maxlength="128">
+        <label for="audit-target">{{t .Language "organization_audit.target"}}</label>
+        <input id="audit-target" name="target" value="{{index .Filters "target"}}" maxlength="128">
+        <label for="audit-from">{{t .Language "organization_audit.from"}}</label>
+        <input id="audit-from" name="from" type="text" value="{{index .Filters "from"}}">
+        <label for="audit-to">{{t .Language "organization_audit.to"}}</label>
+        <input id="audit-to" name="to" type="text" value="{{index .Filters "to"}}">
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "organization_audit.apply_filters"}}</button>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="audit-events-heading">
+      <h2 id="audit-events-heading">{{t .Language "organization_audit.events"}}</h2>
+      <p>{{.Total}} {{t .Language "organization_audit.events_total"}}</p>
+      {{if .Events}}
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr>
+              <th scope="col">{{t .Language "organization_audit.time"}}</th>
+              <th scope="col">{{t .Language "organization_audit.event"}}</th>
+              <th scope="col">{{t .Language "organization_audit.actor"}}</th>
+              <th scope="col">{{t .Language "organization_audit.ip"}}</th>
+              <th scope="col">{{t .Language "organization_audit.target"}}</th>
+              <th scope="col">{{t .Language "organization_audit.details"}}</th>
+            </tr></thead>
+            <tbody>
+              {{range .Events}}
+                <tr>
+                  <td><time datetime="{{.Time}}">{{.Time}}</time></td>
+                  <td><code>{{.Event}}</code><br><span>{{.Severity}}</span></td>
+                  <td>{{.Actor}}</td>
+                  <td><code>{{.IP}}</code></td>
+                  <td>{{.Target}}</td>
+                  <td><code class="long-string">{{.Details}}</code></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <p>{{t .Language "organization_audit.empty"}}</p>
+      {{end}}
+      <nav aria-label="{{t .Language "organization_audit.pagination"}}">
+        {{if .PreviousURL}}<a class="btn btn-secondary" href="{{.PreviousURL}}">{{t .Language "organization_audit.previous"}}</a>{{end}}
+        <span>{{.Page}} / {{.TotalPages}}</span>
+        {{if .NextURL}}<a class="btn btn-secondary" href="{{.NextURL}}">{{t .Language "organization_audit.next"}}</a>{{end}}
+      </nav>
+    </section>
+  </section>
+{{end}}

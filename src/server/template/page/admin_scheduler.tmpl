@@ -1,0 +1,72 @@
+{{template "layout/admin" .}}
+{{define "content"}}
+  <div class="container container-lg">
+    <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}">
+      {{if .IsDetail}}<a href="{{path $ (printf "/server/%v/scheduler" .AdminPath)}}">{{t .Language "admin.shell.scheduler"}}</a>{{else}}<a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a>{{end}}
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{if .IsDetail}}{{.Task.Name}}{{else}}{{t .Language "admin.shell.scheduler"}}{{end}}</h1>
+      <p class="page-lead">{{t .Language "admin.scheduler.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+    {{if .IsDetail}}
+    <section class="section-card" aria-labelledby="task-heading">
+      <h2 id="task-heading">{{t .Language "admin.scheduler.task_details"}}</h2>
+      <dl class="metadata-list">
+        <dt>{{t .Language "admin.scheduler.task_id"}}</dt><dd class="long-string">{{.Task.ID}}</dd>
+        <dt>{{t .Language "admin.scheduler.type"}}</dt><dd>{{.Task.TaskType}}</dd>
+        <dt>{{t .Language "admin.scheduler.last_run"}}</dt><dd>{{if .Task.LastRun}}{{.Task.LastRun}}{{else}}{{t .Language "admin.scheduler.never"}}{{end}}</dd>
+        <dt>{{t .Language "admin.scheduler.next_run"}}</dt><dd>{{if .Task.NextRun}}{{.Task.NextRun}}{{else}}{{t .Language "admin.scheduler.not_scheduled"}}{{end}}</dd>
+        <dt>{{t .Language "admin.scheduler.last_result"}}</dt><dd>{{if .Task.LastStatus}}{{t .Language (printf "admin.scheduler.status.%s" .Task.LastStatus)}}{{else}}{{t .Language "admin.scheduler.no_runs"}}{{end}}</dd>
+        <dt>{{t .Language "admin.scheduler.last_error"}}</dt><dd>{{if .Task.LastError}}{{.Task.LastError}}{{else}}{{t .Language "admin.ssl.none"}}{{end}}</dd>
+        <dt>{{t .Language "admin.scheduler.runs_failures"}}</dt><dd>{{.Task.RunCount}} / {{.Task.FailCount}}</dd>
+      </dl>
+    </section>
+    <section class="section-card" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">{{t .Language "admin.scheduler.task_settings"}}</h2>
+      <form method="post" action="{{path $ (printf "/server/%v/scheduler/%v" .AdminPath .Task.ID)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="update">
+        <label class="form-group" for="schedule">{{t .Language "admin.scheduler.schedule"}}
+          <input class="input" id="schedule" name="schedule" value="{{.Task.Schedule}}" required>
+        </label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.scheduler.save_schedule"}}</button>
+      </form>
+      <form method="post" action="{{path $ (printf "/server/%v/scheduler/%v/run" .AdminPath .Task.ID)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.scheduler.run_now"}}</button>
+      </form>
+      {{if .CanDisable}}
+      {{if .Task.Enabled}}
+      <form method="post" action="{{path $ (printf "/server/%v/scheduler/%v/disable" .AdminPath .Task.ID)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.scheduler.disable"}}</button>
+      </form>
+      {{else}}
+      <form method="post" action="{{path $ (printf "/server/%v/scheduler/%v/enable" .AdminPath .Task.ID)}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.scheduler.enable"}}</button>
+      </form>
+      {{end}}
+      {{end}}
+    </section>
+    <section class="section-card" aria-labelledby="history-heading">
+      <h2 id="history-heading">{{t .Language "admin.scheduler.recent_runs"}}</h2>
+      {{if .History}}
+      <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.scheduler.history_caption"}}</caption><thead><tr><th scope="col">{{t .Language "admin.scheduler.started"}}</th><th scope="col">{{t .Language "admin.scheduler.finished"}}</th><th scope="col">{{t .Language "admin.scheduler.status_heading"}}</th><th scope="col">{{t .Language "admin.scheduler.duration"}}</th><th scope="col">{{t .Language "admin.scheduler.error_heading"}}</th></tr></thead><tbody>
+      {{range .History}}<tr><td>{{.StartedAt}}</td><td>{{if .FinishedAt}}{{.FinishedAt}}{{else}}{{t $.Language "admin.scheduler.running"}}{{end}}</td><td>{{t $.Language (printf "admin.scheduler.status.%s" .Status)}}</td><td>{{if .DurationMS}}{{.DurationMS}}{{else}}—{{end}}</td><td>{{if .Error}}{{.Error}}{{else}}—{{end}}</td></tr>{{end}}
+      </tbody></table></div>
+      {{else}}<p>{{t .Language "admin.scheduler.no_history"}}</p>{{end}}
+    </section>
+    {{else}}
+    <section class="section-card" aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading">{{t .Language "admin.scheduler.tasks_heading"}}</h2>
+      {{if .Tasks}}
+      <div class="table-wrapper"><table class="data-table"><caption>{{t .Language "admin.scheduler.tasks_caption"}}</caption><thead><tr><th scope="col">{{t .Language "admin.scheduler.task"}}</th><th scope="col">{{t .Language "admin.scheduler.status_heading"}}</th><th scope="col">{{t .Language "admin.scheduler.schedule"}}</th><th scope="col">{{t .Language "admin.scheduler.next_run"}}</th><th scope="col">{{t .Language "admin.scheduler.last_run"}}</th><th scope="col">{{t .Language "admin.scheduler.last_result"}}</th><th scope="col">{{t .Language "admin.scheduler.history"}}</th></tr></thead><tbody>
+      {{range .Tasks}}<tr><th scope="row"><a href="{{path $ (printf "/server/%v/scheduler/%v" $.AdminPath .ID)}}">{{.Name}}</a><small>{{.ID}}</small></th><td>{{if .Enabled}}{{t $.Language "admin.scheduler.enabled"}}{{else}}{{t $.Language "admin.scheduler.disabled"}}{{end}}</td><td>{{.Schedule}}</td><td>{{if .NextRun}}{{.NextRun}}{{else}}—{{end}}</td><td>{{if .LastRun}}{{.LastRun}}{{else}}{{t $.Language "admin.scheduler.never"}}{{end}}</td><td>{{if .LastStatus}}{{t $.Language (printf "admin.scheduler.status.%s" .LastStatus)}}{{else}}—{{end}}</td><td><a href="{{path $ (printf "/server/%v/scheduler/%v" $.AdminPath .ID)}}">{{t $.Language "admin.scheduler.view_details"}}</a></td></tr>{{end}}
+      </tbody></table></div>
+      {{else}}<p>{{t .Language "admin.scheduler.no_tasks"}}</p>{{end}}
+    </section>
+    {{end}}
+  </div>
+{{end}}

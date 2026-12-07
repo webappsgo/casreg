@@ -1,0 +1,32 @@
+{{define "public_user_profile"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <section class="container container-md profile-page">
+    <header class="page-header">
+      <img src="{{.AvatarURL}}" alt="{{tf .Language "profile.avatar_alt" "name" .DisplayName}}" width="128" height="128" loading="lazy">
+      <h1 class="page-title">{{.DisplayName}}</h1>
+      <p>@{{.Username}}{{if .Verified}} · {{t .Language "profile.verified"}}{{end}}</p>
+      {{if .Bio}}<p class="page-lead">{{.Bio}}</p>{{end}}
+      <dl class="metadata-list">
+        {{if .Location}}<dt>{{t .Language "profile.location"}}</dt><dd>{{.Location}}</dd>{{end}}
+        {{if .Website}}<dt>{{t .Language "profile.website"}}</dt><dd><a href="{{.Website}}" rel="nofollow me">{{.Website}}</a></dd>{{end}}
+        {{if .Email}}<dt>{{t .Language "profile.email"}}</dt><dd><a href="mailto:{{.Email}}">{{.Email}}</a></dd>{{end}}
+        <dt>{{t .Language "profile.member_since"}}</dt><dd>{{.CreatedAt}}</dd>
+      </dl>
+    </header>
+    <section class="section-card" aria-labelledby="registries-heading">
+      <h2 id="registries-heading">{{t .Language "profile.public_registries_images"}}</h2>
+      {{if .Registries}}
+        {{range .Registries}}
+          <article>
+            <h3>{{.DisplayName}}</h3>
+            <p>{{.Description}}</p>
+            <p><code>{{.Name}}</code></p>
+            {{if .Images}}<h4>{{t $.Language "profile.featured_images"}}</h4><ul>{{range .Images}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}</ul>{{end}}
+          </article>
+        {{end}}
+      {{else}}
+        <p>{{t .Language "profile.no_public_registries"}}</p>
+      {{end}}
+    </section>
+  </section>
+{{end}}

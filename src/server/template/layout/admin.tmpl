@@ -1,0 +1,13 @@
+{{define "layout/admin"}}{{template "base" .}}{{end}}
+{{define "body"}}
+{{if .MaintenancePage}}
+  <main id="main-content" class="site-main">{{template "content" .}}</main>
+{{else}}
+  {{template "partial/admin/header" .}}
+  {{template "partial/admin/sidebar" .}}
+  <main id="main-content" class="site-main">
+    {{template "content" .}}
+  </main>
+  {{template "partial/admin/footer" .}}
+{{end}}
+{{end}}

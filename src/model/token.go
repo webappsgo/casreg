@@ -2,8 +2,10 @@ package model
 
 import (
 	"crypto/rand"
-	"encoding/base64"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"math/big"
 	"strings"
 	"time"
 
@@ -13,15 +15,21 @@ import (
 // Token represents an API token for authentication
 type Token struct {
 	Base
-	UserID      uint       `gorm:"not null;index" json:"user_id"`
-	Name        string     `gorm:"not null" json:"name"`
-	TokenHash   string     `gorm:"uniqueIndex;not null" json:"-"`
-	Scopes      string     `gorm:"type:text" json:"scopes"` // comma-separated scopes
-	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
-	LastUsed    *time.Time `json:"last_used,omitempty"`
-	UsageCount  int64      `gorm:"default:0" json:"usage_count"`
-	IsActive    bool       `gorm:"not null;default:true" json:"is_active"`
-	Description string     `gorm:"type:text" json:"description,omitempty"`
+	UserID             uint       `gorm:"not null;index" json:"user_id"`
+	Name               string     `gorm:"not null" json:"name"`
+	Source             string     `gorm:"not null;default:local;index" json:"source"`
+	SAMLNameID         string     `gorm:"size:512" json:"-"`
+	SAMLSessionIndex   string     `gorm:"size:512" json:"-"`
+	TokenHash          string     `gorm:"uniqueIndex;not null" json:"-"`
+	Prefix             string     `gorm:"size:8" json:"-"`
+	Scopes             string     `gorm:"type:text" json:"scopes"` // comma-separated scopes
+	ExpiresAt          *time.Time `json:"expires_at,omitempty"`
+	LastUsed           *time.Time `json:"last_used,omitempty"`
+	UsageCount         int64      `gorm:"default:0" json:"usage_count"`
+	IsActive           bool       `gorm:"not null;default:true" json:"is_active"`
+	RevokedAt          *time.Time `gorm:"index" json:"-"`
+	Description        string     `gorm:"type:text" json:"description,omitempty"`
+	MustChangePassword bool       `gorm:"not null;default:false" json:"-"`
 
 	// Relationships
 	User User `gorm:"foreignKey:UserID" json:"-"`
@@ -29,11 +37,44 @@ type Token struct {
 
 // GenerateToken generates a new cryptographically secure token
 func GenerateToken() (string, error) {
-	b := make([]byte, 48) // 48 bytes = 64 characters in base64
-	if _, err := rand.Read(b); err != nil {
-		return "", err
+	return GenerateTokenForRole(RoleUser)
+}
+
+func GenerateTokenForRole(role string) (string, error) {
+	prefix := "usr_"
+	if role == RoleAdmin {
+		prefix = "adm_"
 	}
-	return base64.URLEncoding.EncodeToString(b), nil
+	const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	limit := big.NewInt(int64(len(alphabet)))
+	var token strings.Builder
+	token.Grow(len(prefix) + 32)
+	token.WriteString(prefix)
+	for index := 0; index < 32; index++ {
+		value, err := rand.Int(rand.Reader, limit)
+		if err != nil {
+			return "", err
+		}
+		token.WriteByte(alphabet[value.Int64()])
+	}
+	return token.String(), nil
+}
+
+// GenerateUserToken always creates a user credential, independent of role names.
+func GenerateUserToken() (string, error) {
+	const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	limit := big.NewInt(int64(len(alphabet)))
+	var token strings.Builder
+	token.Grow(36)
+	token.WriteString("usr_")
+	for index := 0; index < 32; index++ {
+		value, err := rand.Int(rand.Reader, limit)
+		if err != nil {
+			return "", err
+		}
+		token.WriteByte(alphabet[value.Int64()])
+	}
+	return token.String(), nil
 }
 
 // BeforeCreate generates a token hash before creating
@@ -50,6 +91,9 @@ func (t *Token) BeforeCreate(tx *gorm.DB) error {
 	scopes := t.GetScopesArray()
 	validScopes := map[string]bool{
 		ScopeGlobal:        true,
+		ScopeReadWrite:     true,
+		ScopeRead:          true,
+		ScopeAgent:         true,
 		ScopeRegistryRead:  true,
 		ScopeRegistryWrite: true,
 		ScopeRegistryAdmin: true,
@@ -122,22 +166,23 @@ func (t *Token) RecordUsage(db *gorm.DB) error {
 // Revoke deactivates the token
 func (t *Token) Revoke(db *gorm.DB) error {
 	t.IsActive = false
+	now := time.Now().UTC()
+	t.RevokedAt = &now
 	return db.Save(t).Error
 }
 
 // Rotate generates a new token value while keeping the same permissions
 func (t *Token) Rotate(db *gorm.DB) (string, error) {
 	// Generate new token
-	newToken, err := GenerateToken()
+	newToken, err := GenerateUserToken()
 	if err != nil {
 		return "", err
 	}
 
 	// Update token hash
 	t.TokenHash = HashToken(newToken)
+	t.Prefix = newToken[:8]
 	t.UsageCount = 0
-	now := time.Now()
-	t.LastUsed = &now
 
 	if err := db.Save(t).Error; err != nil {
 		return "", err
@@ -148,15 +193,17 @@ func (t *Token) Rotate(db *gorm.DB) (string, error) {
 
 // HashToken creates a hash of the token for storage
 func HashToken(token string) string {
-	// In production, use a proper cryptographic hash like SHA256
-	// For now, we'll use the token as-is for simplicity
-	return token
+	hash := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(hash[:])
 }
 
 // ValidateTokenScopes validates that the requested scopes are valid
 func ValidateTokenScopes(scopes []string) error {
 	validScopes := map[string]bool{
 		ScopeGlobal:        true,
+		ScopeReadWrite:     true,
+		ScopeRead:          true,
+		ScopeAgent:         true,
 		ScopeRegistryRead:  true,
 		ScopeRegistryWrite: true,
 		ScopeRegistryAdmin: true,

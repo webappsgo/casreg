@@ -1,0 +1,3 @@
+Subject: SSL Certificate Renewed - {app_name}
+---
+The SSL certificate for {domain} was renewed successfully at {timestamp}.

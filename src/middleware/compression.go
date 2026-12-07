@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+
+	"github.com/sirupsen/logrus"
 )
 
 // compressionWriter wraps http.ResponseWriter to provide compression
@@ -41,6 +43,10 @@ var gzipWriterPool = sync.Pool{
 // Compression middleware provides gzip compression for responses
 func Compression(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.EqualFold(strings.TrimSpace(r.Header.Get("Upgrade")), "websocket") {
+			next.ServeHTTP(w, r)
+			return
+		}
 		// Check if client accepts gzip
 		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			next.ServeHTTP(w, r)
@@ -65,7 +71,11 @@ func Compression(next http.Handler) http.Handler {
 		defer gzipWriterPool.Put(gz)
 
 		gz.Reset(w)
-		defer gz.Close()
+		defer func() {
+			if err := gz.Close(); err != nil {
+				logrus.WithError(err).Warn("Failed to finish compressed response")
+			}
+		}()
 
 		// Set compression headers
 		w.Header().Set("Content-Encoding", "gzip")
@@ -85,10 +95,10 @@ func Compression(next http.Handler) http.Handler {
 func shouldSkipCompression(contentType string) bool {
 	// Skip compression for already compressed formats
 	skipTypes := []string{
-		"image/",          // Images (jpeg, png, gif, etc.)
-		"video/",          // Videos
-		"audio/",          // Audio
-		"application/zip", // Zip files
+		"image/",           // Images (jpeg, png, gif, etc.)
+		"video/",           // Videos
+		"audio/",           // Audio
+		"application/zip",  // Zip files
 		"application/gzip", // Gzip files
 		"application/x-gzip",
 		"application/x-compress",

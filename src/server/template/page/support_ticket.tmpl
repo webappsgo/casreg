@@ -1,0 +1,56 @@
+{{define "support_ticket.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+    <link rel="stylesheet" href="{{asset $ "/static/css/support.css"}}">
+    <nav class="breadcrumb" aria-label="{{t .Language "support.ticket.breadcrumb_label"}}"><ol><li><a href="{{path $ "/support/tickets"}}">{{t .Language "support.ticket.breadcrumb"}}</a></li><li aria-current="page">{{t .Language "support.ticket.conversation"}}</li></ol></nav>
+    <header class="page-header">
+      <p class="support-ticket-id">{{t .Language "support.ticket.ticket_number"}} <span class="long-string">{{.Ticket.ID}}</span></p>
+      <h1 class="page-title">{{.Ticket.Title}}</h1>
+      <dl class="support-ticket-meta">
+        <div><dt>{{t .Language "support.ticket.status"}}</dt><dd><span class="support-status">{{t .Language (printf "support.status.%s" .Ticket.Status)}}</span></dd></div>
+        <div><dt>{{t .Language "support.ticket.priority"}}</dt><dd>{{t .Language (printf "support.priority.%s" .Ticket.Priority)}}</dd></div>
+        <div><dt>{{t .Language "support.ticket.category"}}</dt><dd>{{t .Language (printf "support.category.%s" .Ticket.Category)}}</dd></div>
+      </dl>
+    </header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card support-section" aria-labelledby="request-heading">
+      <h2 id="request-heading">{{if .IsDraft}}{{t .Language "support.ticket.edit_draft"}}{{else}}{{t .Language "support.ticket.request"}}{{end}}</h2>
+      {{if .IsDraft}}<p>{{t .Language "support.ticket.draft_private"}}</p>{{else}}<div class="support-message-body">{{.Ticket.Description}}</div>{{end}}
+      {{if .Ticket.Resolution}}<section class="support-resolution" aria-labelledby="resolution-heading"><h3 id="resolution-heading">{{t .Language "support.ticket.resolution"}}</h3><div class="support-message-body">{{.Ticket.Resolution}}</div></section>{{end}}
+    </section>
+    <section class="section-card support-section" aria-labelledby="attachments-heading">
+      <h2 id="attachments-heading">{{t .Language "support.ticket.attachments"}}</h2>
+      {{if .Attachments}}<ul>{{range .Attachments}}<li><a href="{{path $ (printf "/api/%v/support/tickets/%v/attachments/%v" $.APIVersion $.Ticket.ID .ID)}}">{{.Name}}</a> ({{.Size}} {{t $.Language "support.ticket.bytes"}})</li>{{end}}</ul>{{else}}<p>{{t .Language "support.ticket.no_attachments"}}</p>{{end}}
+      {{if ne .Ticket.Status "closed"}}<form method="post" action="{{path $ (printf "/api/%v/support/tickets/%v/attachments" .APIVersion .Ticket.ID)}}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "support.ticket.upload_file"}} <input class="input" type="file" name="file" required></label><button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.upload_attachment"}}</button></form>{{end}}
+    </section>
+    <section class="section-card support-section" aria-labelledby="conversation-heading">
+      <h2 id="conversation-heading">{{t .Language "support.ticket.conversation"}}</h2>
+      {{if .Comments}}<ol class="support-comment-list">{{range .Comments}}{{if or $.SupportStaff (not .Internal)}}<li class="support-comment{{if .Internal}} support-comment-internal{{end}}"><header><h3>{{.Author}}{{if .Internal}} <span class="support-internal-label">{{t $.Language "support.ticket.internal_note"}}</span>{{end}}</h3><time>{{.CreatedAt}}</time></header><div class="support-message-body">{{.Comment}}</div></li>{{end}}{{end}}</ol>{{else if not .IsDraft}}<p class="support-empty-state">{{t .Language "support.ticket.no_replies"}}</p>{{end}}
+      {{if .IsDraft}}
+        <form method="post" action="{{path $ (printf "/support/tickets/%v/comments" .Ticket.ID)}}" class="support-form" data-support-draft data-draft-id="{{.Ticket.ID}}" data-drafts-endpoint="{{path $ (printf "/api/%v/support/tickets/drafts" .APIVersion)}}" data-csrf="{{.CSRF}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="draft" value="true">
+          <label class="form-group">{{t .Language "support.ticket.title"}} <input class="input" name="title" value="{{.Ticket.Title}}" maxlength="200" required></label>
+          <label class="form-group">{{t .Language "support.ticket.description"}} <textarea class="input" name="description" rows="7" maxlength="{{.MaxTicketChars}}" required>{{.Ticket.Description}}</textarea></label>
+          <label class="form-group">{{t .Language "support.ticket.category"}} <select class="input" name="category"><option value="{{.Ticket.Category}}">{{t .Language (printf "support.category.%s" .Ticket.Category)}}</option><option value="technical-issue">{{t .Language "support.category.technical-issue"}}</option><option value="feature-request">{{t .Language "support.category.feature-request"}}</option><option value="account-management">{{t .Language "support.category.account-management"}}</option><option value="billing-inquiry">{{t .Language "support.category.billing-inquiry"}}</option><option value="security-concern">{{t .Language "support.category.security-concern"}}</option><option value="general-question">{{t .Language "support.category.general-question"}}</option><option value="verification-request">{{t .Language "support.category.verification-request"}}</option><option value="abuse-report">{{t .Language "support.category.abuse-report"}}</option></select></label>
+          <label class="form-group">{{t .Language "support.ticket.priority"}} <select class="input" name="priority"><option value="{{.Ticket.Priority}}">{{t .Language (printf "support.priority.%s" .Ticket.Priority)}}</option><option value="low">{{t .Language "support.priority.low"}}</option><option value="medium">{{t .Language "support.priority.medium"}}</option><option value="high">{{t .Language "support.priority.high"}}</option><option value="critical">{{t .Language "support.priority.critical"}}</option></select></label>
+          <p data-draft-status role="status" aria-live="polite">{{t .Language "support.ticket.draft_autosave"}}</p>
+          <button class="btn btn-secondary" name="submit" value="false" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.save_draft"}}</button>
+          <button class="btn btn-primary" name="submit" value="true" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.submit"}}</button>
+        </form>
+      {{else}}
+        <form method="post" action="{{path $ (printf "/support/tickets/%v/comments" .Ticket.ID)}}" class="support-form">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group">{{t .Language "support.ticket.add_reply"}} <textarea class="input" name="comment" rows="6" maxlength="20000" required></textarea></label>
+          {{if .SupportStaff}}<label><input type="checkbox" name="internal" value="true"> {{t .Language "support.ticket.internal_note_help"}}</label>{{end}}
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.send_reply"}}</button>
+        </form>
+      {{end}}
+    </section>
+    {{if or .CanReopen .SupportStaff}}<section class="section-card support-section" aria-labelledby="lifecycle-heading">
+      <h2 id="lifecycle-heading">{{t .Language "support.ticket.actions"}}</h2>
+      {{if .CanReopen}}<form method="post" action="{{path $ (printf "/support/tickets/%v/reopen" .Ticket.ID)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.reopen"}}</button></form>{{end}}
+      {{if .SupportStaff}}<form method="post" action="{{path $ (printf "/support/tickets/%v/resolve" .Ticket.ID)}}" class="support-form"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><label class="form-group">{{t .Language "support.ticket.resolution_summary"}} <textarea class="input" name="resolution" rows="5" maxlength="10000" required></textarea></label><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "support.ticket.resolve"}}</button></form>{{end}}
+    </section>{{end}}
+  </div>
+{{end}}

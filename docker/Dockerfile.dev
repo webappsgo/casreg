@@ -1,0 +1,50 @@
+FROM casjaysdev/go:latest AS builder
+
+RUN apk add --no-cache bash git
+
+ARG VERSION=devel
+ARG COMMIT_ID=N/A
+ARG BUILD_EPOCH=0
+ARG OFFICIAL_SITE=
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN bash ./tests/check_api_snapshot.sh
+RUN mkdir -p /app/binaries \
+  && CGO_ENABLED=0 GOOS=linux go build -buildvcs=false -trimpath \
+  -ldflags "-X 'main.Version=${VERSION}' -X 'main.CommitID=${COMMIT_ID}' -X 'main.BuildEpoch=${BUILD_EPOCH}' -X 'main.OfficialSite=${OFFICIAL_SITE}'" \
+  -o /app/binaries/casreg ./src
+
+FROM alpine:latest
+
+RUN apk add --no-cache \
+  bash \
+  ca-certificates \
+  curl \
+  file \
+  git \
+  i2pd \
+  jq \
+  tini \
+  tor \
+  tzdata
+
+COPY --from=builder /app/binaries/casreg /usr/local/bin/casreg
+COPY docker/rootfs/ /
+
+RUN chmod 755 /usr/local/bin/casreg /usr/local/bin/entrypoint.sh
+
+ENV TZ=America/New_York \
+  CONFIG_DIR=/config/casreg \
+  DATA_DIR=/data/casreg \
+  MODE=development
+
+EXPOSE 80
+STOPSIGNAL SIGRTMIN+3
+
+HEALTHCHECK --start-period=10m --interval=5m --timeout=15s --retries=3 \
+  CMD /usr/local/bin/casreg --status || exit 1
+
+ENTRYPOINT ["tini", "-p", "SIGTERM", "--", "/usr/local/bin/entrypoint.sh"]

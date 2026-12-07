@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"strconv"
 	"time"
 
 	"gorm.io/gorm"
@@ -16,9 +17,15 @@ type Ticket struct {
 	Status      string     `gorm:"not null;default:'open'" json:"status"`
 	Priority    string     `gorm:"not null;default:'medium'" json:"priority"`
 	Category    string     `json:"category,omitempty"`
+	Tags        []string   `gorm:"serializer:json;type:text" json:"tags"`
+	BotMetadata string     `gorm:"type:text" json:"bot_metadata,omitempty"`
+	Resolution  string     `gorm:"type:text" json:"resolution,omitempty"`
+	TimeSpent   int        `gorm:"not null;default:0" json:"time_spent"`
 	AssignedTo  *uint      `gorm:"index" json:"assigned_to,omitempty"`
 	ResolvedAt  *time.Time `json:"resolved_at,omitempty"`
 	ClosedAt    *time.Time `json:"closed_at,omitempty"`
+	ReopenedAt  *time.Time `json:"reopened_at,omitempty"`
+	GuestEmail  string     `gorm:"size:320;index" json:"-"`
 
 	// Relationships
 	User     User            `gorm:"foreignKey:UserID" json:"-"`
@@ -29,11 +36,13 @@ type Ticket struct {
 // TicketComment represents a comment on a ticket
 type TicketComment struct {
 	Base
-	TicketID   uint   `gorm:"not null;index" json:"ticket_id"`
-	UserID     uint   `gorm:"not null;index" json:"user_id"`
-	Comment    string `gorm:"type:text;not null" json:"comment"`
-	IsInternal bool   `gorm:"not null;default:false" json:"is_internal"` // staff-only comments
-	IsResolution bool `gorm:"not null;default:false" json:"is_resolution"` // marks the resolving comment
+	TicketID     uint       `gorm:"not null;index" json:"ticket_id"`
+	UserID       uint       `gorm:"not null;index" json:"user_id"`
+	Comment      string     `gorm:"type:text;not null" json:"comment"`
+	IsInternal   bool       `gorm:"not null;default:false" json:"is_internal"` // staff-only comments
+	IsResolution bool       `gorm:"not null;default:false" json:"is_resolution"`
+	EditedAt     *time.Time `json:"edited_at,omitempty"`
+	Attachments  []string   `gorm:"serializer:json;type:text" json:"attachments"`
 
 	// Relationships
 	Ticket Ticket `gorm:"foreignKey:TicketID" json:"-"`
@@ -48,24 +57,29 @@ const (
 	TicketCategoryBilling   = "billing-inquiry"
 	TicketCategorySecurity  = "security-concern"
 	TicketCategoryGeneral   = "general-question"
+	TicketCategoryVerify    = "verification-request"
+	TicketCategoryAbuse     = "abuse-report"
 )
 
 // BeforeCreate validates ticket data before creation
 func (t *Ticket) BeforeCreate(tx *gorm.DB) error {
-	if t.Title == "" {
+	if t.Title == "" && t.Status != StatusDraft {
 		return errors.New("ticket title is required")
 	}
 
-	if t.Description == "" {
+	if t.Description == "" && t.Status != StatusDraft {
 		return errors.New("ticket description is required")
 	}
 
 	// Validate status
 	validStatuses := map[string]bool{
-		StatusOpen:       true,
-		StatusInProgress: true,
-		StatusResolved:   true,
-		StatusClosed:     true,
+		StatusDraft:         true,
+		StatusOpen:          true,
+		StatusInProgress:    true,
+		StatusAwaitingUser:  true,
+		StatusAwaitingAgent: true,
+		StatusResolved:      true,
+		StatusClosed:        true,
 	}
 
 	if !validStatuses[t.Status] {
@@ -92,6 +106,8 @@ func (t *Ticket) BeforeCreate(tx *gorm.DB) error {
 		TicketCategoryBilling:   true,
 		TicketCategorySecurity:  true,
 		TicketCategoryGeneral:   true,
+		TicketCategoryVerify:    true,
+		TicketCategoryAbuse:     true,
 	}
 
 	if t.Category != "" && !validCategories[t.Category] {
@@ -112,19 +128,23 @@ func (tc *TicketComment) BeforeCreate(tx *gorm.DB) error {
 // UpdateStatus updates the ticket status and related timestamps
 func (t *Ticket) UpdateStatus(db *gorm.DB, newStatus string) error {
 	validStatuses := map[string]bool{
-		StatusOpen:       true,
-		StatusInProgress: true,
-		StatusResolved:   true,
-		StatusClosed:     true,
+		StatusDraft:         true,
+		StatusOpen:          true,
+		StatusInProgress:    true,
+		StatusAwaitingUser:  true,
+		StatusAwaitingAgent: true,
+		StatusResolved:      true,
+		StatusClosed:        true,
 	}
 
-	if !validStatuses[newStatus] {
+	if !validStatuses[newStatus] || !validTicketTransition(t.Status, newStatus) {
 		return errors.New("invalid status")
 	}
 
+	previousStatus := t.Status
 	t.Status = newStatus
 
-	now := time.Now()
+	now := time.Now().UTC()
 	if newStatus == StatusResolved && t.ResolvedAt == nil {
 		t.ResolvedAt = &now
 	}
@@ -132,8 +152,25 @@ func (t *Ticket) UpdateStatus(db *gorm.DB, newStatus string) error {
 	if newStatus == StatusClosed && t.ClosedAt == nil {
 		t.ClosedAt = &now
 	}
+	if newStatus == StatusOpen || newStatus == StatusAwaitingAgent {
+		t.ResolvedAt = nil
+		t.ClosedAt = nil
+	}
 
-	return db.Save(t).Error
+	if err := db.Save(t).Error; err != nil {
+		return err
+	}
+	if previousStatus != newStatus {
+		_ = CreateAuditLog(db, 0, "ticket.status_changed", AuditEntityTicket, t.ID, t.Title, "Ticket status changed from "+previousStatus+" to "+newStatus, "", AuditCategoryData)
+		if t.UserID != 0 {
+			_ = CreateUserNotification(db, t.UserID, NotificationTypeSupport, "Support ticket status changed", "Ticket #"+strconv.FormatUint(uint64(t.ID), 10)+" is now "+newStatus+".", NotificationSeverityInfo)
+		}
+	}
+	return nil
+}
+
+func (t *Ticket) CanTransition(status string) bool {
+	return validTicketTransition(t.Status, status)
 }
 
 // Assign assigns the ticket to a user
@@ -146,8 +183,7 @@ func (t *Ticket) Assign(db *gorm.DB, userID uint) error {
 
 	t.AssignedTo = &userID
 
-	// Update status to in-progress if currently open
-	if t.Status == StatusOpen {
+	if validTicketTransition(t.Status, StatusInProgress) {
 		t.Status = StatusInProgress
 	}
 
@@ -162,37 +198,72 @@ func (t *Ticket) Unassign(db *gorm.DB) error {
 
 // AddComment adds a comment to the ticket
 func (t *Ticket) AddComment(db *gorm.DB, userID uint, comment string, isInternal bool) (*TicketComment, error) {
-	tc := &TicketComment{
-		TicketID:   t.ID,
-		UserID:     userID,
-		Comment:    comment,
-		IsInternal: isInternal,
-	}
-
-	if err := db.Create(tc).Error; err != nil {
+	var created TicketComment
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if t.Status == StatusClosed {
+			return errors.New("closed tickets are read-only")
+		}
+		created = TicketComment{TicketID: t.ID, UserID: userID, Comment: comment, IsInternal: isInternal}
+		if err := tx.Create(&created).Error; err != nil {
+			return err
+		}
+		if isInternal {
+			return nil
+		}
+		var author User
+		if err := tx.First(&author, userID).Error; err != nil {
+			return err
+		}
+		next := ""
+		if author.IsAdmin() || author.IsSupport() {
+			if validTicketTransition(t.Status, StatusAwaitingUser) {
+				next = StatusAwaitingUser
+			}
+		} else if t.Status == StatusAwaitingUser {
+			next = StatusAwaitingAgent
+		}
+		if next == "" {
+			return nil
+		}
+		if err := t.UpdateStatus(tx, next); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, err
 	}
-
-	return tc, nil
+	if !isInternal {
+		var author User
+		if db.Select("id", "role").First(&author, userID).Error == nil {
+			notifyUser := t.UserID
+			if author.IsAdmin() || author.IsSupport() {
+				if t.AssignedTo != nil {
+					notifyUser = *t.AssignedTo
+				}
+			}
+			if notifyUser != 0 && notifyUser != userID {
+				_ = CreateUserNotification(db, notifyUser, NotificationTypeSupport, "Support ticket updated", "A new reply was added to ticket #"+strconv.FormatUint(uint64(t.ID), 10)+".", NotificationSeverityInfo)
+			}
+			_ = CreateAuditLog(db, userID, "ticket.commented", AuditEntityTicket, t.ID, t.Title, "Ticket comment added", "", AuditCategoryData)
+		}
+	}
+	return &created, nil
 }
 
 // Resolve marks the ticket as resolved with a resolution comment
 func (t *Ticket) Resolve(db *gorm.DB, userID uint, resolutionComment string) error {
-	// Add resolution comment
-	tc := &TicketComment{
-		TicketID:     t.ID,
-		UserID:       userID,
-		Comment:      resolutionComment,
-		IsInternal:   false,
-		IsResolution: true,
-	}
-
-	if err := db.Create(tc).Error; err != nil {
-		return err
-	}
-
-	// Update ticket status
-	return t.UpdateStatus(db, StatusResolved)
+	return db.Transaction(func(tx *gorm.DB) error {
+		if t.Status == StatusResolved || !validTicketTransition(t.Status, StatusResolved) {
+			return errors.New("ticket cannot be resolved in its current state")
+		}
+		tc := &TicketComment{TicketID: t.ID, UserID: userID, Comment: resolutionComment, IsResolution: true}
+		if err := tx.Create(tc).Error; err != nil {
+			return err
+		}
+		t.Resolution = resolutionComment
+		return t.UpdateStatus(tx, StatusResolved)
+	})
 }
 
 // Close marks the ticket as closed
@@ -202,6 +273,19 @@ func (t *Ticket) Close(db *gorm.DB) error {
 
 // Reopen reopens a closed or resolved ticket
 func (t *Ticket) Reopen(db *gorm.DB) error {
+	if t.Status != StatusResolved && t.Status != StatusClosed {
+		return errors.New("ticket is not resolved or closed")
+	}
+	now := time.Now().UTC()
+	t.ReopenedAt = &now
+	switch t.Priority {
+	case PriorityLow:
+		t.Priority = PriorityMedium
+	case PriorityMedium:
+		t.Priority = PriorityHigh
+	case PriorityHigh:
+		t.Priority = PriorityCritical
+	}
 	t.ResolvedAt = nil
 	t.ClosedAt = nil
 	return t.UpdateStatus(db, StatusOpen)
@@ -227,5 +311,31 @@ func (t *Ticket) IsOpen() bool {
 
 // IsClosed returns true if the ticket is closed or resolved
 func (t *Ticket) IsClosed() bool {
-	return t.Status == StatusClosed || t.Status == StatusResolved
+	return t.Status == StatusClosed
+}
+
+func (t *Ticket) IsResolved() bool {
+	return t.Status == StatusResolved
+}
+
+func validTicketTransition(current, next string) bool {
+	if current == next {
+		return true
+	}
+	switch next {
+	case StatusOpen:
+		return current == StatusDraft || current == StatusResolved || current == StatusClosed || current == StatusAwaitingAgent
+	case StatusInProgress:
+		return current == StatusOpen || current == StatusAwaitingAgent
+	case StatusAwaitingUser:
+		return current == StatusInProgress || current == StatusAwaitingAgent
+	case StatusAwaitingAgent:
+		return current == StatusAwaitingUser
+	case StatusResolved:
+		return current != StatusDraft && current != StatusClosed
+	case StatusClosed:
+		return current == StatusResolved || current == StatusOpen || current == StatusInProgress || current == StatusAwaitingUser || current == StatusAwaitingAgent
+	default:
+		return false
+	}
 }

@@ -1,0 +1,24 @@
+{{define "deletion_status"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-sm stack">
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "user_data.status_title"}}</h1>
+      <p class="page-lead">{{t .Language "user_data.status_description"}}</p>
+    </header>
+    {{if .RequestStatus}}
+      <section class="section-card" aria-live="polite">
+        <h2>{{tf .Language "user_data.request_status" "request_id" .RequestID "status" (t .Language (printf "user_data.state.%s" .RequestStatus))}}</h2>
+        <p>{{t .Language "user_data.status_consumed"}}</p>
+      </section>
+    {{else}}
+      <section class="section-card stack">
+        <p>{{t .Language "user_data.capability_prompt"}}</p>
+        <form method="post" action="{{path $ (printf "/users/data/requests/%s/status" .RequestID)}}" class="stack">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group">{{t .Language "user_data.status_capability"}} <input class="input" type="password" name="capability" autocomplete="off" required></label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_data.check_status"}}</button>
+        </form>
+      </section>
+    {{end}}
+  </div>
+{{end}}

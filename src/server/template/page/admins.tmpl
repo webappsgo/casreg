@@ -1,0 +1,10 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="Breadcrumb"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">Administrators</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">Administrators</h1><p class="page-lead">View your administrator account and aggregate administrator availability.</p></header>
+  <section class="section-card" aria-labelledby="your-account-heading"><h2 id="your-account-heading">Your account</h2><p>Signed in as <strong>{{.Admin}}</strong>.</p><p><a class="btn btn-secondary" href="{{path $ (printf "/server/%v/%v/profile" .AdminPath .Admin)}}">Manage your profile</a></p></section>
+  <section class="section-card" aria-labelledby="administrator-count-heading"><h2 id="administrator-count-heading">Administrator availability</h2><p>{{.AdminCount}} administrator accounts</p><p>{{.OnlineAdminCount}} currently online</p></section>
+  <section class="section-card" aria-labelledby="admin-invites-heading"><h2 id="admin-invites-heading">Administrator invitations</h2><p>Manage invitations that you created.</p><a class="btn btn-primary" href="{{path $ (printf "/server/%v/admins/invite" .AdminPath)}}">Manage invitations</a></section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

@@ -1,0 +1,29 @@
+{{define "partial/head"}}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="{{if .PageDescription}}{{.PageDescription}}{{else}}{{.Description}}{{end}}">
+  {{if .Canonical}}<meta name="robots" content="{{.Robots}}"><link rel="canonical" href="{{.Canonical}}">{{end}}
+  <meta property="og:title" content="{{.Title}} · {{.ApplicationName}}">
+  <meta property="og:description" content="{{if .PageDescription}}{{.PageDescription}}{{else}}{{.Description}}{{end}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.ApplicationName}}">
+  {{if .Canonical}}<meta property="og:url" content="{{.Canonical}}">{{end}}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{.Title}} · {{.ApplicationName}}">
+  <meta name="twitter:description" content="{{if .PageDescription}}{{.PageDescription}}{{else}}{{.Description}}{{end}}">
+  <title>{{.Title}} · {{.ApplicationName}}</title>
+  <link rel="stylesheet" href="{{asset $ "/static/css/common.css"}}">
+  <link rel="stylesheet" href="{{.RuntimeCSSURL}}">
+  <link rel="stylesheet" href="{{asset $ "/static/css/components.css"}}">
+  {{if .Mode}}<link rel="stylesheet" href="{{asset $ "/static/css/public.css"}}">{{end}}
+  {{if .AdminPath}}<link rel="stylesheet" href="{{asset $ "/static/css/admin.css"}}">{{end}}
+  {{if eq .Mode "graphql"}}
+    <link rel="stylesheet" href="{{asset $ "/static/vendor/graphiql/graphiql.min.css"}}">
+    <link rel="stylesheet" href="{{asset $ "/static/css/graphql-theme.css"}}">
+  {{end}}
+  {{if eq .Mode "swagger"}}
+    <link rel="stylesheet" href="{{asset $ "/static/vendor/swagger/swagger-ui.css"}}">
+    <link rel="stylesheet" href="{{asset $ "/static/css/swagger-theme.css"}}">
+  {{end}}
+{{end}}

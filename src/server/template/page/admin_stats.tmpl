@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin.stats.description"}}</p></header>
+  <section class="section-card" aria-labelledby="activity-heading"><h2 id="activity-heading">{{t .Language "admin.stats.activity"}}</h2>
+    <dl class="status-list"><dt>{{t .Language "health.stat.requests_total"}}</dt><dd>{{.RequestStats.RequestsTotal}}</dd><dt>{{t .Language "health.stat.requests_24h"}}</dt><dd>{{.RequestStats.Requests24h}}</dd><dt>{{t .Language "health.stat.active_connections"}}</dt><dd>{{.RequestStats.ActiveConnections}}</dd>
+      {{range .RequestStats.ProjectStats}}<dt>{{healthStatLabel $.Language .Key}}</dt><dd>{{.Value}}</dd>{{end}}
+    </dl>
+  </section>
+  <section class="section-card" aria-labelledby="runtime-heading"><h2 id="runtime-heading">{{t .Language "admin.stats.configured_services"}}</h2>
+    <dl class="status-list"><dt>{{t .Language "admin.stats.database"}}</dt><dd>{{.Database}}</dd><dt>{{t .Language "admin.stats.storage"}}</dt><dd>{{.Storage}}</dd><dt>{{t .Language "admin.stats.go_version"}}</dt><dd>{{.GoVersion}}</dd><dt>{{t .Language "admin.stats.active_goroutines"}}</dt><dd>{{.Goroutines}}</dd><dt>{{t .Language "admin.stats.heap_allocation"}}</dt><dd>{{.HeapBytes}} {{t .Language "admin.stats.bytes"}}</dd></dl>
+  </section>
+  <section class="section-card" aria-labelledby="counts-heading"><h2 id="counts-heading">{{t .Language "admin.stats.database_records"}}</h2>
+    <dl class="status-list"><dt>{{t .Language "admin.stats.users"}}</dt><dd>{{index .Counts "users"}}</dd><dt>{{t .Language "admin.stats.organizations"}}</dt><dd>{{index .Counts "organizations"}}</dd><dt>{{t .Language "admin.stats.registries"}}</dt><dd>{{index .Counts "registries"}}</dd><dt>{{t .Language "admin.stats.repositories"}}</dt><dd>{{index .Counts "repositories"}}</dd><dt>{{t .Language "admin.stats.support_tickets"}}</dt><dd>{{index .Counts "support tickets"}}</dd></dl>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

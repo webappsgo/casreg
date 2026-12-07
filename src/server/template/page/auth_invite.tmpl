@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="container container-sm"><header class="page-header"><h1 class="page-title">Accept invitation</h1><p class="page-lead">Complete the form to use this invitation.</p></header>
+<section class="section-card" aria-labelledby="invite-heading"><h2 id="invite-heading">{{if eq .Kind "user"}}Create your account{{else}}Create an administrator account{{end}}</h2>
+{{if eq .Kind "user"}}<p>Username: <strong>{{.FixedUsername}}</strong></p>{{else}}<p>Choose a username for your administrator account.</p>{{end}}
+<form method="post" action="{{path $ (printf "/server/auth/invite/%v/%v" .Kind .Token)}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}">
+{{if eq .Kind "server"}}<label class="form-group" for="username">Username<input class="input" id="username" name="username" autocomplete="username" minlength="3" maxlength="64" required></label>{{end}}
+<label class="form-group" for="email">Email address<input class="input" id="email" name="email" type="email" autocomplete="email" required></label>
+<label class="form-group" for="password">Password<input class="input" id="password" name="password" type="password" autocomplete="new-password" required></label>
+<button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Accept invitation</button></form></section></div>
+{{end}}
+{{template "layout/public" .}}

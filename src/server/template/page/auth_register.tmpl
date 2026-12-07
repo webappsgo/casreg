@@ -1,0 +1,27 @@
+{{define "content"}}
+  <div class="container container-sm">
+<header class="page-header">
+  <h1 class="page-title">{{t .Language "auth.pages.register_title"}}</h1>
+  <p class="page-lead">{{t .Language "auth.pages.register_description"}}</p>
+</header>
+{{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+<section class="section-card" aria-labelledby="registration-heading">
+  <h2 id="registration-heading">{{t .Language "auth.pages.register_heading"}}</h2>
+  <form method="post" action="{{path $ "/server/auth/register"}}">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <label class="form-group" for="username">{{t .Language "auth.pages.username"}}
+      <input class="input" id="username" name="username" autocomplete="username" minlength="3" maxlength="64" required>
+    </label>
+    <label class="form-group" for="email">{{t .Language "auth.pages.email"}}
+      <input class="input" id="email" name="email" type="email" autocomplete="email" required>
+    </label>
+    <label class="form-group" for="password">{{t .Language "auth.pages.password"}}
+      <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    </label>
+    <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.pages.create_account"}}</button>
+  </form>
+  <p>{{t .Language "auth.pages.already_account"}} <a href="{{path $ "/server/auth/login"}}">{{t .Language "auth.pages.sign_in"}}</a></p>
+  </section>
+  </div>
+{{end}}
+{{template "layout/public" .}}

@@ -1,0 +1,41 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}"><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin.web.settings_description"}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  <nav aria-label="{{t .Language "admin.web.web_settings"}}"><ul class="admin-page-links">
+    <li><a href="{{path $ (printf "/server/%v/web" .AdminPath)}}">{{t .Language "admin.web.web_settings"}}</a></li>
+    <li><a href="{{path $ (printf "/server/%v/web/robots" .AdminPath)}}">robots.txt</a></li>
+    <li><a href="{{path $ (printf "/server/%v/web/security" .AdminPath)}}">security.txt</a></li>
+    <li><a href="{{path $ (printf "/server/%v/web/well-known" .AdminPath)}}">{{t .Language "admin.web.well_known"}}</a></li>
+  </ul></nav>
+  <section class="section-card stack" aria-labelledby="web-settings-heading">
+    <h2 id="web-settings-heading">{{.Title}}</h2>
+    <form class="stack" method="post" action="{{path $ (printf "/server/%v/%v" .AdminPath .Section)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      {{if eq .Section "web/web"}}
+        <label class="form-group" for="web-cors">{{t .Language "admin.web.cors_origins"}}<input class="input" id="web-cors" name="cors" value="{{index .Settings "cors"}}" maxlength="4096" autocomplete="off"></label>
+        <p>{{t .Language "admin.web.cors_help"}}</p>
+        <label class="form-group" for="healthz-root">{{t .Language "admin.web.healthz_root"}}<select class="input" id="healthz-root" name="healthz_root_enabled"><option value="true"{{if index .Settings "healthz_root_enabled"}} selected{{end}}>{{t .Language "common.enabled"}}</option><option value="false"{{if not (index .Settings "healthz_root_enabled")}} selected{{end}}>{{t .Language "common.disabled"}}</option></select></label>
+        <p>{{t .Language "admin.web.well_known_status"}}</p>
+      {{else if eq .Section "web/robots"}}
+        <label class="form-group" for="robots-allow">{{t .Language "admin.web.robots_allow"}}<textarea class="input" id="robots-allow" name="allow" rows="5">{{index .Settings "allow"}}</textarea></label>
+        <label class="form-group" for="robots-deny">{{t .Language "admin.web.robots_deny"}}<textarea class="input" id="robots-deny" name="deny" rows="5">{{index .Settings "deny"}}</textarea></label>
+        <a class="btn" href="{{path $ "/robots.txt"}}">{{t .Language "admin.web.preview_live"}}</a>
+      {{else if eq .Section "web/security"}}
+        <label class="form-group" for="security-report-url">{{t .Language "admin.web.security_report_url"}}<input class="input" id="security-report-url" type="url" name="report_url" value="{{index .Settings "report_url"}}" maxlength="2048"></label>
+        <label class="form-group" for="security-contact">{{t .Language "admin.web.security_contact"}}<input class="input" id="security-contact" name="contact" value="{{index .Settings "contact"}}" maxlength="320"></label>
+        <label class="form-group" for="security-expires">{{t .Language "admin.web.security_expires"}}<input class="input" id="security-expires" name="expires" value="{{index .Settings "expires"}}" placeholder="2026-12-03T00:00:00Z" maxlength="35"></label>
+        <a class="btn" href="{{path $ "/.well-known/security.txt"}}">{{t .Language "admin.web.preview_live"}}</a>
+      {{else}}
+        <p>{{t .Language "admin.web.well_known_help"}}</p>
+        <label class="form-group" for="well-known-contact">{{t .Language "admin.web.security_contact"}}<textarea class="input" id="well-known-contact" name="contact" rows="4">{{index .Settings "contact"}}</textarea></label>
+        <label class="form-group" for="well-known-expires">{{t .Language "admin.web.security_expires"}}<input class="input" id="well-known-expires" name="expires" value="{{index .Settings "expires"}}" placeholder="2026-12-03T00:00:00Z" maxlength="35"></label>
+        <p>{{t .Language "admin.web.well_known_read_only"}}</p>
+      {{end}}
+      <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button></div>
+    </form>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

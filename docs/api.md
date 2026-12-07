@@ -613,6 +613,14 @@ The default server administration prefix is
   reference count is zero and accepts `after_id` and `limit` (1–100, default
   50) for pagination. The response includes the latest ten garbage-collection
   operations from the prior 30 days. Sizes come from image and blob metadata.
+- `GET /url/settings` returns the URL Detection page's writable
+  `url_detection` values and `public_origin`, plus read-only
+  `detected_domains` and `inferred_wildcard`. `PATCH /url/settings` accepts a
+  partial update of `url_detection.learning`, `min_samples`, `sample_window`,
+  `log_changes`, `live_reload`, and `public_origin`. Unknown or read-only keys
+  return `400`; invalid values return `422` and identify the setting. A
+  successful save applies without restart and records one `config.updated`
+  audit event.
 - `POST /storage/garbage-collections` queues a cleanup and returns `202` with
   an operation ID and `queued` status. The body requires the fresh
   `current_password` and exact `confirm: "GARBAGE COLLECT"`. When TOTP is

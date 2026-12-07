@@ -1,0 +1,33 @@
+{{define "user_profile.tmpl"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-lg">
+    <header class="page-header"><h1 class="page-title">{{t .Language "user_account.profile.title"}}</h1><p class="page-lead">{{t .Language "user_account.profile.description"}}</p></header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{t .Language .Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{t .Language .Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">{{t .Language "user_account.profile.heading"}}</h2>
+      <p>{{t .Language "user_account.profile.intro"}}</p>
+      <dl class="metadata-list"><dt>{{t .Language "user_account.profile.username"}}</dt><dd>{{.Username}}</dd><dt>{{t .Language "profile.email"}}</dt><dd>{{.Email}}</dd></dl>
+      <form method="post" action="{{path $ "/users"}}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group">{{t .Language "user_account.profile.display_name"}} <input class="input" type="text" name="display_name" value="{{.DisplayName}}" maxlength="100" autocomplete="nickname"></label>
+        <p>{{tf .Language "user_account.profile.avatar_current" "avatar_type" .AvatarType}}</p>
+        {{if .AvatarURL}}<img src="{{.AvatarURL}}" alt="{{tf .Language "user_account.profile.avatar_alt" "username" .Username}}" width="128" height="128" loading="lazy">{{end}}
+        <label class="form-group">{{t .Language "user_account.profile.avatar_upload"}} <input class="input" type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp,image/x-icon" aria-describedby="avatar-help"></label>
+        <p id="avatar-help">{{t .Language "user_account.profile.avatar_help"}}</p>
+        <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}' name="avatar_action" value="gravatar">{{t .Language "user_account.profile.avatar_gravatar"}}</button>
+        <label class="form-group">{{t .Language "user_account.profile.bio"}} <textarea class="input" name="bio" maxlength="500" rows="5" aria-describedby="bio-help">{{.Bio}}</textarea></label>
+        <p id="bio-help">{{t .Language "user_account.profile.bio_help"}}</p>
+        <label class="form-group">{{t .Language "profile.location"}} <input class="input" type="text" name="location" value="{{.Location}}" maxlength="120" autocomplete="address-level2"></label>
+        <label class="form-group">{{t .Language "profile.website"}} <input class="input" type="url" name="website" value="{{.Website}}" maxlength="2048" autocomplete="url" inputmode="url"></label>
+        <label class="form-group">{{t .Language "user_account.profile.visibility"}} <select class="input" name="visibility"><option value="public" {{if eq .Visibility "public"}}selected{{end}}>{{t .Language "user_account.profile.public"}}</option><option value="private" {{if eq .Visibility "private"}}selected{{end}}>{{t .Language "user_account.profile.private"}}</option></select></label>
+        <label class="form-group">{{t .Language "user_account.profile.timezone"}} <select class="input" name="timezone" autocomplete="off">{{range .Timezones}}<option value="{{.Value}}" {{if eq $.Timezone .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+        <div class="site-header-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_account.profile.save"}}</button><button class="btn btn-secondary" type="reset">{{t .Language "common.reset"}}</button></div>
+      </form>
+    </section>
+    <section class="section-card" aria-labelledby="account-tools-heading">
+      <h2 id="account-tools-heading">{{t .Language "user_account.profile.account_security"}}</h2>
+      <p><a class="btn btn-secondary" href="{{path $ "/users/settings"}}">{{t .Language "user_account.settings.title"}}</a> <a class="btn btn-secondary" href="{{path $ "/users/settings/email"}}">{{t .Language "user_account.settings.manage_email"}}</a> <a class="btn btn-secondary" href="{{path $ "/users/security"}}">{{t .Language "user_account.profile.security_settings"}}</a> <a class="btn btn-secondary" href="{{path $ "/users/tokens"}}">{{t .Language "user_account.profile.manage_tokens"}}</a></p>
+    </section>
+  </div>
+{{end}}

@@ -10,16 +10,16 @@ import (
 // Quota represents resource quota management
 type Quota struct {
 	Base
-	EntityType  string     `gorm:"not null;index:idx_quota_entity,unique" json:"entity_type"` // user, organization, registry, repository
-	EntityID    uint       `gorm:"not null;index:idx_quota_entity,unique" json:"entity_id"`
-	ResourceType string    `gorm:"not null;index:idx_quota_entity,unique" json:"resource_type"` // storage, bandwidth, repositories, tags, api_calls
-	Limit       int64      `gorm:"not null" json:"limit"` // 0 = unlimited
-	Used        int64      `gorm:"default:0" json:"used"`
-	SoftLimit   int64      `gorm:"default:0" json:"soft_limit"` // warning threshold
-	ResetPeriod string     `json:"reset_period,omitempty"` // daily, weekly, monthly, never
-	LastReset   *time.Time `json:"last_reset,omitempty"`
-	NextReset   *time.Time `json:"next_reset,omitempty"`
-	IsActive    bool       `gorm:"not null;default:true" json:"is_active"`
+	EntityType   string     `gorm:"not null;index:idx_quota_entity,unique" json:"entity_type"` // user, organization, registry, repository
+	EntityID     uint       `gorm:"not null;index:idx_quota_entity,unique" json:"entity_id"`
+	ResourceType string     `gorm:"not null;index:idx_quota_entity,unique" json:"resource_type"` // storage, bandwidth, repositories, tags, api_calls
+	Limit        int64      `gorm:"not null" json:"limit"`                                       // 0 = unlimited
+	Used         int64      `gorm:"default:0" json:"used"`
+	SoftLimit    int64      `gorm:"default:0" json:"soft_limit"` // warning threshold
+	ResetPeriod  string     `json:"reset_period,omitempty"`      // daily, weekly, monthly, never
+	LastReset    *time.Time `json:"last_reset,omitempty"`
+	NextReset    *time.Time `json:"next_reset,omitempty"`
+	IsActive     bool       `gorm:"not null;default:true" json:"is_active"`
 }
 
 // Entity types
@@ -253,7 +253,6 @@ func GetQuota(db *gorm.DB, entityType string, entityID uint, resourceType string
 // CreateOrUpdateQuota creates or updates a quota
 func CreateOrUpdateQuota(db *gorm.DB, entityType string, entityID uint, resourceType string, limit int64, softLimit int64, resetPeriod string) (*Quota, error) {
 	quota, err := GetQuota(db, entityType, entityID, resourceType)
-
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			// Create new quota
@@ -281,7 +280,6 @@ func CreateOrUpdateQuota(db *gorm.DB, entityType string, entityID uint, resource
 // CheckAndEnforceQuota checks if a quota would be exceeded and returns an error if so
 func CheckAndEnforceQuota(db *gorm.DB, entityType string, entityID uint, resourceType string, additionalUsage int64) error {
 	quota, err := GetQuota(db, entityType, entityID, resourceType)
-
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			// No quota defined, allow operation

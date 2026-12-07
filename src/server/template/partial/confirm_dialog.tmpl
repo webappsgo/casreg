@@ -1,0 +1,12 @@
+{{define "partial/confirm_dialog"}}
+  <dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+    {{if not .MaintenancePage}}
+      <div><h2 id="confirm-dialog-title" data-confirm-title></h2></div>
+      <div class="modal-body"><p data-confirm-message></p></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-confirm-cancel>{{t .Language "common.cancel"}}</button>
+        <button class="btn btn-danger" type="button" data-confirm-accept>{{t .Language "common.confirm"}}</button>
+      </div>
+    {{end}}
+  </dialog>
+{{end}}

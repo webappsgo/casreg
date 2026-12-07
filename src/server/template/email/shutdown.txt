@@ -1,0 +1,6 @@
+Subject: {app_name} Stopped - {app_name}
+---
+{app_name} ({fqdn}) stopped at {timestamp}.
+
+Reason: {reason}
+Uptime: {uptime}

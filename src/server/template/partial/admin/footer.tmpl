@@ -1,0 +1,14 @@
+{{define "partial/admin/footer"}}
+  <footer class="admin-footer site-footer">
+    <div class="container container-lg admin-footer-content">
+      <a href="{{path $ "/server/about"}}">{{tf .Language "admin.shell.about_app" "app_name" .ApplicationName}}</a>
+      <span class="admin-footer-separator" aria-hidden="true">·</span>
+      <a href="{{path $ "/server/docs"}}">{{t .Language "common.documentation"}}</a>
+      <span class="admin-footer-separator" aria-hidden="true">·</span>
+      <a href="{{path $ "/server/healthz"}}">{{t .Language "admin.shell.server_health"}}</a>
+      <span class="admin-footer-separator" aria-hidden="true">·</span>
+      <a href="{{path $ "/server/preferences#language"}}">{{.LanguageName}}</a>
+      {{if .Version}}<span class="admin-footer-separator" aria-hidden="true">·</span><span>{{tf .Language "admin.shell.version" "version" .Version}}</span>{{end}}
+    </div>
+  </footer>
+{{end}}

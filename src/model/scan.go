@@ -29,26 +29,26 @@ type ScanResult struct {
 	DatabaseVersion string     `json:"database_version,omitempty"`
 
 	// Relationships
-	Tag             Tag               `gorm:"foreignKey:TagID" json:"-"`
-	Vulnerabilities []Vulnerability   `gorm:"foreignKey:ScanResultID;constraint:OnDelete:CASCADE" json:"-"`
+	Tag             Tag             `gorm:"foreignKey:TagID" json:"-"`
+	Vulnerabilities []Vulnerability `gorm:"foreignKey:ScanResultID;constraint:OnDelete:CASCADE" json:"-"`
 }
 
 // Vulnerability represents a specific vulnerability found in a scan
 type Vulnerability struct {
 	Base
-	ScanResultID    uint   `gorm:"not null;index" json:"scan_result_id"`
-	VulnerabilityID string `gorm:"not null;index" json:"vulnerability_id"` // CVE ID
-	PackageName     string `gorm:"not null;index" json:"package_name"`
-	InstalledVersion string `gorm:"not null" json:"installed_version"`
-	FixedVersion    string `json:"fixed_version,omitempty"`
-	Severity        string `gorm:"not null;index" json:"severity"`
-	Title           string `json:"title"`
-	Description     string `gorm:"type:text" json:"description"`
-	CVSS            float64 `json:"cvss,omitempty"`
-	CVSSVector      string `json:"cvss_vector,omitempty"`
-	References      string `gorm:"type:jsonb" json:"references,omitempty"` // JSON array of URLs
-	PublishedDate   *time.Time `json:"published_date,omitempty"`
-	LastModified    *time.Time `json:"last_modified,omitempty"`
+	ScanResultID     uint       `gorm:"not null;index" json:"scan_result_id"`
+	VulnerabilityID  string     `gorm:"not null;index" json:"vulnerability_id"` // CVE ID
+	PackageName      string     `gorm:"not null;index" json:"package_name"`
+	InstalledVersion string     `gorm:"not null" json:"installed_version"`
+	FixedVersion     string     `json:"fixed_version,omitempty"`
+	Severity         string     `gorm:"not null;index" json:"severity"`
+	Title            string     `json:"title"`
+	Description      string     `gorm:"type:text" json:"description"`
+	CVSS             float64    `json:"cvss,omitempty"`
+	CVSSVector       string     `json:"cvss_vector,omitempty"`
+	References       string     `gorm:"type:jsonb" json:"references,omitempty"` // JSON array of URLs
+	PublishedDate    *time.Time `json:"published_date,omitempty"`
+	LastModified     *time.Time `json:"last_modified,omitempty"`
 
 	// Relationships
 	ScanResult ScanResult `gorm:"foreignKey:ScanResultID" json:"-"`
@@ -57,18 +57,18 @@ type Vulnerability struct {
 // SignatureVerification represents a signature verification result
 type SignatureVerification struct {
 	Base
-	TagID          uint       `gorm:"uniqueIndex;not null" json:"tag_id"`
-	SignatureType  string     `gorm:"not null;default:'cosign'" json:"signature_type"`
-	Status         string     `gorm:"not null;default:'pending';index" json:"status"`
-	VerifiedAt     *time.Time `json:"verified_at,omitempty"`
-	SignerIdentity string     `json:"signer_identity,omitempty"`
-	SignerIssuer   string     `json:"signer_issuer,omitempty"`
-	SignatureDigest string    `json:"signature_digest,omitempty"`
-	PublicKey      string     `gorm:"type:text" json:"public_key,omitempty"`
-	Certificate    string     `gorm:"type:text" json:"certificate,omitempty"`
-	CertChain      string     `gorm:"type:jsonb" json:"cert_chain,omitempty"`
-	RekorEntry     string     `gorm:"type:jsonb" json:"rekor_entry,omitempty"` // Transparency log entry
-	ErrorMessage   string     `gorm:"type:text" json:"error_message,omitempty"`
+	TagID           uint       `gorm:"uniqueIndex;not null" json:"tag_id"`
+	SignatureType   string     `gorm:"not null;default:'cosign'" json:"signature_type"`
+	Status          string     `gorm:"not null;default:'pending';index" json:"status"`
+	VerifiedAt      *time.Time `json:"verified_at,omitempty"`
+	SignerIdentity  string     `json:"signer_identity,omitempty"`
+	SignerIssuer    string     `json:"signer_issuer,omitempty"`
+	SignatureDigest string     `json:"signature_digest,omitempty"`
+	PublicKey       string     `gorm:"type:text" json:"public_key,omitempty"`
+	Certificate     string     `gorm:"type:text" json:"certificate,omitempty"`
+	CertChain       string     `gorm:"type:jsonb" json:"cert_chain,omitempty"`
+	RekorEntry      string     `gorm:"type:jsonb" json:"rekor_entry,omitempty"` // Transparency log entry
+	ErrorMessage    string     `gorm:"type:text" json:"error_message,omitempty"`
 
 	// Relationships
 	Tag Tag `gorm:"foreignKey:TagID" json:"-"`
@@ -84,9 +84,9 @@ const (
 
 // Signature verification statuses
 const (
-	SignatureStatusPending  = "pending"
-	SignatureStatusVerified = "verified"
-	SignatureStatusFailed   = "failed"
+	SignatureStatusPending   = "pending"
+	SignatureStatusVerified  = "verified"
+	SignatureStatusFailed    = "failed"
 	SignatureStatusNotSigned = "not_signed"
 )
 
@@ -120,9 +120,9 @@ func (s *ScanResult) BeforeCreate(tx *gorm.DB) error {
 func (sv *SignatureVerification) BeforeCreate(tx *gorm.DB) error {
 	// Validate status
 	validStatuses := map[string]bool{
-		SignatureStatusPending:  true,
-		SignatureStatusVerified: true,
-		SignatureStatusFailed:   true,
+		SignatureStatusPending:   true,
+		SignatureStatusVerified:  true,
+		SignatureStatusFailed:    true,
 		SignatureStatusNotSigned: true,
 	}
 

@@ -1,0 +1,9 @@
+Subject: Backup Complete - {app_name}
+---
+The {app_name} backup completed successfully.
+
+Filename: {filename}
+Size: {size}
+Time: {timestamp}
+
+{app_url}

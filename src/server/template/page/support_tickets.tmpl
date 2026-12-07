@@ -1,0 +1,37 @@
+{{define "support_tickets.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md">
+<link rel="stylesheet" href="{{asset $ "/static/css/support.css"}}">
+<header class="page-header"><h1 class="page-title">Support tickets</h1><p class="page-lead">Track your requests and send the support team a message. Include enough detail to help us understand what happened.</p></header>
+    {{if .SupportStaff}}<aside class="status-banner" aria-live="polite"><strong>{{if .SupportMode}}Support agent mode active{{else}}Support agent mode inactive{{end}}</strong><p>{{if .SupportMode}}You are viewing the support queue. Ticket creation is disabled.{{else}}You are viewing your personal tickets.{{end}}</p>{{if not .SupportMode}}<form method="post" action="{{path $ "/support/mode"}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="enabled" value="true"><button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Enter Support Mode</button></form>{{else}}<form method="post" action="{{path $ "/support/mode"}}"><input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="enabled" value="false"><button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Exit Support Mode</button></form>{{end}}</aside>{{end}}
+    {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card support-section" aria-labelledby="ticket-list-heading">
+      <div class="support-section-heading"><div><h2 id="ticket-list-heading">{{if .SupportMode}}Support queue{{else}}Your requests{{end}}</h2><p>{{if .SupportMode}}Requests assigned to the support team appear here.{{else}}Updates and replies appear in each ticket thread.{{end}}</p></div><a class="btn btn-secondary" href="{{path $ "/support/docs"}}">Browse help articles</a></div>
+      {{if .Tickets}}
+        <ul class="support-ticket-list">
+          {{range .Tickets}}
+          <li class="support-ticket-card"><h3><a href="{{path $ (printf "/support/tickets/%v" .ID)}}">{{.Title}}</a></h3><dl class="support-ticket-meta"><div><dt>Status</dt><dd><span class="support-status">{{.Status}}</span></dd></div><div><dt>Priority</dt><dd>{{.Priority}}</dd></div><div><dt>Category</dt><dd>{{.Category}}</dd></div><div><dt>Updated</dt><dd>{{.UpdatedAt}}</dd></div></dl><p class="support-ticket-id">Ticket <span class="long-string">{{.ID}}</span></p></li>
+          {{end}}
+        </ul>
+        {{if gt .Pages 1}}<nav class="support-pagination" aria-label="Ticket pages">{{if .PreviousURL}}<a class="btn btn-secondary" href="{{path $ .PreviousURL}}">Previous page</a>{{end}}<span>Page {{.Page}} of {{.Pages}}</span>{{if .NextURL}}<a class="btn btn-secondary" href="{{path $ .NextURL}}">Next page</a>{{end}}</nav>{{end}}
+      {{else}}
+        <div class="support-empty-state"><h3>No support requests yet</h3><p>When you contact support, your request and its replies will be listed here.</p></div>
+      {{end}}
+    </section>
+    {{if not .SupportMode}}<section class="section-card support-section" aria-labelledby="new-ticket-heading">
+      <h2 id="new-ticket-heading">Open a support request</h2>
+      <p>Choose the closest category and priority. Do not include passwords, recovery codes, or API tokens.</p>
+      <form method="post" action="{{path $ "/support/tickets"}}" class="support-form" data-support-draft data-drafts-endpoint="{{path $ (printf "/api/%v/support/tickets/drafts" .APIVersion)}}" data-csrf="{{.CSRF}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group">Title <input class="input" type="text" name="title" maxlength="200" required autocomplete="off"></label>
+        <label class="form-group">Description <textarea class="input" name="description" rows="7" maxlength="{{.MaxTicketChars}}" required aria-describedby="ticket-description-help"></textarea></label>
+        <p id="ticket-description-help">Describe what you expected, what happened, and any steps that reproduce the issue.</p>
+        <label class="form-group">Category <select class="input" name="category" required><option value="" selected disabled>Select a category</option><option value="technical-issue">Technical issue</option><option value="feature-request">Feature request</option><option value="account-management">Account management</option><option value="billing-inquiry">Billing inquiry</option><option value="security-concern">Security concern</option><option value="verification-request">Verification request</option><option value="general-question">General question</option><option value="abuse-report">Abuse report</option></select></label>
+        <label class="form-group">Priority <select class="input" name="priority" required><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+        <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>Submit support request</button>
+        <p data-draft-status role="status" aria-live="polite"></p>
+      </form>
+    </section>{{end}}
+  </div>
+{{end}}

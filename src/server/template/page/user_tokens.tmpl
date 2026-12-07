@@ -1,0 +1,104 @@
+{{define "user_tokens"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_tokens.breadcrumb"}}">
+      <ol><li><a href="{{path $ "/users"}}">{{t .Language "user_tokens.account"}}</a></li><li aria-current="page">{{t .Language "user_tokens.title"}}</li></ol>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "user_tokens.title"}}</h1>
+      <p class="page-lead">{{t .Language "user_tokens.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="status-banner status-healthy" role="status" aria-live="polite">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="status-banner status-error" role="alert" aria-live="assertive">{{.Error}}</p>{{end}}
+    {{if .RevealedToken}}
+      <section class="section-card stack" aria-labelledby="token-created-heading">
+        <h2 id="token-created-heading">{{t .Language "user_tokens.secret_heading"}}</h2>
+        <p>{{t .Language "user_tokens.secret_description"}}</p>
+        <label class="form-group" for="revealed-token">{{t .Language "user_tokens.secret_label"}}
+          <input class="input api-token long-string" id="revealed-token" type="text" dir="ltr" value="{{.RevealedToken}}" readonly autocomplete="off" spellcheck="false">
+        </label>
+      </section>
+    {{end}}
+    <section class="section-card stack" aria-labelledby="create-token-heading">
+      <h2 id="create-token-heading">{{t .Language "user_tokens.create_heading"}}</h2>
+      <p>{{t .Language "user_tokens.create_description"}}</p>
+      <form class="stack" method="post" action="{{path $ "/users/tokens"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <label class="form-group" for="token-name">{{t .Language "user_tokens.name"}}
+          <input class="input" id="token-name" type="text" name="name" maxlength="80" autocomplete="off" required>
+        </label>
+        <label class="form-group" for="token-scope">{{t .Language "user_tokens.scopes"}}
+          <select class="input" id="token-scope" name="scopes" required aria-describedby="token-scopes-help">
+            {{range .AvailableScopes}}<option value="{{.Value}}"{{if eq .Value "read"}} selected{{end}}>{{.Label}}</option>{{end}}
+          </select>
+        </label>
+        <p id="token-scopes-help">{{t .Language "user_tokens.scopes_help"}}</p>
+        <label class="form-group" for="token-expiration">{{t .Language "user_tokens.expiration"}}
+          <select class="input" id="token-expiration" name="expiration" aria-describedby="token-expiration-help">
+            <option value="never" selected>{{t .Language "user_tokens.never"}}</option>
+            <option value="7d">{{t .Language "user_tokens.seven_days"}}</option>
+            <option value="1m">{{t .Language "user_tokens.one_month"}}</option>
+            <option value="6m">{{t .Language "user_tokens.six_months"}}</option>
+            <option value="1y">{{t .Language "user_tokens.one_year"}}</option>
+            <option value="custom">{{t .Language "user_tokens.custom_date"}}</option>
+          </select>
+        </label>
+        <label class="form-group" for="token-expires-at">{{t .Language "user_tokens.custom_expiration"}}
+          <input class="input" id="token-expires-at" type="date" name="expires_at" aria-describedby="token-expiration-help">
+        </label>
+        <p id="token-expiration-help">{{t .Language "user_tokens.expiration_help"}}</p>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_tokens.create_button"}}</button></div>
+      </form>
+    </section>
+    <section class="section-card stack" aria-labelledby="tokens-heading">
+      <h2 id="tokens-heading">{{t .Language "user_tokens.list_heading"}}</h2>
+      {{if .Tokens}}
+        <ul>
+          {{range .Tokens}}
+            <li>
+              <h3>{{.Name}} <span class="badge">{{.Status}}</span></h3>
+              <dl class="metadata-list">
+                <dt>{{t $.Language "user_tokens.id"}}</dt><dd>{{.ID}}</dd>
+                <dt>{{t $.Language "user_tokens.fingerprint"}}</dt><dd><code class="api-token" dir="ltr">{{.Prefix}}</code></dd>
+                <dt>{{t $.Language "user_tokens.scopes"}}</dt><dd>{{range $index, $scope := .Scopes}}{{if $index}}, {{end}}{{$scope}}{{end}}</dd>
+                <dt>{{t $.Language "user_tokens.created"}}</dt><dd><time datetime="{{.CreatedAtISO}}">{{.CreatedAt}}</time></dd>
+                <dt>{{t $.Language "user_tokens.last_used"}}</dt><dd>{{if .LastUsed}}<time datetime="{{.LastUsedISO}}">{{.LastUsed}}</time>{{else}}{{t $.Language "user_tokens.never"}}{{end}}</dd>
+                <dt>{{t $.Language "user_tokens.expires"}}</dt><dd>{{if .ExpiresAt}}<time datetime="{{.ExpiresAtISO}}">{{.ExpiresAt}}</time>{{else}}{{t $.Language "user_tokens.never"}}{{end}}</dd>
+              </dl>
+              {{if or .CanRotate .CanRevoke}}
+                <div class="form-actions">
+                  {{if .CanRotate}}
+                    <details>
+                      <summary class="btn btn-secondary">{{t $.Language "user_tokens.rotate"}}</summary>
+                      <div class="stack">
+                        <p>{{tf $.Language "user_tokens.confirm_rotate" "name" .Name}}</p>
+                        <form method="post" action="{{path $ (printf "/users/tokens/%v/rotate" .ID)}}">
+                          <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                          <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_tokens.confirm_rotation"}}</button>
+                        </form>
+                      </div>
+                    </details>
+                  {{end}}
+                  {{if .CanRevoke}}
+                    <details>
+                      <summary class="btn btn-danger">{{t $.Language "user_tokens.revoke"}}</summary>
+                      <div class="stack">
+                        <p>{{tf $.Language "user_tokens.confirm_revoke" "name" .Name}}</p>
+                        <form method="post" action="{{path $ (printf "/users/tokens/%v/delete" .ID)}}">
+                          <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                          <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_tokens.confirm_revocation"}}</button>
+                        </form>
+                      </div>
+                    </details>
+                  {{end}}
+                </div>
+              {{end}}
+            </li>
+          {{end}}
+        </ul>
+      {{else}}
+        <div class="empty-state"><p>{{t .Language "user_tokens.empty"}}</p><p>{{t .Language "user_tokens.empty_next_step"}}</p></div>
+      {{end}}
+    </section>
+  </div>
+{{end}}

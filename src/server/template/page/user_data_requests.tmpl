@@ -1,0 +1,78 @@
+{{define "user_data_requests"}}{{template "layout/account" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <nav class="breadcrumb" aria-label="{{t .Language "user_data.breadcrumb"}}">
+      <ol><li><a href="{{path $ "/users/settings/privacy"}}">{{t .Language "user_data.privacy"}}</a></li><li aria-current="page">{{t .Language "user_data.title"}}</li></ol>
+    </nav>
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "user_data.title"}}</h1>
+      <p class="page-lead">{{t .Language "user_data.description"}}</p>
+    </header>
+    {{if .RequestID}}
+      <section class="section-card stack" aria-labelledby="request-result-heading">
+        <h2 id="request-result-heading">{{if .ExistingRequest}}{{t .Language "user_data.status_title"}}{{else}}{{t .Language "user_data.request_received"}}{{end}}</h2>
+        <p>{{tf .Language "user_data.request_status" "request_id" .RequestID "status" .RequestStatus}}</p>
+        {{if .StatusCapability}}<p role="alert">{{t .Language "user_data.capability_once"}} <code>{{.StatusCapability}}</code></p><p><a href="{{.StatusURL}}">{{t .Language "user_data.check_status"}}</a></p>{{end}}
+        <a class="btn" href="{{path $ "/users/data/export"}}">{{t .Language "user_data.return"}}</a>
+      </section>
+    {{else}}
+      {{if .Notice}}<p class="status-banner status-healthy" role="status">{{t .Language .Notice}}</p>{{end}}
+      {{if .Error}}<p class="status-banner status-error" role="alert">{{t .Language .Error}}</p>{{end}}
+      <section class="section-card stack" aria-labelledby="export-heading">
+        <h2 id="export-heading">{{t .Language "user_data.export_heading"}}</h2>
+        <p>{{t .Language "user_data.export_description"}}</p>
+        <form method="post" action="{{path $ "/users/data/export"}}" class="stack">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group">{{t .Language "user_data.password"}} <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+          <label class="form-group">{{t .Language "user_data.totp_code"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label>
+          <label class="form-group">{{t .Language "user_data.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label>
+          <button class="btn btn-secondary" type="button" data-passkey-reauth data-api-version="{{.APIVersion}}" data-csrf="{{.CSRF}}" data-verified="{{t .Language "user_data.passkey_verified"}}" data-failed="{{t .Language "user_data.passkey_failed"}}">{{t .Language "user_data.passkey_reauth"}}</button>
+          <p data-passkey-status role="status" aria-live="polite"></p>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_data.request_export"}}</button>
+        </form>
+      </section>
+      <section class="section-card stack" aria-labelledby="deletion-heading">
+        <h2 id="deletion-heading">{{t .Language "user_data.deletion_heading"}}</h2>
+        <p>{{t .Language "user_data.deletion_description"}}</p>
+        <form method="post" action="{{path $ "/users/data/delete"}}" class="stack">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <input type="hidden" name="confirm" value="true">
+          <label class="form-group">{{t .Language "user_data.password"}} <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+          <label class="form-group">{{t .Language "user_data.totp_code"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label>
+          <label class="form-group">{{t .Language "user_data.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label>
+          <button class="btn btn-secondary" type="button" data-passkey-reauth data-api-version="{{.APIVersion}}" data-csrf="{{.CSRF}}" data-verified="{{t .Language "user_data.passkey_verified"}}" data-failed="{{t .Language "user_data.passkey_failed"}}">{{t .Language "user_data.passkey_reauth"}}</button>
+          <p data-passkey-status role="status" aria-live="polite"></p>
+          <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "user_data.request_deletion"}}</button>
+        </form>
+      </section>
+      {{if .Requests}}
+        <section class="section-card stack" aria-labelledby="requests-heading">
+          <h2 id="requests-heading">{{t .Language "user_data.requests_heading"}}</h2>
+          <ol class="session-list">
+            {{range .Requests}}
+              <li class="session-item stack">
+                <h3>{{t $.Language (printf "user_data.kind.%s" .Kind)}}: {{t $.Language (printf "user_data.state.%s" .Status)}}</h3>
+                <p>{{tf $.Language "user_data.request_id" "request_id" .ID}}</p>
+                <time datetime="{{.CreatedAt}}">{{.Created}}</time>
+                {{if .ExportReady}}<a class="btn" href="{{path $ (printf "/api/%s/users/data/export/%s" $.APIVersion .ID)}}">{{t $.Language "user_data.download_export"}}</a>{{end}}
+                {{if .CanCancel}}
+                  <details><summary class="btn">{{t $.Language "user_data.cancel_deletion"}}</summary>
+                    <form method="post" action="{{path $ (printf "/users/data/delete/%s/cancel" .ID)}}" class="stack">
+                      <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                      <label class="form-group">{{t $.Language "user_data.password"}} <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+                      <label class="form-group">{{t $.Language "user_data.totp_code"}} <input class="input" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></label>
+                      <label class="form-group">{{t $.Language "user_data.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off"></label>
+                      <button class="btn btn-secondary" type="button" data-passkey-reauth data-api-version="{{$.APIVersion}}" data-csrf="{{$.CSRF}}" data-verified="{{t $.Language "user_data.passkey_verified"}}" data-failed="{{t $.Language "user_data.passkey_failed"}}">{{t $.Language "user_data.passkey_reauth"}}</button>
+                      <p data-passkey-status role="status" aria-live="polite"></p>
+                      <button class="btn btn-danger" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t $.Language "user_data.confirm_cancel"}}</button>
+                    </form>
+                  </details>
+                {{end}}
+              </li>
+            {{end}}
+          </ol>
+        </section>
+      {{end}}
+    {{end}}
+  </div>
+{{end}}

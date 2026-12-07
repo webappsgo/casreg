@@ -1,0 +1,31 @@
+{{define "second_factor.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+<div class="container container-sm">
+  <header class="page-header"><h1 class="page-title">{{t .Language "auth.verify_sign_in"}}</h1></header>
+  {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+  <section class="section-card" aria-labelledby="authenticator-heading">
+    <h2 id="authenticator-heading">{{t .Language "auth.authenticator_code"}}</h2>
+    <form method="post" action="{{path $ "/server/auth/2fa"}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group">{{t .Language "auth.authenticator_code"}} <input class="input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.continue"}}</button>
+    </form>
+  </section>
+  {{if .PasskeysEnabled}}<section class="section-card" aria-labelledby="passkey-heading">
+    <h2 id="passkey-heading">{{t .Language "auth.use_passkey"}}</h2>
+    <form data-passkey-assertion data-challenge-url="{{path $ "/server/auth/passkey/challenge"}}" action="{{path $ "/server/auth/passkey/verify"}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}"><input type="hidden" name="challenge_id"><input type="hidden" name="credential">
+      <div data-passkey-error role="alert" aria-live="assertive"></div>
+      <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.use_passkey"}}</button>
+    </form>
+  </section>{{end}}
+  <section class="section-card" aria-labelledby="recovery-heading">
+    <h2 id="recovery-heading">{{t .Language "auth.recovery_key"}}</h2>
+    <form method="post" action="{{path $ "/server/auth/recovery/use"}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group">{{t .Language "auth.recovery_key"}} <input class="input" name="recovery_key" autocomplete="off" required></label>
+      <button class="btn btn-secondary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "auth.use_recovery_key"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}

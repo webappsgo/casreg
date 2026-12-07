@@ -1,0 +1,18 @@
+{{define "dpo.tmpl"}}{{template "layout/public" .}}{{end}}
+{{define "content"}}
+  <div class="container container-md stack">
+    <header class="page-header">
+      <h1 class="page-title">{{t .Language "dpo.title"}}</h1>
+      <p class="page-lead">{{t .Language "dpo.description"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="dpo-contact-heading">
+      <h2 id="dpo-contact-heading">{{if .Name}}{{.Name}}{{else}}{{t .Language "dpo.privacy_contact"}}{{end}}</h2>
+      {{if .HasEmail}}
+        <p><a href="mailto:{{.Email}}">{{.Email}}</a></p>
+      {{else}}
+        <div class="empty-state"><p>{{t .Language "dpo.no_contact"}}</p><a class="btn btn-secondary" href="{{path $ "/server/security"}}">{{t .Language "dpo.security_information"}}</a></div>
+      {{end}}
+      <p><a href="{{path $ "/server/privacy"}}">{{t .Language "dpo.privacy_policy"}}</a></p>
+    </section>
+  </div>
+{{end}}

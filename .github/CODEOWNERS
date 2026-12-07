@@ -1,0 +1,20 @@
+# Repository maintainers review all changes.
+* @webappsgo
+
+# CI/CD, release, image, and dependency policy changes need maintainer review.
+.github/ @webappsgo
+.gitea/ @webappsgo
+.forgejo/ @webappsgo
+.gitlab-ci.yml @webappsgo
+Jenkinsfile @webappsgo
+renovate.json @webappsgo
+docker/ @webappsgo
+
+# Authentication, secrets, storage, and client update paths are security-sensitive.
+src/middleware/auth.go @webappsgo
+src/middleware/admin_auth.go @webappsgo
+src/model/app_secret.go @webappsgo
+src/model/token.go @webappsgo
+src/config/ @webappsgo
+src/storage/ @webappsgo
+src/client/ @webappsgo

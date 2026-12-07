@@ -1,0 +1,23 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}"><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin.web.footer_description"}}</p></header>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+  <section class="section-card stack" aria-labelledby="footer-html-heading">
+    <h2 id="footer-html-heading">{{t .Language "admin.web.footer_html"}}</h2>
+    <p>{{t .Language "admin.web.footer_help"}}</p>
+    <form class="stack" method="post" action="{{path $ (printf "/server/%v/footer" .AdminPath)}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label class="form-group" for="footer-html">{{t .Language "admin.web.footer_html"}}<textarea class="input" id="footer-html" name="html" rows="12" maxlength="262144" spellcheck="false">{{index .Settings "html"}}</textarea></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "common.save"}}</button></div>
+    </form>
+  </section>
+  <section class="section-card stack" aria-labelledby="footer-preview-heading">
+    <h2 id="footer-preview-heading">{{t .Language "admin.web.footer_sanitized_preview"}}</h2>
+    <pre class="code-block"><code>{{index .Settings "preview"}}</code></pre>
+    <h3>{{t .Language "admin.web.footer_rendered_preview"}}</h3>
+    <iframe class="admin-preview-frame" title="{{t .Language "admin.web.footer_rendered_preview"}}" sandbox="" srcdoc="{{index .Settings "preview"}}"></iframe>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

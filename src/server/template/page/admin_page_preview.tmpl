@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="container container-lg">
+  <nav class="breadcrumb" aria-label="{{t .Language "admin.pages.breadcrumb"}}"><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></nav>
+  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{t .Language "admin.web.preview_description"}}</p></header>
+  <section class="section-card stack" aria-label="{{t .Language "admin.web.preview"}}">
+    <div class="admin-page-preview">{{.Preview}}</div>
+    <p><a class="btn" href="{{path $ (printf "/server/%v/pages/%v" .AdminPath .PageName)}}">{{t .Language "admin.web.return_to_editor"}}</a></p>
+  </section>
+</div>
+{{end}}
+{{template "layout/admin" .}}

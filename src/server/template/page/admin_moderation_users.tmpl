@@ -1,0 +1,116 @@
+{{define "content"}}
+<div class="container container-lg">
+      <nav aria-label="Breadcrumb"><ol><li><a href="{{path $ (printf "/server/%v/moderation/users" .AdminPath)}}">{{t .Language "admin.shell.user_moderation"}}</a></li>{{if .User}}<li aria-current="page">{{.User.Username}}</li>{{else}}<li aria-current="page">{{t .Language "admin.shell.user_moderation"}}</li>{{end}}</ol></nav>
+          <header class="page-header">
+        <h1 class="page-title">{{if .User}}{{tf .Language "admin.moderation.title_user" "username" .User.Username}}{{else}}{{t .Language "admin.moderation.title_list"}}{{end}}</h1>
+        <p class="page-lead">{{t .Language "admin.moderation.description"}}</p>
+      </header>
+      {{if .Notice}}<p class="status-banner status-healthy" role="status">{{if eq .Notice "Account created. Activation instructions are ready."}}{{t .Language "admin.moderation.notice.created"}}{{else if eq .Notice "Account enabled."}}{{t .Language "admin.moderation.notice.active"}}{{else if eq .Notice "Account disabled and sessions revoked."}}{{t .Language "admin.moderation.notice.disabled"}}{{else if eq .Notice "Active sessions revoked."}}{{t .Language "admin.moderation.notice.sessions_revoked"}}{{else if eq .Notice "Account disabled and removal scheduled in 30 days."}}{{t .Language "admin.moderation.notice.deleted"}}{{end}}</p>{{end}}
+      {{if .Error}}<p class="status-banner status-error" role="alert">{{.Error}}</p>{{end}}
+
+      {{if .User}}
+      <p><a href="{{path $ (printf "/server/%v/moderation/users" .AdminPath)}}">{{t .Language "admin.moderation.back_to_list"}}</a></p>
+      <section class="section-card" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">{{t .Language "admin.moderation.profile"}}</h2>
+        {{if .User.AvatarURL}}<img src="{{.User.AvatarURL}}" alt="Avatar for {{.User.Username}}" loading="lazy">{{end}}
+        <dl class="status-list">
+          <dt>{{t .Language "admin.moderation.username"}}</dt><dd class="long-string">{{.User.Username}}</dd>
+          <dt>{{t .Language "admin.moderation.email"}}</dt><dd class="long-string">{{.User.MaskedEmail}}</dd>
+          <dt>{{t .Language "admin.moderation.name"}}</dt><dd>{{.User.Name}}</dd>
+          <dt>{{t .Language "admin.moderation.bio"}}</dt><dd>{{if .User.Bio}}{{.User.Bio}}{{else}}{{t .Language "admin.moderation.no_bio"}}{{end}}</dd>
+          <dt>{{t $.Language "admin.users.role"}}</dt><dd>{{if eq .User.Role "user"}}{{t .Language "admin.users.role_user"}}{{else if eq .User.Role "moderator"}}{{t .Language "admin.users.role_moderator"}}{{else if eq .User.Role "admin"}}{{t .Language "admin.users.role_admin"}}{{else}}{{.User.Role}}{{end}} <span>({{t .Language "admin.moderation.read_only"}})</span></dd>
+          <dt>{{t .Language "admin.moderation.account_status"}}</dt><dd>{{if eq .User.Status "active"}}{{t .Language "admin.users.status_active"}}{{else if eq .User.Status "disabled"}}{{t .Language "admin.users.status_disabled"}}{{else if eq .User.Status "suspended"}}{{t .Language "admin.users.status_suspended"}}{{else if eq .User.Status "pending_activation"}}{{t .Language "admin.users.status_pending_activation"}}{{else}}{{.User.Status}}{{end}}</dd>
+          <dt>{{t .Language "admin.moderation.two_factor"}}</dt><dd>{{if .User.TwoFactorEnabled}}{{t .Language "admin.moderation.enabled"}}{{else}}{{t .Language "admin.moderation.not_enabled"}}{{end}}</dd>
+        </dl>
+      </section>
+
+      <section class="section-card" aria-labelledby="access-heading">
+        <h2 id="access-heading">{{t .Language "admin.moderation.access_controls"}}</h2>
+        {{if eq .User.Status "disabled"}}
+        <form method="post" action="{{path $ (printf "/server/%v/moderation/users/%v/enable" .AdminPath .User.ID)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.moderation.enable_account"}}</button>
+        </form>
+        {{else if eq .User.Status "active"}}
+        <form method="post" action="{{path $ (printf "/server/%v/moderation/users/%v/disable" .AdminPath .User.ID)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.moderation.disable_account"}}</button>
+        </form>
+        {{else}}<p>{{t .Language "admin.moderation.deleted_locked"}}</p>
+        {{end}}
+        <p>{{t .Language "admin.moderation.disable_effect"}}</p>
+        <form method="post" action="{{path $ (printf "/server/%v/moderation/users/%v/sessions/revoke" .AdminPath .User.ID)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.moderation.revoke_sessions"}}</button>
+        </form>
+      </section>
+
+      <section class="section-card" aria-labelledby="sessions-heading">
+        <h2 id="sessions-heading">{{t .Language "admin.moderation.active_sessions"}}</h2>
+        {{if .User.Sessions}}
+        <ul>{{range .User.Sessions}}<li><article><h3>{{.Device}}</h3><dl class="status-list"><dt>{{t $.Language "admin.moderation.started"}}</dt><dd>{{.StartedAt}}</dd><dt>{{t $.Language "admin.moderation.last_active"}}</dt><dd>{{.LastActiveAt}}</dd></dl></article></li>{{end}}</ul>
+        {{else}}<p>{{t .Language "admin.moderation.sessions_empty"}}</p>{{end}}
+      </section>
+
+      <section class="section-card" aria-labelledby="activity-heading">
+        <h2 id="activity-heading">{{t .Language "admin.moderation.recent_activity"}}</h2>
+        <h3>{{t .Language "admin.moderation.login_history"}}</h3>
+        {{if .User.LoginHistory}}
+        <ul>{{range .User.LoginHistory}}<li>{{.Timestamp}} — {{.Result}}</li>{{end}}</ul>
+        {{else}}<p>{{t .Language "admin.moderation.no_login_activity"}}</p>{{end}}
+        <h3>{{t .Language "admin.moderation.api_by_day"}}</h3>
+        {{if .User.APIActivity}}
+        <ul>{{range .User.APIActivity}}<li><time datetime="{{.Date}}">{{.DisplayDate}}</time>: {{tf $.Language "admin.moderation.request_count" "count" .Count}}</li>{{end}}</ul>
+        {{else}}<p>{{t .Language "admin.moderation.no_api_activity"}}</p>{{end}}
+      </section>
+
+      <section class="section-card" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">{{t .Language "admin.moderation.delete_account"}}</h2>
+        <p>{{t .Language "admin.moderation.delete_warning"}}</p>
+        <form method="post" action="{{path $ (printf "/server/%v/moderation/users/%v" .AdminPath .User.ID)}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <label class="form-group" for="confirm-username">{{tf .Language "admin.moderation.type_to_confirm" "username" .User.Username}}
+            <input class="input long-string" id="confirm-username" name="username" autocomplete="off" required>
+          </label>
+          <input type="hidden" name="confirm" value="true">
+          <label class="form-group" for="delete-reason">{{t .Language "admin.moderation.delete_reason"}}
+            <textarea class="input" id="delete-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+          </label>
+          <button class="btn" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.moderation.delete_submit"}}</button>
+        </form>
+      </section>
+      {{else}}
+      <section class="section-card" aria-labelledby="user-list-heading">
+        <h2 id="user-list-heading">{{t .Language "admin.moderation.accounts"}}</h2>
+        {{if .Notice}}<p role="status">{{if eq .Notice "Account created. Activation instructions are ready."}}{{t .Language "admin.moderation.notice.created"}}{{else if eq .Notice "Account enabled."}}{{t .Language "admin.moderation.notice.active"}}{{else if eq .Notice "Account disabled and sessions revoked."}}{{t .Language "admin.moderation.notice.disabled"}}{{else if eq .Notice "Active sessions revoked."}}{{t .Language "admin.moderation.notice.sessions_revoked"}}{{else if eq .Notice "Account disabled and removal scheduled in 30 days."}}{{t .Language "admin.moderation.notice.deleted"}}{{end}}</p>{{end}}
+        <form method="get" action="{{path $ (printf "/server/%v/moderation/users" .AdminPath)}}">
+          <label class="form-group" for="user-search">{{t .Language "admin.moderation.search_name"}}
+            <input class="input" id="user-search" name="q" value="{{.Search}}" type="search" autocomplete="off">
+          </label>
+          <label class="form-group" for="status-filter">{{t .Language "admin.moderation.account_status"}}
+            <select class="input" id="status-filter" name="status">
+              <option value="" {{if eq .StatusFilter ""}}selected{{end}}>{{t .Language "admin.moderation.all_statuses"}}</option>
+              <option value="active" {{if eq .StatusFilter "active"}}selected{{end}}>{{t .Language "admin.users.status_active"}}</option>
+              <option value="disabled" {{if eq .StatusFilter "disabled"}}selected{{end}}>{{t .Language "admin.users.status_disabled"}}</option>
+              <option value="pending_activation" {{if eq .StatusFilter "pending_activation"}}selected{{end}}>{{t .Language "admin.users.status_pending_activation"}}</option>
+              <option value="deleted" {{if eq .StatusFilter "deleted"}}selected{{end}}>{{t .Language "admin.moderation.deleted"}}</option>
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.moderation.search_accounts"}}</button>
+          <a class="btn" href="{{path $ (printf "/server/%v/moderation/users" .AdminPath)}}">{{t .Language "admin.moderation.clear_filters"}}</a>
+        </form>
+        {{if .Users}}
+        <ul>
+          {{range .Users}}
+          <li><article>
+            <h3><a href="{{path $ (printf "/server/%v/moderation/users/%v" $.AdminPath .ID)}}">{{.Username}}</a></h3>
+            <dl class="status-list"><dt>{{t $.Language "admin.moderation.name"}}</dt><dd>{{.Name}}</dd><dt>{{t $.Language "admin.moderation.email"}}</dt><dd class="long-string">{{.MaskedEmail}}</dd><dt>{{t $.Language "admin.users.status"}}</dt><dd>{{if eq .Status "active"}}{{t $.Language "admin.users.status_active"}}{{else if eq .Status "disabled"}}{{t $.Language "admin.users.status_disabled"}}{{else if eq .Status "suspended"}}{{t $.Language "admin.users.status_suspended"}}{{else if eq .Status "pending_activation"}}{{t $.Language "admin.users.status_pending_activation"}}{{else}}{{.Status}}{{end}}</dd><dt>{{t $.Language "admin.users.role"}}</dt><dd>{{if eq .Role "user"}}{{t $.Language "admin.users.role_user"}}{{else if eq .Role "moderator"}}{{t $.Language "admin.users.role_moderator"}}{{else if eq .Role "admin"}}{{t $.Language "admin.users.role_admin"}}{{else}}{{.Role}}{{end}}</dd></dl>
+          </article></li>
+          {{end}}
+        </ul>
+        {{else}}<p>{{t .Language "admin.moderation.no_matches"}}</p>{{end}}
+      </section>
+      {{end}}
+    </div>
+{{end}}
+{{template "layout/admin" .}}

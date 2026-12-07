@@ -1,0 +1,207 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    # Markdown-only and documentation-only pushes never build (tag pushes and the schedule are unaffected)
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+  pull_request:
+    branches: [main]
+    # Markdown-only and documentation-only pull requests never build
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_NAME: casreg
+  PROJECT_ORG: webappsgo
+  INTERNAL_NAME: casreg
+
+jobs:
+  lint:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Verify generated API snapshots
+        run: bash ./tests/check_api_snapshot.sh
+      - run: go vet ./...
+      - run: staticcheck ./...
+      - run: golangci-lint run ./...
+
+  test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Verify generated API snapshots
+        run: bash ./tests/check_api_snapshot.sh
+      - name: Run tests with coverage
+        run: |
+          mkdir -p "${TMPDIR:-$HOME/.local/tmp}/${{ github.repository_owner }}/${{ env.INTERNAL_NAME }}/runs"
+          COVDIR=$(mktemp -d "${TMPDIR:-$HOME/.local/tmp}/${{ github.repository_owner }}/${{ env.INTERNAL_NAME }}/runs/${{ env.INTERNAL_NAME }}-XXXXXX")
+          echo "COVDIR=$COVDIR" >> "$GITHUB_ENV"
+          mkdir -p "$COVDIR/data"
+          TMPDIR="$COVDIR" go test -cover ./... -args -test.gocoverdir="$COVDIR/data"
+          go tool covdata textfmt -i="$COVDIR/data" -o="$COVDIR/coverage.out"
+      - name: Enforce coverage threshold
+        run: |
+          THRESHOLD=60
+          PCT=$(go tool cover -func="$COVDIR/coverage.out" | awk '/^total:/ {gsub("%","",$3); print int($3)}')
+          if [ "$PCT" -lt "$THRESHOLD" ]; then
+            echo "::error::coverage $PCT% < threshold $THRESHOLD%"
+            exit 1
+          fi
+
+  build:
+    if: github.event_name != 'schedule'
+    needs: [lint, test]
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Verify generated API snapshots
+        run: bash ./tests/check_api_snapshot.sh
+      - run: go build -buildvcs=false ./...
+
+  vuln-scan:
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Verify generated API snapshots
+        run: bash ./tests/check_api_snapshot.sh
+      - run: govulncheck ./...
+
+  workflow-policy:
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Verify generated API snapshots
+        run: bash ./tests/check_api_snapshot.sh
+      - name: Enforce workflow hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad=$(grep -RnE '^[[:space:]]*uses:' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -vE 'uses:[[:space:]]*\./' || true)
+          if [ -n "$bad" ]; then
+            printf 'Unpinned workflow actions found:\n%s\n' "$bad" >&2
+            exit 1
+          fi
+          unsafe_event='pull_request'
+          unsafe_event+='_target'
+          fork_secret_pattern='secrets\.[A-Za-z0-9_]+.*(pull_request'
+          fork_secret_pattern+='|fork)'
+          if grep -RnE "${unsafe_event}|${fork_secret_pattern}" .github/workflows; then
+            printf 'Unsafe fork pull request workflow configuration found.\n' >&2
+            exit 1
+          fi
+          for workflow in .github/workflows/*.yml; do
+            if grep -q 'docker/build-push-action@' "$workflow" && ! grep -A20 'docker/build-push-action@' "$workflow" | grep -qE 'provenance:[[:space:]]*false'; then
+              echo "::error::docker/build-push-action in $workflow must set provenance: false"
+              exit 1
+            fi
+          done
+          bad=$(grep -nE '^[[:space:]]*(-[[:space:]]*)?(image:|name:)[[:space:]]*[^[:space:]]+:[^[:space:]]+' .gitlab-ci.yml | grep -v '@sha256:' | grep -v 'casjaysdev/go:latest' || true)
+          if [ -n "$bad" ]; then
+            printf 'Unpinned GitLab CI images found:\n%s\n' "$bad" >&2
+            exit 1
+          fi
+          bad=$(grep -nE 'docker run.*(trufflesecurity|aquasec|registry.gitlab.com|docker\.io/)' Jenkinsfile | grep -v '@sha256:' || true)
+          if [ -n "$bad" ]; then
+            printf 'Unpinned Jenkins container images found:\n%s\n' "$bad" >&2
+            exit 1
+          fi
+          bad=$(find .github/workflows -type f -name '*.yml' -print0 | xargs -0 awk '
+            function finish() {
+              if (in_container && !found) print FILENAME ": container job lacks options: --user 0:0"
+              in_container=0
+            }
+            /^  [[:alnum:]_-]+:/ { finish() }
+            /^    container:/ { in_container=1; found=0; next }
+            in_container && /^      options:/ && /--user 0:0/ { found=1 }
+            END { finish() }
+          ')
+          if [ -n "$bad" ]; then
+            printf '%s\n' "$bad" >&2
+            exit 1
+          fi
+
+  image-scan:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build image for scanning
+        run: docker build --tag local/casreg-scan:${{ github.sha }} --file docker/Dockerfile .
+      - name: Check image packages
+        env:
+          IMAGE_ALREADY_BUILT: '1'
+          PROJECT_NAME: casreg
+        run: ./tests/docker_image_packages.sh local/casreg-scan:${{ github.sha }}
+      - name: Scan image
+        run: >-
+          timeout -k 30 3600 docker run --rm --no-healthcheck --memory=4g --cpus=2 --cpu-shares=256 --name "casreg-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" --volume /var/run/docker.sock:/var/run/docker.sock aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c image --exit-code 1 --severity HIGH,CRITICAL local/casreg-scan:${{ github.sha }}
+      - name: Remove scanned image
+        if: always()
+        run: docker image rm local/casreg-scan:${{ github.sha }}
+
+  # The secret-scan and image-scan jobs run on the host runner; other jobs use the Go container.
+  secret-scan:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Pick the scan scope
+        id: scope
+        run: |
+          ZERO=0000000000000000000000000000000000000000
+          {
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              echo "base=${{ github.event.pull_request.base.sha }}"
+              echo "head=${{ github.event.pull_request.head.sha }}"
+              echo "results=verified,unknown"
+            elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "$ZERO" ]; then
+              echo "base=${{ github.event.before }}"
+              echo "head=${{ github.event.after }}"
+              echo "results=verified,unknown"
+            else
+              echo "results=verified"
+            fi
+          } >> "$GITHUB_OUTPUT"
+      - uses: trufflesecurity/trufflehog@b2b0a92070f206ab7b5a1105d82a7f2f48d92341  # v3.99.0
+        with:
+          base: ${{ steps.scope.outputs.base }}
+          head: ${{ steps.scope.outputs.head }}
+          extra_args: --results=${{ steps.scope.outputs.results }} --exclude-paths=.github/trufflehog-exclude.txt

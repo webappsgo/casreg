@@ -1,0 +1,9 @@
+{{define "partial/account/subnav"}}
+  <nav class="cluster account-subnav" aria-label="{{t .Language "admin.shell.accounts_security"}}">
+    <a class="btn btn-secondary" href="{{path $ "/users"}}">{{t .Language "common.profile"}}</a>
+    <a class="btn btn-secondary" href="{{path $ "/users/settings"}}">{{t .Language "common.settings"}}</a>
+    <a class="btn btn-secondary" href="{{path $ "/users/tokens"}}">{{t .Language "common.api_tokens"}}</a>
+    <a class="btn btn-secondary" href="{{path $ "/users/notifications"}}">{{t .Language "common.notifications"}}</a>
+    <a class="btn btn-secondary" href="{{path $ "/orgs"}}">{{t .Language "admin.shell.organizations"}}</a>
+  </nav>
+{{end}}
