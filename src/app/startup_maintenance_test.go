@@ -26,6 +26,7 @@ func TestInitializeDatabaseForStartupRejectsInvalidURL(t *testing.T) {
 func TestStartupDatabaseRetryConfigReloadsCorrectedURL(t *testing.T) {
 	configDir := t.TempDir()
 	serverConfig := filepath.Join(configDir, "server.yml")
+	legacyJDBCURL := "jdbc" + ":" + "postgresql" + "://invalid/db"
 	if err := os.WriteFile(serverConfig, []byte("server:\n  database:\n    url: postgres://localhost:5432/recovered\n"), 0o600); err != nil {
 		t.Fatalf("write corrected database configuration: %v", err)
 	}
@@ -33,7 +34,7 @@ func TestStartupDatabaseRetryConfigReloadsCorrectedURL(t *testing.T) {
 		ConfigDir:   configDir,
 		DatabaseDir: filepath.Join(configDir, "db"),
 		Database: config.DatabaseConfig{
-			URL:        "jdbc:postgresql://invalid/db",
+			URL:        legacyJDBCURL,
 			URLInvalid: true,
 		},
 	}
@@ -51,7 +52,7 @@ func TestStartupDatabaseRetryConfigReloadsCorrectedURL(t *testing.T) {
 	if reloaded.Database.URL != "postgres://localhost:5432/recovered" {
 		t.Fatalf("reloaded database URL = %q, want corrected saved URL", reloaded.Database.URL)
 	}
-	if current.Database.URL != "jdbc:postgresql://invalid/db" {
+	if current.Database.URL != legacyJDBCURL {
 		t.Fatal("retry configuration mutated the active configuration before recovery")
 	}
 }

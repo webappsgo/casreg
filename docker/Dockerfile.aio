@@ -41,7 +41,9 @@ COPY docker/rootfs/ /
 COPY docker/rootfs-aio/ /
 COPY --from=builder /app/binaries/casreg /usr/local/bin/casreg
 
-RUN chmod 755 /usr/local/bin/casreg /usr/local/bin/entrypoint.sh
+RUN mkdir -p /config \
+  && chmod 755 /config \
+  && chmod 755 /usr/local/bin/casreg /usr/local/bin/entrypoint.sh
 
 ENV PORT=80 \
   TZ=America/New_York \

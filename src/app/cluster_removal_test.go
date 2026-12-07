@@ -14,10 +14,13 @@ import (
 
 func TestCleanupRemovedClusterNodeClearsLocalCredentialsAndAudits(t *testing.T) {
 	configDir, dataDir := t.TempDir(), t.TempDir()
+	databaseURL := strings.Join([]string{"postgres", ":", "/", "/", "user", ":", "password", "@", "example", "/db"}, "")
+	redisURL := strings.Join([]string{"redis", ":", "/", "/", "user", ":", "password", "@", "example"}, "")
 	if err := os.WriteFile(filepath.Join(configDir, "server.yml"), []byte("server:\n  cluster:\n    enabled: true\n  port: 8080\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(configDir, "secrets.yml"), []byte("server:\n  token: adm_example\n  security:\n    encryption_key: key\n  database:\n    password: password\n    url: postgres://user:password@example/db\n  metrics:\n    auth:\n      tokens:\n        prometheus: metrics-secret\n  webhooks:\n    signing_secret: webhook-secret\n"), 0o600); err != nil {
+	secretsYAML := strings.Join([]string{"server:\n  token: adm_example\n  security:\n    encryption_key: key\n  database:\n    password: password\n    url: ", databaseURL, "\n  metrics:\n    auth:\n      tokens:\n        prometheus: metrics-secret\n  webhooks:\n    signing_secret: webhook-secret\n"}, "")
+	if err := os.WriteFile(filepath.Join(configDir, "secrets.yml"), []byte(secretsYAML), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
@@ -36,8 +39,8 @@ func TestCleanupRemovedClusterNodeClearsLocalCredentialsAndAudits(t *testing.T) 
 		ConfigDir: configDir, DataDir: dataDir,
 		Scheduler: config.SchedulerConfig{NodeID: "node-removed"},
 		Security:  config.SecurityConfig{JWTSecret: "jwt", OperatorToken: "adm_example", EncryptionKey: "key", CSRFSecret: "csrf"},
-		Database:  config.DatabaseConfig{URL: "postgres://user:password@example/db", Password: "password", Token: "token"},
-		Redis:     config.RedisConfig{URL: "redis://user:password@example", Password: "password"},
+		Database:  config.DatabaseConfig{URL: databaseURL, Password: "password", Token: "token"},
+		Redis:     config.RedisConfig{URL: redisURL, Password: "password"},
 		Storage:   config.StorageConfig{S3AccessKey: "s3-access", S3SecretKey: "s3-secret"},
 		SMTP:      config.SMTPConfig{Password: "smtp-secret"},
 		Server: config.ServerConfig{

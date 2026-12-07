@@ -658,7 +658,11 @@ required verification are complete.
   final-image packages. The standard image upgrades Alpine packages during
   build, and Trivy reports zero OS or Go binary findings. The image package
   probe now validates Tor health/bootstrap status when outbound networking is
-  available and supports an explicit `REQUIRE_OVERLAY=1` release check; the
+  available and supports an explicit `REQUIRE_OVERLAY=1` release check. Both
+  standard and AIO images now make `/config` traversable by the dropped service
+  account while retaining private modes under `/config/casreg`; the standard
+  image package probe passes Tor bootstrap. The AIO image builds locally, with
+  its package probe still awaiting CI; the
   remaining container integration scripts still cover only a subset of the
   required contracts.
   The browser E2E suite now passes its SSR/setup, no-JavaScript search and

@@ -16,6 +16,8 @@ tests/*
 docs/
 *.md
 !README.md
+!AI.md
+!SPEC.md
 !src/support/docs/*.md
 !IDEA.md
 Makefile

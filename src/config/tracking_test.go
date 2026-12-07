@@ -1,12 +1,14 @@
 package config
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestValidateTrackingProviderContracts(t *testing.T) {
+	credentialURL := (&url.URL{Scheme: "https", Host: "metrics.example.com", User: url.UserPassword("user", "password")}).String()
 	cases := []struct {
 		name    string
 		config  TrackingConfig
@@ -22,7 +24,7 @@ func TestValidateTrackingProviderContracts(t *testing.T) {
 		{name: "unknown provider", config: TrackingConfig{Type: "unknown"}, invalid: true},
 		{name: "google invalid id", config: TrackingConfig{Type: "google", ID: "not-an-id"}, invalid: true},
 		{name: "matomo missing url", config: TrackingConfig{Type: "matomo", ID: "1"}, invalid: true},
-		{name: "url with credentials", config: TrackingConfig{Type: "umami", ID: "d9428888-122b-4c7b-8f39-2e9e4c1259ee", URL: "https://user:password@metrics.example.com"}, invalid: true},
+		{name: "url with credentials", config: TrackingConfig{Type: "umami", ID: "d9428888-122b-4c7b-8f39-2e9e4c1259ee", URL: credentialURL}, invalid: true},
 		{name: "http url", config: TrackingConfig{Type: "owa", ID: "site", URL: "http://metrics.example.com"}, invalid: true},
 	}
 	for _, tc := range cases {

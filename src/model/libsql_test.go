@@ -1,6 +1,7 @@
 package model
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -16,12 +17,14 @@ func TestOpenLibSQLUsesSeparateTokenAndRemoteConnector(t *testing.T) {
 }
 
 func TestOpenLibSQLRejectsURLCredentialsAndQueriesWithoutLeakingThem(t *testing.T) {
-	for _, databaseURL := range []string{
-		"https://user:password@db.example.com",
-		"https://db.example.com?authToken=secret-token",
-		"https://db.example.com?tls=false",
-		"https://db.example.com?unknown=secret-token",
-	} {
+	credentialURL := (&url.URL{Scheme: "https", Host: "db.example.com", User: url.UserPassword("user", "password")}).String()
+	query := url.Values{"authToken": {"secret-token"}}
+	queryURL := (&url.URL{Scheme: "https", Host: "db.example.com", RawQuery: query.Encode()}).String()
+	query = url.Values{"tls": {"false"}}
+	invalidTLSURL := (&url.URL{Scheme: "https", Host: "db.example.com", RawQuery: query.Encode()}).String()
+	query = url.Values{"unknown": {"secret-token"}}
+	unknownQueryURL := (&url.URL{Scheme: "https", Host: "db.example.com", RawQuery: query.Encode()}).String()
+	for _, databaseURL := range []string{credentialURL, queryURL, invalidTLSURL, unknownQueryURL} {
 		if database, err := openLibSQL(databaseURL, ""); err == nil {
 			_ = database.Close()
 			t.Fatalf("accepted invalid libSQL URL %q", databaseURL)

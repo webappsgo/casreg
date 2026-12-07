@@ -34,7 +34,9 @@ COPY --from=builder /app/binaries/casreg /usr/local/bin/casreg
 COPY docker/rootfs/ /
 COPY docker/Dockerfile /root/Dockerfile
 
-RUN chmod 755 /usr/local/bin/casreg /usr/local/bin/entrypoint.sh
+RUN mkdir -p /config \
+  && chmod 755 /config \
+  && chmod 755 /usr/local/bin/casreg /usr/local/bin/entrypoint.sh
 
 ENV TZ=America/New_York \
   CONFIG_DIR=/config/casreg \

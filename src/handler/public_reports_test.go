@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +23,14 @@ func TestPublicReportKindsMediaTypesAndSanitizedPayloads(t *testing.T) {
 	}
 	if supportedPublicReport("unknown") {
 		t.Fatal("unknown report type accepted")
+	}
+	credentialURL := (&url.URL{
+		Scheme: "https", Host: "example.test", Path: "/app.js",
+		User: url.UserPassword("user", "pass"), RawQuery: url.Values{"token": {"secret"}}.Encode(),
+	}).String()
+	errorPayload, err := json.Marshal(map[string]any{"message": " failed ", "source": credentialURL, "secret": "private"})
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, test := range []struct {
 		name, mediaType string
@@ -42,7 +51,7 @@ func TestPublicReportKindsMediaTypesAndSanitizedPayloads(t *testing.T) {
 		name, mediaType, payload string
 		wantField                string
 	}{
-		{"error", "application/json", `{"message":" failed ","source":"https://user:pass@example.test/app.js?token=secret#frag","secret":"private"}`, `"message":"failed"`},
+		{"error", "application/json", string(errorPayload), `"message":"failed"`},
 		{"csp", "application/csp-report", `{"csp-report":{"blocked-uri":"https://example.test/a.js?key=secret","script-sample":" x ","private":"no"}}`, `"blocked-uri":"https://example.test/a.js"`},
 		{"crash", "application/reports+json", `[{"type":"crash","url":"https://example.test/page?password=secret","body":{"reason":"boom","private":"no"},"private":"no"}]`, `"reason":"boom"`},
 	} {

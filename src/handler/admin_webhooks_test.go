@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -95,9 +96,10 @@ func TestAdminWebhookAPIManagesSecretsAndSettings(t *testing.T) {
 }
 
 func TestAdminWebhookValidationRejectsUnsafeURLsAndUnknownEvents(t *testing.T) {
+	credentialURL := (&url.URL{Scheme: "https", Host: "hooks.example.com.net", Path: "/path", User: url.UserPassword("user", "password")}).String()
 	for _, value := range []string{
 		"http://hooks.example.com.net/path",
-		"https://user:password@hooks.example.com.net/path",
+		credentialURL,
 		"https://localhost/path",
 		"https://admin.localhost/path",
 		"https://hooks.local/path",

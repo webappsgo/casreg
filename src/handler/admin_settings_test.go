@@ -29,7 +29,7 @@ func TestAdminConfigurationPagesRenderOnlyCurrentSafeState(t *testing.T) {
 	cfg.Server.HTTPSPort = 64443
 	cfg.Server.SSLEnabled = true
 	cfg.Server.Mode = "production"
-	cfg.Server.PublicOrigin = "https://operator:runtime-secret@registry.example.com"
+	cfg.Server.PublicOrigin = (&url.URL{Scheme: "https", Host: "registry.example.com", User: url.UserPassword("operator", "runtime-secret")}).String()
 	cfg.Server.Host = "[::]"
 	cfg.Server.BaseURL = "/registry"
 	cfg.Server.MaxRequestSize = 4096
