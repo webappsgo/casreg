@@ -34,6 +34,9 @@ The official project site is the [casreg GitHub repository](https://github.com/w
   with filtered member lists, organization-owned registries, and raster avatar
   uploads.
 - User-owned and organization-owned registry, repository, and tag management.
+- Self-service account data exports and deletion requests with reauthentication,
+  a deletion cooling-off period, encrypted export files, and administrator
+  request review.
 - Partial Docker Registry V2 support for manifests, blobs, uploads, and tag
   listing.
 - Separate server-admin accounts and sessions, with setup, moderation,
@@ -168,7 +171,7 @@ values are resolved from the environment on each load. Defaults include:
 | Setting | Default |
 | --- | --- |
 | Config directory | Platform-specific; overridable with `CONFIG_DIR` or `--config` |
-| Listen address | `0.0.0.0` with a random available HTTP port from 64000–64999 outside application containers; `server.port` also accepts an HTTP,HTTPS pair |
+| Listen address | `[::]` (IPv4 fallback when IPv6 is unavailable), with a random available HTTP port from 64000–64999 outside application containers; `server.port` also accepts an HTTP,HTTPS pair |
 | API version | `v1` |
 | Admin path | `administration` |
 | Database | SQLite at `{DATABASE_DIR}/server.db`, defaulting to `{DATA_DIR}/db/server.db`; the standard Docker image sets `DATABASE_DIR=/data/db/sqlite` |

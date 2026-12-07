@@ -343,11 +343,16 @@ required verification are complete.
   polymorphic-admin preservation, shared canned-response preservation, and the
   complete model deletion path. Cross-database identity and file attachment
   outbox execution remain incomplete. Focused regressions cover unavailable
-  cleanup and the batch bound. The
-  `PrivacyDataRequest` schema still differs from AI.md's canonical
-  `privacy_requests` table; the registry is not yet complete for every declared
-  owner foreign key, and cross-database/file/provider outbox actions remain
-  incomplete beyond avatar files.
+  cleanup and the batch bound. The request model now uses AI.md's canonical
+  `privacy_requests` columns with Unix-second timestamps and nullable status
+  hashes; active keys become request-specific after queued/processing, including
+  when an export becomes ready. An idempotent, transactional migration preserves
+  legacy requests and removes `privacy_data_requests`. Focused model and
+  export-handler tests cover the schema, legacy data, retention metadata,
+  capability use, new requests after ready exports, and cancellation.
+  The registry is not yet complete for every declared owner foreign key, and
+  cross-database/file/provider outbox actions remain incomplete beyond avatar
+  files.
   The admin chrome now shows the count and usernames of currently logged-in
   administrators from active, unexpired sessions; it excludes IP, session
   duration, last activity, and device details. Verification remains open.
@@ -446,7 +451,10 @@ required verification are complete.
   flows and other admin profile/security actions remain incomplete.
   Full configurable privacy/terms content remains incomplete. Admin
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
-  and Statistics now use the shared admin layout with translated page content.
+  Statistics, URL Detection, security disclosure policy, and account preferences
+  now use the shared admin layout with breadcrumbs inside the page header;
+  their visible labels are translated across all six catalogs. Other server
+  page families and their full AI.md contracts remain unfinished.
   Login and user token management use the shared public layout. The central public
   template, user profiles, and organization profiles use
   `layout/public.tmpl` with the required head, scripts, and public

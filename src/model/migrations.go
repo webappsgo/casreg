@@ -17,6 +17,7 @@ import (
 	"github.com/glebarez/sqlite"
 	driverMySQL "github.com/go-sql-driver/mysql"
 	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/google/uuid"
 	appconfig "github.com/webappsgo/casreg/src/config"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
@@ -360,6 +361,9 @@ func RunMigrations(db *gorm.DB) error {
 	if err := migrateLearnedOriginSchemes(db); err != nil {
 		return fmt.Errorf("migrate learned-origin schemes: %w", err)
 	}
+	if err := migrateLegacyPrivacyDataRequests(db); err != nil {
+		return fmt.Errorf("migrate legacy privacy requests: %w", err)
+	}
 	if err := migratePrivacySubjectMappings(db); err != nil {
 		return fmt.Errorf("migrate privacy subject mappings: %w", err)
 	}
@@ -439,27 +443,122 @@ func prepareLearnedOriginSchemeMigration(db *gorm.DB) error {
 
 func migratePrivacySubjectMappings(db *gorm.DB) error {
 	var requests []PrivacyDataRequest
-	if err := db.Where("user_id > ? AND subject_id <> ''", 0).Order("created_at ASC, id ASC").Find(&requests).Error; err != nil {
+	if err := db.Where("user_id > ? AND subject_ref <> ''", 0).Order("created_at ASC, id ASC").Find(&requests).Error; err != nil {
 		return err
 	}
 	seen := make(map[uint]struct{}, len(requests))
 	for _, request := range requests {
-		if _, ok := seen[request.UserID]; ok {
-			continue
+		if _, ok := seen[request.UserID]; !ok {
+			seen[request.UserID] = struct{}{}
+			subject := PrivacySubject{SubjectRef: request.SubjectID, UserID: request.UserID, CreatedAt: request.CreatedAt.UTC().Unix()}
+			if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&subject).Error; err != nil {
+				return err
+			}
+			if err := db.Where("user_id = ?", request.UserID).First(&subject).Error; err != nil {
+				return err
+			}
 		}
-		seen[request.UserID] = struct{}{}
-		subject := PrivacySubject{SubjectRef: request.SubjectID, UserID: request.UserID, CreatedAt: request.CreatedAt.UTC().Unix()}
-		if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&subject).Error; err != nil {
-			return err
-		}
+		var subject PrivacySubject
 		if err := db.Where("user_id = ?", request.UserID).First(&subject).Error; err != nil {
 			return err
 		}
-		if err := db.Model(&PrivacyDataRequest{}).Where("user_id = ?", request.UserID).Update("subject_id", subject.SubjectRef).Error; err != nil {
+		activeKey := privacyRequestActiveKey(subject.SubjectRef, request.Kind)
+		if privacyRequestKeyIsTerminal(request.Status) {
+			activeKey = privacyRequestTerminalKey(subject.SubjectRef, request.Kind, request.ID)
+		}
+		if err := db.Model(&PrivacyDataRequest{}).Where("id = ?", request.ID).Updates(map[string]any{"subject_ref": subject.SubjectRef, "active_key": activeKey}).Error; err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+type legacyPrivacyDataRequest struct {
+	ID                  string
+	UserID              uint
+	SubjectID           string
+	Kind                string
+	Status              string
+	CreatedAt           time.Time
+	NotBefore           *time.Time
+	ClaimedAt           *time.Time
+	ClaimedBy           string
+	Attempts            int
+	CompletedAt         *time.Time
+	TerminalAt          *time.Time
+	ExportReadyAt       *time.Time
+	ExportExpiresAt     *time.Time
+	ExportPath          string
+	ExportSize          int64
+	ErrorCode           string
+	CapabilityHash      string
+	CapabilityExpiresAt *time.Time
+	CapabilityUsedAt    *time.Time
+	ActiveKey           *string
+}
+
+func (legacyPrivacyDataRequest) TableName() string { return "privacy_data_requests" }
+
+func migrateLegacyPrivacyDataRequests(db *gorm.DB) error {
+	if !db.Migrator().HasTable("privacy_data_requests") {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		var legacy []legacyPrivacyDataRequest
+		if err := tx.Order("created_at ASC, id ASC").Find(&legacy).Error; err != nil {
+			return err
+		}
+		for _, old := range legacy {
+			var current PrivacyDataRequest
+			if err := tx.Where("id = ?", old.ID).First(&current).Error; err == nil {
+				continue
+			} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return err
+			}
+			subjectRef := old.SubjectID
+			if subjectRef == "" && old.UserID != 0 {
+				var err error
+				subjectRef, err = privacySubjectForUser(tx, old.UserID, old.CreatedAt)
+				if err != nil {
+					return err
+				}
+			}
+			if subjectRef == "" {
+				subjectRef = uuid.NewString()
+			}
+			runAfter := old.CreatedAt
+			if old.NotBefore != nil {
+				runAfter = *old.NotBefore
+			}
+			finishedAt := old.CompletedAt
+			if finishedAt == nil {
+				finishedAt = old.TerminalAt
+			}
+			updatedAt := old.CreatedAt
+			if old.ExportReadyAt != nil {
+				updatedAt = *old.ExportReadyAt
+			}
+			activeKey := privacyRequestActiveKey(subjectRef, old.Kind)
+			if privacyRequestKeyIsTerminal(old.Status) {
+				activeKey = privacyRequestTerminalKey(subjectRef, old.Kind, old.ID)
+			}
+			var statusHash *string
+			if old.CapabilityHash != "" {
+				statusHash = &old.CapabilityHash
+			}
+			request := PrivacyDataRequest{
+				ID: old.ID, UserID: old.UserID, SubjectID: subjectRef, Kind: old.Kind, Status: old.Status,
+				ActiveKey: &activeKey, Attempts: old.Attempts, ClaimedAt: old.ClaimedAt, ClaimedBy: old.ClaimedBy,
+				ErrorCode: old.ErrorCode, ExportPath: old.ExportPath, ExportSize: old.ExportSize,
+				NotBefore: &runAfter, CreatedAt: old.CreatedAt, UpdatedAt: updatedAt.Unix(), CompletedAt: finishedAt,
+				CapabilityHash: statusHash, CapabilityExpiresAt: old.CapabilityExpiresAt, CapabilityUsedAt: old.CapabilityUsedAt,
+			}
+			if err := tx.Create(&request).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Migrator().DropTable("privacy_data_requests")
+	})
 }
 
 func migrateLegacyTOTPSecrets(db *gorm.DB) error {

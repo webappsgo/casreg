@@ -1,6 +1,7 @@
 package model
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,7 +18,7 @@ func TestPrivacyRequestOwnershipDeduplicationAndDeletionCapability(t *testing.T)
 	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC().Truncate(time.Second)
 	request, capability, created, err := CreatePrivacyDataRequest(db, 12, PrivacyRequestDeletion, now)
-	if err != nil || !created || capability == "" || request.CapabilityHash == capability || request.NotBefore == nil || !request.NotBefore.Equal(now.Add(24*time.Hour)) {
+	if err != nil || !created || capability == "" || request.CapabilityHash == nil || *request.CapabilityHash == capability || request.NotBefore == nil || !request.NotBefore.Equal(now.Add(24*time.Hour)) {
 		t.Fatalf("deletion request = %+v capability_set=%t created=%t err=%v", request, capability != "", created, err)
 	}
 	if err := SetDeletionStatusCapabilityExpiry(db, request.ID, now.Add(31*24*time.Hour)); err != nil {
@@ -38,7 +39,7 @@ func TestPrivacyRequestOwnershipDeduplicationAndDeletionCapability(t *testing.T)
 	if _, err := RequestForOwner(db, 13, request.ID); err == nil {
 		t.Fatal("another account read a private request")
 	}
-	if err := db.Model(&PrivacyDataRequest{}).Where("id = ?", request.ID).Updates(map[string]any{"status": PrivacyRequestComplete, "terminal_at": now}).Error; err != nil {
+	if err := db.Model(&PrivacyDataRequest{}).Where("id = ?", request.ID).Updates(map[string]any{"status": PrivacyRequestComplete, "finished_at": now.Unix()}).Error; err != nil {
 		t.Fatal(err)
 	}
 	status, err := ConsumeDeletionStatusCapability(db, request.ID, capability, now.Add(time.Hour))
@@ -73,6 +74,77 @@ func TestMigratePrivacySubjectMappingsUsesEarliestRequest(t *testing.T) {
 	}
 	if len(normalized) != 2 || normalized[0].SubjectID != subject.SubjectRef || normalized[1].SubjectID != subject.SubjectRef {
 		t.Fatalf("legacy request subject references were not normalized: %+v", normalized)
+	}
+}
+
+func TestMigrateLegacyPrivacyRequestsPreservesCanonicalMetadata(t *testing.T) {
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{}, &legacyPrivacyDataRequest{})
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	claimedAt := now.Add(time.Minute)
+	finishedAt := now.Add(2 * time.Minute)
+	expiresAt := now.Add(30 * 24 * time.Hour)
+	usedAt := now.Add(3 * time.Minute)
+	legacy := legacyPrivacyDataRequest{
+		ID: "00000000-0000-4000-8000-000000000020", UserID: 42, SubjectID: "opaque-subject-42",
+		Kind: PrivacyRequestExport, Status: PrivacyRequestReady, CreatedAt: now, NotBefore: &now,
+		ClaimedAt: &claimedAt, ClaimedBy: "legacy-worker", Attempts: 2, CompletedAt: &finishedAt,
+		ExportPath: "/private/exports/request.enc", ExportSize: 123, ErrorCode: "",
+		CapabilityExpiresAt: &expiresAt, CapabilityUsedAt: &usedAt,
+	}
+	if err := db.Create(&legacy).Error; err != nil {
+		t.Fatal(err)
+	}
+	legacy.CapabilityHash = "status-hash"
+	if err := db.Model(&legacyPrivacyDataRequest{}).Where("id = ?", legacy.ID).Update("capability_hash", legacy.CapabilityHash).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateLegacyPrivacyDataRequests(db); err != nil {
+		t.Fatalf("migrateLegacyPrivacyDataRequests() error = %v", err)
+	}
+	if db.Migrator().HasTable("privacy_data_requests") {
+		t.Fatal("legacy privacy request table remains after migration")
+	}
+	var migrated PrivacyDataRequest
+	if err := db.First(&migrated, "id = ?", legacy.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if migrated.SubjectID != legacy.SubjectID || migrated.Status != PrivacyRequestReady || migrated.ExportPath != legacy.ExportPath || migrated.ExportSize != legacy.ExportSize || migrated.ClaimedBy != legacy.ClaimedBy || migrated.Attempts != legacy.Attempts || migrated.CompletedAt == nil || !migrated.CompletedAt.Equal(finishedAt) || migrated.ExportExpiresAt == nil || !migrated.ExportExpiresAt.Equal(finishedAt.Add(7*24*time.Hour)) || migrated.CapabilityHash == nil || *migrated.CapabilityHash != legacy.CapabilityHash {
+		t.Fatalf("migrated privacy request lost metadata: %+v", migrated)
+	}
+	if migrated.ActiveKey == nil || *migrated.ActiveKey != privacyRequestTerminalKey(legacy.SubjectID, legacy.Kind, legacy.ID) {
+		t.Fatalf("ready request should retain its terminal request key: %v", migrated.ActiveKey)
+	}
+	var storedCreatedAt int64
+	if err := db.Table("privacy_requests").Select("created_at").Where("id = ?", legacy.ID).Scan(&storedCreatedAt).Error; err != nil || storedCreatedAt != now.Unix() {
+		t.Fatalf("created_at stored as %d err=%v; want Unix seconds %d", storedCreatedAt, err, now.Unix())
+	}
+	export := PrivacyDataRequest{ID: "00000000-0000-4000-8000-000000000021", UserID: 43, SubjectID: "opaque-subject-43", Kind: PrivacyRequestExport, Status: PrivacyRequestQueued, CreatedAt: now}
+	if err := db.Create(&export).Error; err != nil {
+		t.Fatal(err)
+	}
+	var statusHash sql.NullString
+	if err := db.Table("privacy_requests").Select("status_hash").Where("id = ?", export.ID).Scan(&statusHash).Error; err != nil || statusHash.Valid {
+		t.Fatalf("export status_hash should be NULL: value=%+v err=%v", statusHash, err)
+	}
+	if db.Migrator().HasConstraint(&PrivacyDataRequest{}, "fk_privacy_requests_user") {
+		t.Fatal("privacy request schema unexpectedly has a users foreign key")
+	}
+	if err := migrateLegacyPrivacyDataRequests(db); err != nil {
+		t.Fatalf("second legacy migration call should be idempotent: %v", err)
+	}
+}
+
+func TestPrivacyRequestSchemaUsesCanonicalColumns(t *testing.T) {
+	db := behaviorDB(t, &PrivacyDataRequest{})
+	for _, column := range []string{"kind", "user_id", "subject_ref", "status", "active_key", "attempts", "claimed_at", "claimed_by", "error_code", "file_path", "file_size", "run_after", "status_hash", "status_expires_at", "status_used_at", "created_at", "updated_at", "finished_at"} {
+		if !db.Migrator().HasColumn(&PrivacyDataRequest{}, column) {
+			t.Errorf("canonical privacy_requests column %q is missing", column)
+		}
+	}
+	for _, legacyColumn := range []string{"subject_id", "not_before", "completed_at", "terminal_at", "export_path", "capability_hash"} {
+		if db.Migrator().HasColumn(&PrivacyDataRequest{}, legacyColumn) {
+			t.Errorf("legacy privacy_requests column %q remains", legacyColumn)
+		}
 	}
 }
 
@@ -202,6 +274,10 @@ func TestRunPrivacyRequestCreatesEncryptedExportAndIncludesAvatarAssets(t *testi
 	}
 	if saved.Status != PrivacyRequestReady || saved.ExportPath == "" || saved.ExportSize <= 0 || saved.ExportExpiresAt == nil || !saved.ExportExpiresAt.Equal(now.Add(time.Second+7*24*time.Hour)) {
 		t.Fatalf("export request state = %+v", saved)
+	}
+	next, _, nextCreated, err := CreatePrivacyDataRequest(db, user.ID, PrivacyRequestExport, now.Add(2*time.Second))
+	if err != nil || !nextCreated || next.ID == request.ID {
+		t.Fatalf("ready export blocked a new request: id=%q created=%t err=%v", next.ID, nextCreated, err)
 	}
 	contents, err := ReadEncryptedPrivacyExport(saved.ExportPath, saved.ID, key)
 	if err != nil {
@@ -414,7 +490,8 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 
 func insertPrivacyDeletionRequest(t *testing.T, db *gorm.DB, userID uint, id string, now time.Time) PrivacyDataRequest {
 	t.Helper()
-	request := PrivacyDataRequest{ID: id, UserID: userID, SubjectID: "subject-" + id, Kind: PrivacyRequestDeletion, Status: PrivacyRequestProcess, CreatedAt: now, NotBefore: &now}
+	activeKey := privacyRequestActiveKey("subject-"+id, PrivacyRequestDeletion)
+	request := PrivacyDataRequest{ID: id, UserID: userID, SubjectID: "subject-" + id, Kind: PrivacyRequestDeletion, Status: PrivacyRequestProcess, CreatedAt: now, NotBefore: &now, ActiveKey: &activeKey}
 	subject := PrivacySubject{SubjectRef: request.SubjectID, UserID: userID, CreatedAt: now.Unix()}
 	if err := db.Create(&subject).Error; err != nil {
 		t.Fatal(err)
@@ -671,7 +748,7 @@ func TestPrivacyRequestOwnerAndCapabilityRejectInvalidState(t *testing.T) {
 	if _, err := ConsumeDeletionStatusCapability(db, request.ID, capability, now); !errors.Is(err, ErrPrivacyRequest) {
 		t.Fatalf("nonterminal request capability error=%v", err)
 	}
-	if err := db.Model(&request).Updates(map[string]any{"status": PrivacyRequestFailed, "capability_expires_at": now}).Error; err != nil {
+	if err := db.Model(&request).Updates(map[string]any{"status": PrivacyRequestFailed, "status_expires_at": now.Unix()}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ConsumeDeletionStatusCapability(db, request.ID, capability, now); !errors.Is(err, ErrPrivacyRequest) {
@@ -687,7 +764,7 @@ func TestCleanupPrivacyRequestsReturnsFileRemovalFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	claimedAt := now.Add(-time.Hour)
-	if err := db.Model(&request).Updates(map[string]any{"status": PrivacyRequestProcess, "claimed_at": claimedAt}).Error; err != nil {
+	if err := db.Model(&request).Updates(map[string]any{"status": PrivacyRequestProcess, "claimed_at": claimedAt.Unix()}).Error; err != nil {
 		t.Fatal(err)
 	}
 	claimed, err := ClaimPrivacyDataRequest(db, "privacy-test-worker", now.Add(time.Second))

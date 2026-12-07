@@ -49,6 +49,11 @@ forms, diagnostics, typed removal, and SAML metadata and certificate actions.
 Mutations use admin-session CSRF-protected forms; their API counterparts use
 Bearer authentication.
 
+Authenticated users can export their account data or request account deletion
+through the self-service flows described in the [API reference](api.md#account-data-and-consent).
+Server administrators can review request state from the Data Requests page;
+deletion requests remain cancellable during the 24-hour cooling-off period.
+
 The Updates page at `/server/{admin_path}/updates` edits the release channel,
 scheduled install preference, release delay, and minimum CLI/agent versions.
 Its JSON mirror supports `GET` and partial `PATCH` at

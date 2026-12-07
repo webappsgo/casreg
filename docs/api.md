@@ -899,6 +899,8 @@ operations require a recent password check and a second factor when one is
 enrolled. Export requests return `202` with a request ID and status URL;
 `/users/data/export/{id}` and the versioned API download are available only to
 the account that requested the export and expire seven days after completion.
+Repeated requests for the same subject and kind while the request is queued or
+processing return the existing request.
 Deletion requests have a 24-hour
 cooling-off period and can be cancelled while queued. An account that owns an
 organization receives `409 ORG_OWNERSHIP_TRANSFER_REQUIRED` with the affected

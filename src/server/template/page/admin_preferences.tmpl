@@ -1,32 +1,31 @@
 {{define "content"}}
 <div class="container container-lg">
-    <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.account_pages.preferences_title"}}</li></ol></nav>
-    <header class="page-header"><h1 class="page-title">{{t .Language "admin.account_pages.preferences_title"}}</h1><p class="page-lead">{{t .Language "admin.account_pages.preferences_description"}}</p></header>
+    <header class="page-header"><h1 class="page-title">{{t .Language "admin.account_pages.preferences_title"}}</h1><p class="page-lead">{{t .Language "admin.account_pages.preferences_description"}}</p><nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{t .Language "admin.account_pages.preferences_title"}}</li></ol></nav></header>
     {{if .Notice}}<p class="status-banner status-healthy" role="status">{{.Notice}}</p>{{end}}
     <section class="section-card" aria-labelledby="preferences-heading">
       <h2 id="preferences-heading">{{t .Language "admin.account_pages.display_accessibility"}}</h2>
       <form method="post" action="{{path $ (printf "/server/%v/%v/preferences" .AdminPath .Admin)}}">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}">
-        <label class="form-group">Theme
+        <label class="form-group">{{t .Language "admin.account_pages.theme"}}
           <select class="input" name="theme" required>
             <option value="dark" {{if eq .Preferences.Theme "dark"}}selected{{end}}>{{t .Language "admin.account_pages.dark"}}</option>
             <option value="light" {{if eq .Preferences.Theme "light"}}selected{{end}}>{{t .Language "admin.account_pages.light"}}</option>
             <option value="auto" {{if eq .Preferences.Theme "auto"}}selected{{end}}>{{t .Language "admin.account_pages.automatic_system"}}</option>
           </select>
         </label>
-        <label class="form-group">Font size
+        <label class="form-group">{{t .Language "admin.account_pages.font_size"}}
           <select class="input" name="font_size" required>
             <option value="small" {{if eq .Preferences.FontSize "small"}}selected{{end}}>{{t .Language "admin.account_pages.small"}}</option>
             <option value="medium" {{if eq .Preferences.FontSize "medium"}}selected{{end}}>{{t .Language "admin.account_pages.medium"}}</option>
             <option value="large" {{if eq .Preferences.FontSize "large"}}selected{{end}}>{{t .Language "admin.account_pages.large"}}</option>
           </select>
         </label>
-        <label><input type="checkbox" name="reduce_motion" value="on" {{if .Preferences.ReduceMotion}}checked{{end}}> Reduce animations and transitions</label>
-        <label class="form-group">Date format
+        <label><input type="checkbox" name="reduce_motion" value="on" {{if .Preferences.ReduceMotion}}checked{{end}}> {{t .Language "admin.account_pages.reduce_motion"}}</label>
+        <label class="form-group">{{t .Language "admin.account_pages.date_format"}}
           <select class="input" name="date_format" required><option value="auto" {{if eq .Preferences.DateFormat "auto"}}selected{{end}}>{{t .Language "user_account.settings.auto"}}</option><option value="YYYY-MM-DD" {{if eq .Preferences.DateFormat "YYYY-MM-DD"}}selected{{end}}>YYYY-MM-DD</option><option value="MM/DD/YYYY" {{if eq .Preferences.DateFormat "MM/DD/YYYY"}}selected{{end}}>MM/DD/YYYY</option><option value="DD/MM/YYYY" {{if eq .Preferences.DateFormat "DD/MM/YYYY"}}selected{{end}}>DD/MM/YYYY</option></select>
           <span>{{t .Language "admin.account_pages.date_format_help"}}</span>
         </label>
-        <label class="form-group">Time format
+        <label class="form-group">{{t .Language "admin.account_pages.time_format"}}
           <select class="input" name="time_format" required>
             <option value="auto" {{if eq .Preferences.TimeFormat "auto"}}selected{{end}}>{{t .Language "user_account.settings.auto"}}</option>
             <option value="24h" {{if eq .Preferences.TimeFormat "24h"}}selected{{end}}>{{t .Language "admin.account_pages.24_hour"}}</option>

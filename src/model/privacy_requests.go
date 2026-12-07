@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -13,12 +14,15 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"gorm.io/gorm/schema"
 )
 
 const (
@@ -36,29 +40,142 @@ const (
 
 var ErrPrivacyRequest = errors.New("privacy request is unavailable")
 
+type privacyUnixSecondsSerializer struct{}
+
+func (privacyUnixSecondsSerializer) Scan(ctx context.Context, field *schema.Field, dst reflect.Value, dbValue interface{}) error {
+	if dbValue == nil {
+		if field.FieldType.Kind() == reflect.Pointer {
+			return field.Set(ctx, dst, nil)
+		}
+		return field.Set(ctx, dst, time.Time{})
+	}
+	if value, ok := dbValue.(time.Time); ok {
+		return field.Set(ctx, dst, value.UTC())
+	}
+	var raw string
+	switch value := dbValue.(type) {
+	case int64:
+		return field.Set(ctx, dst, time.Unix(value, 0).UTC())
+	case int:
+		return field.Set(ctx, dst, time.Unix(int64(value), 0).UTC())
+	case []byte:
+		raw = string(value)
+	case string:
+		raw = value
+	default:
+		return fmt.Errorf("unsupported privacy timestamp value %T", dbValue)
+	}
+	seconds, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return fmt.Errorf("parse privacy timestamp: %w", err)
+	}
+	return field.Set(ctx, dst, time.Unix(seconds, 0).UTC())
+}
+
+func (privacyUnixSecondsSerializer) Value(_ context.Context, _ *schema.Field, _ reflect.Value, fieldValue interface{}) (interface{}, error) {
+	switch value := fieldValue.(type) {
+	case time.Time:
+		if value.IsZero() {
+			return nil, nil
+		}
+		return value.UTC().Unix(), nil
+	case *time.Time:
+		if value == nil || value.IsZero() {
+			return nil, nil
+		}
+		return value.UTC().Unix(), nil
+	default:
+		return nil, fmt.Errorf("unsupported privacy timestamp type %T", fieldValue)
+	}
+}
+
+func init() {
+	schema.RegisterSerializer("privacy_unix_seconds", privacyUnixSecondsSerializer{})
+}
+
 // PrivacyDataRequest tracks an account-owned export or deletion operation.
 type PrivacyDataRequest struct {
 	ID                  string     `gorm:"primaryKey;size:36" json:"id"`
-	UserID              uint       `gorm:"not null;index:idx_privacy_request_owner,priority:1" json:"-"`
-	SubjectID           string     `gorm:"not null;size:36" json:"-"`
-	Kind                string     `gorm:"not null;size:16;index:idx_privacy_request_state,priority:1" json:"kind"`
-	Status              string     `gorm:"not null;size:16;index:idx_privacy_request_state,priority:2" json:"status"`
-	CreatedAt           time.Time  `gorm:"not null;index" json:"created_at"`
-	NotBefore           *time.Time `json:"not_before,omitempty"`
-	ClaimedAt           *time.Time `json:"claimed_at,omitempty"`
-	ClaimedBy           string     `gorm:"size:128" json:"-"`
+	UserID              uint       `gorm:"index:idx_privacy_requests_user,priority:1" json:"-"`
+	SubjectID           string     `gorm:"column:subject_ref;not null;size:36" json:"-"`
+	Kind                string     `gorm:"not null;size:16;check:kind IN ('export','delete')" json:"kind"`
+	Status              string     `gorm:"not null;size:16;check:status IN ('queued','processing','ready','completed','failed','cancelled','expired');index:idx_privacy_requests_claim,priority:1" json:"status"`
+	ActiveKey           *string    `gorm:"column:active_key;not null;uniqueIndex" json:"-"`
 	Attempts            int        `gorm:"not null;default:0" json:"attempts"`
-	CompletedAt         *time.Time `json:"completed_at,omitempty"`
-	TerminalAt          *time.Time `json:"terminal_at,omitempty"`
-	ExportReadyAt       *time.Time `json:"export_ready_at,omitempty"`
-	ExportExpiresAt     *time.Time `json:"export_expires_at,omitempty"`
-	ExportPath          string     `gorm:"size:4096" json:"-"`
-	ExportSize          int64      `json:"export_size,omitempty"`
+	ClaimedAt           *time.Time `gorm:"type:integer;serializer:privacy_unix_seconds" json:"claimed_at,omitempty"`
+	ClaimedBy           string     `gorm:"size:128" json:"-"`
 	ErrorCode           string     `gorm:"size:64" json:"error_code,omitempty"`
-	CapabilityHash      string     `gorm:"size:64" json:"-"`
-	CapabilityExpiresAt *time.Time `json:"-"`
-	CapabilityUsedAt    *time.Time `json:"-"`
-	ActiveKey           *string    `gorm:"uniqueIndex" json:"-"`
+	ExportPath          string     `gorm:"column:file_path;size:4096" json:"-"`
+	ExportSize          int64      `gorm:"column:file_size" json:"export_size,omitempty"`
+	NotBefore           *time.Time `gorm:"column:run_after;not null;type:integer;serializer:privacy_unix_seconds;index:idx_privacy_requests_claim,priority:2" json:"not_before,omitempty"`
+	CapabilityHash      *string    `gorm:"column:status_hash;size:64" json:"-"`
+	CapabilityExpiresAt *time.Time `gorm:"column:status_expires_at;type:integer;serializer:privacy_unix_seconds" json:"-"`
+	CapabilityUsedAt    *time.Time `gorm:"column:status_used_at;type:integer;serializer:privacy_unix_seconds" json:"-"`
+	CreatedAt           time.Time  `gorm:"not null;type:integer;serializer:privacy_unix_seconds;index:idx_privacy_requests_user,priority:2" json:"created_at"`
+	UpdatedAt           int64      `gorm:"not null;autoUpdateTime" json:"-"`
+	CompletedAt         *time.Time `gorm:"column:finished_at;type:integer;serializer:privacy_unix_seconds" json:"completed_at,omitempty"`
+	TerminalAt          *time.Time `gorm:"-" json:"terminal_at,omitempty"`
+	ExportReadyAt       *time.Time `gorm:"-" json:"export_ready_at,omitempty"`
+	ExportExpiresAt     *time.Time `gorm:"-" json:"export_expires_at,omitempty"`
+}
+
+func (PrivacyDataRequest) TableName() string { return "privacy_requests" }
+
+func (request *PrivacyDataRequest) BeforeCreate(tx *gorm.DB) error {
+	return request.BeforeSave(tx)
+}
+
+func (request *PrivacyDataRequest) BeforeSave(*gorm.DB) error {
+	if request.SubjectID == "" {
+		request.SubjectID = uuid.NewString()
+	}
+	if request.CreatedAt.IsZero() {
+		request.CreatedAt = time.Now().UTC()
+	}
+	if request.NotBefore == nil {
+		runAfter := request.CreatedAt
+		request.NotBefore = &runAfter
+	}
+	if request.UpdatedAt == 0 {
+		request.UpdatedAt = request.CreatedAt.UTC().Unix()
+	}
+	if request.ActiveKey == nil {
+		key := privacyRequestActiveKey(request.SubjectID, request.Kind)
+		if privacyRequestKeyIsTerminal(request.Status) {
+			key = privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
+		}
+		request.ActiveKey = &key
+	}
+	return nil
+}
+
+func (request *PrivacyDataRequest) AfterFind(*gorm.DB) error {
+	if request.CompletedAt == nil {
+		return nil
+	}
+	if terminalPrivacyRequestStatus(request.Status) {
+		terminalAt := *request.CompletedAt
+		request.TerminalAt = &terminalAt
+	}
+	if request.Status == PrivacyRequestReady {
+		readyAt := *request.CompletedAt
+		expiresAt := readyAt.Add(7 * 24 * time.Hour)
+		request.ExportReadyAt = &readyAt
+		request.ExportExpiresAt = &expiresAt
+	}
+	return nil
+}
+
+func terminalPrivacyRequestStatus(status string) bool {
+	return status == PrivacyRequestComplete || status == PrivacyRequestFailed || status == PrivacyRequestCancelled || status == PrivacyRequestExpired
+}
+
+func privacyRequestKeyIsTerminal(status string) bool {
+	return status != PrivacyRequestQueued && status != PrivacyRequestProcess
+}
+
+func privacyRequestTerminalKey(subjectRef, kind, requestID string) string {
+	return subjectRef + ":" + kind + ":" + requestID
 }
 
 // PrivacySubject maps one opaque subject reference to its account until deletion.
@@ -103,7 +220,7 @@ func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Ti
 	var capability string
 	created := false
 	err := db.Transaction(func(tx *gorm.DB) error {
-		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ? AND kind = ? AND status IN ?", userID, kind, []string{PrivacyRequestQueued, PrivacyRequestProcess, PrivacyRequestReady}).Order("created_at DESC").First(&request).Error
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ? AND kind = ? AND status IN ?", userID, kind, []string{PrivacyRequestQueued, PrivacyRequestProcess}).Order("created_at DESC").First(&request).Error
 		if err == nil {
 			return nil
 		}
@@ -114,7 +231,7 @@ func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Ti
 		if err != nil {
 			return err
 		}
-		activeKey := privacyRequestActiveKey(userID, kind)
+		activeKey := privacyRequestActiveKey(subjectID, kind)
 		request = PrivacyDataRequest{ID: uuid.NewString(), UserID: userID, SubjectID: subjectID, Kind: kind, Status: PrivacyRequestQueued, CreatedAt: now, ActiveKey: &activeKey}
 		if kind == PrivacyRequestDeletion {
 			notBefore := now.Add(24 * time.Hour)
@@ -125,7 +242,8 @@ func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Ti
 			}
 			capability = base64.RawURLEncoding.EncodeToString(capabilityBytes)
 			capabilityHash := sha256.Sum256([]byte(capability))
-			request.CapabilityHash = hex.EncodeToString(capabilityHash[:])
+			capabilityHashText := hex.EncodeToString(capabilityHash[:])
+			request.CapabilityHash = &capabilityHashText
 		}
 		if err := tx.Create(&request).Error; err != nil {
 			return err
@@ -135,7 +253,7 @@ func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Ti
 	})
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) || strings.Contains(strings.ToLower(err.Error()), "unique constraint") || strings.Contains(strings.ToLower(err.Error()), "duplicate key") {
-			if findErr := db.Where("user_id = ? AND kind = ? AND status IN ?", userID, kind, []string{PrivacyRequestQueued, PrivacyRequestProcess, PrivacyRequestReady}).Order("created_at DESC").First(&request).Error; findErr == nil {
+			if findErr := db.Where("user_id = ? AND kind = ? AND status IN ?", userID, kind, []string{PrivacyRequestQueued, PrivacyRequestProcess}).Order("created_at DESC").First(&request).Error; findErr == nil {
 				return request, "", false, nil
 			}
 		}
@@ -163,9 +281,8 @@ func privacySubjectForUser(tx *gorm.DB, userID uint, now time.Time) (string, err
 	return subject.SubjectRef, nil
 }
 
-func privacyRequestActiveKey(userID uint, kind string) string {
-	digest := sha256.Sum256([]byte(fmt.Sprintf("%d:%s", userID, kind)))
-	return hex.EncodeToString(digest[:])
+func privacyRequestActiveKey(subjectRef, kind string) string {
+	return subjectRef + ":" + kind
 }
 
 // ConsumePrivacyReauthProof consumes the current session's fresh proof atomically.
@@ -191,8 +308,19 @@ func RequestForOwner(db *gorm.DB, userID uint, requestID string) (PrivacyDataReq
 // CancelPrivacyDeletion cancels a queued deletion request before its worker claims it.
 func CancelPrivacyDeletion(db *gorm.DB, userID uint, requestID string, now time.Time) error {
 	now = now.UTC()
-	result := db.Model(&PrivacyDataRequest{}).Where("user_id = ? AND id = ? AND kind = ? AND status = ? AND not_before > ?", userID, requestID, PrivacyRequestDeletion, PrivacyRequestQueued, now).Updates(map[string]any{"status": PrivacyRequestCancelled, "terminal_at": now, "capability_expires_at": now.Add(30 * 24 * time.Hour), "active_key": nil})
-	if result.Error != nil || result.RowsAffected != 1 {
+	var request PrivacyDataRequest
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ? AND id = ? AND kind = ? AND status = ? AND run_after > ?", userID, requestID, PrivacyRequestDeletion, PrivacyRequestQueued, now.Unix()).First(&request).Error; err != nil {
+			return ErrPrivacyRequest
+		}
+		activeKey := privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
+		result := tx.Model(&request).Updates(map[string]any{"status": PrivacyRequestCancelled, "finished_at": now.Unix(), "status_expires_at": now.Add(30 * 24 * time.Hour).Unix(), "active_key": activeKey})
+		if result.Error != nil || result.RowsAffected != 1 {
+			return ErrPrivacyRequest
+		}
+		return nil
+	})
+	if err != nil {
 		return ErrPrivacyRequest
 	}
 	return nil
@@ -203,7 +331,7 @@ func SetDeletionStatusCapabilityExpiry(db *gorm.DB, requestID string, expiresAt 
 	if !isUUID(requestID) || !expiresAt.After(time.Now().UTC()) {
 		return ErrPrivacyRequest
 	}
-	result := db.Model(&PrivacyDataRequest{}).Where("id = ? AND kind = ? AND capability_hash <> ''", requestID, PrivacyRequestDeletion).Update("capability_expires_at", expiresAt.UTC())
+	result := db.Model(&PrivacyDataRequest{}).Where("id = ? AND kind = ? AND status_hash <> ''", requestID, PrivacyRequestDeletion).Update("status_expires_at", expiresAt.UTC().Unix())
 	if result.Error != nil || result.RowsAffected != 1 {
 		return ErrPrivacyRequest
 	}
@@ -219,7 +347,7 @@ func ConsumeDeletionStatusCapability(db *gorm.DB, requestID, token string, now t
 	hash := sha256.Sum256([]byte(token))
 	now = now.UTC()
 	err := db.Transaction(func(tx *gorm.DB) error {
-		result := tx.Model(&PrivacyDataRequest{}).Where("id = ? AND kind = ? AND capability_hash = ? AND capability_expires_at > ? AND capability_used_at IS NULL AND status IN ?", requestID, PrivacyRequestDeletion, hex.EncodeToString(hash[:]), now, []string{PrivacyRequestComplete, PrivacyRequestFailed, PrivacyRequestCancelled}).Updates(map[string]any{"capability_used_at": now})
+		result := tx.Model(&PrivacyDataRequest{}).Where("id = ? AND kind = ? AND status_hash = ? AND status_expires_at > ? AND status_used_at IS NULL AND status IN ?", requestID, PrivacyRequestDeletion, hex.EncodeToString(hash[:]), now.Unix(), []string{PrivacyRequestComplete, PrivacyRequestFailed, PrivacyRequestCancelled}).Updates(map[string]any{"status_used_at": now.Unix()})
 		if result.Error != nil || result.RowsAffected != 1 {
 			return ErrPrivacyRequest
 		}
@@ -239,9 +367,9 @@ func ClaimPrivacyDataRequest(db *gorm.DB, worker string, now time.Time) (Privacy
 	now = now.UTC()
 	var request PrivacyDataRequest
 	err := db.Transaction(func(tx *gorm.DB) error {
-		query := tx.Where("status = ? AND (not_before IS NULL OR not_before <= ?)", PrivacyRequestQueued, now).Order("created_at ASC").First(&request)
+		query := tx.Where("status = ? AND run_after <= ?", PrivacyRequestQueued, now.Unix()).Order("created_at ASC").First(&request)
 		if errors.Is(query.Error, gorm.ErrRecordNotFound) {
-			query = tx.Where("status = ? AND claimed_at < ?", PrivacyRequestProcess, now.Add(-15*time.Minute)).Order("claimed_at ASC")
+			query = tx.Where("status = ? AND claimed_at < ?", PrivacyRequestProcess, now.Add(-15*time.Minute).Unix()).Order("claimed_at ASC")
 			if tx.Migrator().HasTable(&PrivacyDeletionOutbox{}) {
 				query = query.Where("id NOT IN (?)", tx.Model(&PrivacyDeletionOutbox{}).Select("request_id"))
 			}
@@ -254,12 +382,13 @@ func ClaimPrivacyDataRequest(db *gorm.DB, worker string, now time.Time) (Privacy
 			request.Status = PrivacyRequestFailed
 			request.ErrorCode = "worker_lost"
 			request.TerminalAt = &now
-			if err := tx.Model(&request).Updates(map[string]any{"status": request.Status, "error_code": request.ErrorCode, "completed_at": now, "terminal_at": now, "capability_expires_at": now.Add(30 * 24 * time.Hour), "active_key": nil}).Error; err != nil {
+			activeKey := privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
+			if err := tx.Model(&request).Updates(map[string]any{"status": request.Status, "error_code": request.ErrorCode, "finished_at": now.Unix(), "status_expires_at": now.Add(30 * 24 * time.Hour).Unix(), "active_key": activeKey}).Error; err != nil {
 				return err
 			}
 			return tx.Where("id = ?", request.ID).First(&request).Error
 		}
-		result := tx.Model(&PrivacyDataRequest{}).Where("id = ? AND status IN ?", request.ID, []string{PrivacyRequestQueued, PrivacyRequestProcess}).Updates(map[string]any{"status": PrivacyRequestProcess, "claimed_at": now, "claimed_by": worker, "attempts": gorm.Expr("attempts + 1")})
+		result := tx.Model(&PrivacyDataRequest{}).Where("id = ? AND status IN ?", request.ID, []string{PrivacyRequestQueued, PrivacyRequestProcess}).Updates(map[string]any{"status": PrivacyRequestProcess, "claimed_at": now.Unix(), "claimed_by": worker, "attempts": gorm.Expr("attempts + 1")})
 		if result.Error != nil || result.RowsAffected != 1 {
 			return ErrPrivacyRequest
 		}
@@ -370,8 +499,12 @@ func ReadEncryptedPrivacyExport(path, requestID string, key []byte) ([]byte, err
 // MarkPrivacyExportReady makes a completed export available for seven days.
 func MarkPrivacyExportReady(db *gorm.DB, requestID, filePath string, size int64, now time.Time) error {
 	now = now.UTC()
-	expires := now.Add(7 * 24 * time.Hour)
-	result := db.Model(&PrivacyDataRequest{}).Where("id = ? AND kind = ? AND status = ?", requestID, PrivacyRequestExport, PrivacyRequestProcess).Updates(map[string]any{"status": PrivacyRequestReady, "export_path": filePath, "export_size": size, "export_ready_at": now, "export_expires_at": expires, "completed_at": now, "terminal_at": now})
+	var request PrivacyDataRequest
+	if err := db.Where("id = ? AND kind = ? AND status = ?", requestID, PrivacyRequestExport, PrivacyRequestProcess).First(&request).Error; err != nil {
+		return fmt.Errorf("mark export ready: %w", ErrPrivacyRequest)
+	}
+	activeKey := privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
+	result := db.Model(&PrivacyDataRequest{}).Where("id = ? AND kind = ? AND status = ?", requestID, PrivacyRequestExport, PrivacyRequestProcess).Updates(map[string]any{"status": PrivacyRequestReady, "file_path": filePath, "file_size": size, "finished_at": now.Unix(), "active_key": activeKey})
 	if result.Error != nil || result.RowsAffected != 1 {
 		return fmt.Errorf("mark export ready: %w", ErrPrivacyRequest)
 	}
@@ -384,7 +517,12 @@ func MarkPrivacyRequestFailed(db *gorm.DB, requestID, code string, now time.Time
 		code = "processing_failed"
 	}
 	now = now.UTC()
-	result := db.Model(&PrivacyDataRequest{}).Where("id = ? AND status = ?", requestID, PrivacyRequestProcess).Updates(map[string]any{"status": PrivacyRequestFailed, "error_code": code, "completed_at": now, "terminal_at": now, "capability_expires_at": now.Add(30 * 24 * time.Hour), "active_key": nil})
+	var request PrivacyDataRequest
+	if err := db.Where("id = ? AND status = ?", requestID, PrivacyRequestProcess).First(&request).Error; err != nil {
+		return ErrPrivacyRequest
+	}
+	activeKey := privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
+	result := db.Model(&PrivacyDataRequest{}).Where("id = ? AND status = ?", requestID, PrivacyRequestProcess).Updates(map[string]any{"status": PrivacyRequestFailed, "error_code": code, "finished_at": now.Unix(), "status_expires_at": now.Add(30 * 24 * time.Hour).Unix(), "active_key": activeKey})
 	if result.Error != nil || result.RowsAffected != 1 {
 		return ErrPrivacyRequest
 	}
@@ -395,7 +533,7 @@ func MarkPrivacyRequestFailed(db *gorm.DB, requestID, code string, now time.Time
 func CleanupPrivacyRequests(db *gorm.DB, now time.Time) error {
 	now = now.UTC()
 	var expired []PrivacyDataRequest
-	if err := db.Where("status = ? AND export_expires_at <= ?", PrivacyRequestReady, now).Find(&expired).Error; err != nil {
+	if err := db.Where("status = ? AND finished_at <= ?", PrivacyRequestReady, now.Add(-7*24*time.Hour).Unix()).Find(&expired).Error; err != nil {
 		return err
 	}
 	for _, request := range expired {
@@ -404,11 +542,12 @@ func CleanupPrivacyRequests(db *gorm.DB, now time.Time) error {
 				return err
 			}
 		}
-		if err := db.Model(&request).Updates(map[string]any{"status": PrivacyRequestExpired, "export_path": "", "active_key": nil}).Error; err != nil {
+		activeKey := privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
+		if err := db.Model(&request).Updates(map[string]any{"status": PrivacyRequestExpired, "file_path": "", "finished_at": now.Unix(), "status_expires_at": now.Add(30 * 24 * time.Hour).Unix(), "active_key": activeKey}).Error; err != nil {
 			return err
 		}
 	}
-	return db.Where("terminal_at < ?", now.Add(-30*24*time.Hour)).Delete(&PrivacyDataRequest{}).Error
+	return db.Where("status IN ? AND finished_at < ?", []string{PrivacyRequestComplete, PrivacyRequestFailed, PrivacyRequestCancelled, PrivacyRequestExpired}, now.Add(-30*24*time.Hour).Unix()).Delete(&PrivacyDataRequest{}).Error
 }
 
 func isUUID(value string) bool {
@@ -608,7 +747,7 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 	avatarOwnerID := uint(0)
 	err := db.Transaction(func(tx *gorm.DB) error {
 		var request PrivacyDataRequest
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND kind = ? AND status = ? AND not_before <= ?", requestID, PrivacyRequestDeletion, PrivacyRequestProcess, now).First(&request).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND kind = ? AND status = ? AND run_after <= ?", requestID, PrivacyRequestDeletion, PrivacyRequestProcess, now.Unix()).First(&request).Error; err != nil {
 			return ErrPrivacyRequest
 		}
 		var owned int64
@@ -1153,9 +1292,10 @@ func completePrivacyDeletionRequest(tx *gorm.DB, requestID string, now time.Time
 	if err := tx.Where("id = ? AND kind = ? AND status = ?", requestID, PrivacyRequestDeletion, PrivacyRequestProcess).First(&request).Error; err != nil {
 		return err
 	}
+	activeKey := privacyRequestTerminalKey(request.SubjectID, request.Kind, request.ID)
 	result := tx.Model(&PrivacyDataRequest{}).Where("id = ? AND status = ?", requestID, PrivacyRequestProcess).Updates(map[string]any{
-		"user_id": 0, "status": PrivacyRequestComplete, "completed_at": now, "terminal_at": now,
-		"capability_expires_at": now.Add(30 * 24 * time.Hour), "active_key": nil,
+		"user_id": nil, "status": PrivacyRequestComplete, "finished_at": now.Unix(),
+		"status_expires_at": now.Add(30 * 24 * time.Hour).Unix(), "active_key": activeKey,
 	})
 	if result.Error != nil || result.RowsAffected != 1 {
 		return ErrPrivacyRequest

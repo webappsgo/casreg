@@ -65,8 +65,9 @@ authentication back to the client. See [Integrations](integrations.md) and
 
 Configure `web.cors` with the intended browser origins and
 `server.trusted_proxies` only for trusted proxy addresses. Do not trust
-forwarded headers from arbitrary clients. The server binds to `0.0.0.0` by
-default; firewall or proxy it as appropriate.
+forwarded headers from arbitrary clients. The server binds to `[::]` by
+default, accepting IPv4 through dual-stack where supported; it falls back to
+`0.0.0.0` when IPv6 is unavailable. Firewall or proxy it as appropriate.
 
 Browser state-changing requests use CSRF tokens and same-site cookies. When a
 request supplies an `Origin`, the server checks it against its own configured

@@ -49,7 +49,6 @@ func TestDownloadUserDataExportRequiresReadyUnexpiredOwnedRequest(t *testing.T) 
 	cfg := &config.Config{}
 	cfg.Security.EncryptionKey = base64.StdEncoding.EncodeToString(key)
 	readyExpiry := time.Now().UTC().Add(time.Hour)
-	readyAt := time.Now().UTC().Add(-time.Minute)
 	root := t.TempDir()
 
 	makeRequest := func(userID uint, status string, expiry *time.Time, payload string) model.PrivacyDataRequest {
@@ -61,8 +60,8 @@ func TestDownloadUserDataExportRequiresReadyUnexpiredOwnedRequest(t *testing.T) 
 		}
 		request.ExportPath = path
 		request.ExportSize = size
-		request.ExportReadyAt = &readyAt
-		request.ExportExpiresAt = expiry
+		readyAt := expiry.Add(-7 * 24 * time.Hour)
+		request.CompletedAt = &readyAt
 		if err := db.Save(&request).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -108,7 +107,8 @@ func TestDownloadUserDataExportDoesNotExposeInvalidCiphertext(t *testing.T) {
 		t.Fatal(err)
 	}
 	expires := time.Now().UTC().Add(time.Hour)
-	request := model.PrivacyDataRequest{ID: uuid.NewString(), UserID: user.ID, SubjectID: uuid.NewString(), Kind: model.PrivacyRequestExport, Status: model.PrivacyRequestReady, CreatedAt: time.Now().UTC(), ExportExpiresAt: &expires, ExportPath: t.TempDir() + "/placeholder.enc"}
+	readyAt := expires.Add(-7 * 24 * time.Hour)
+	request := model.PrivacyDataRequest{ID: uuid.NewString(), UserID: user.ID, SubjectID: uuid.NewString(), Kind: model.PrivacyRequestExport, Status: model.PrivacyRequestReady, CreatedAt: time.Now().UTC(), CompletedAt: &readyAt, ExportPath: t.TempDir() + "/placeholder.enc"}
 	request.ExportPath = strings.TrimSuffix(request.ExportPath, "placeholder.enc") + request.ID + ".enc"
 	if err := db.Create(&request).Error; err != nil {
 		t.Fatal(err)

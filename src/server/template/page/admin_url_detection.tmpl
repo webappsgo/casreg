@@ -1,23 +1,26 @@
 {{define "content"}}
 <div class="container container-lg">
-  <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
-  <header class="page-header"><h1 class="page-title">{{.Title}}</h1><p class="page-lead">{{.Description}}</p></header>
+  <header class="page-header">
+    <h1 class="page-title">{{.Title}}</h1>
+    <p class="page-lead">{{.Description}}</p>
+    <nav aria-label="{{t .Language "admin.pages.breadcrumb"}}"><ol><li><a href="{{path $ (printf "/server/%v" .AdminPath)}}">{{t .Language "admin.shell.overview"}}</a></li><li aria-current="page">{{.Title}}</li></ol></nav>
+  </header>
   {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
   <section class="section-card" aria-labelledby="domains-heading">
-    <h2 id="domains-heading">Configured domains</h2>
-    {{if .Domains}}<ul>{{range .Domains}}<li><code>{{.}}</code></li>{{end}}</ul>{{else}}<p>No valid DOMAIN entries are configured.</p>{{end}}
-    {{if .Wildcard}}<p>Inferred wildcard: <code>{{.Wildcard}}</code></p>{{end}}
+    <h2 id="domains-heading">{{t .Language "admin.url_detection.configured_domains"}}</h2>
+    {{if .Domains}}<ul>{{range .Domains}}<li><code>{{.}}</code></li>{{end}}</ul>{{else}}<p>{{t .Language "admin.url_detection.no_domains"}}</p>{{end}}
+    {{if .Wildcard}}<p>{{t .Language "admin.url_detection.inferred_wildcard"}} <code>{{.Wildcard}}</code></p>{{end}}
   </section>
   <section class="section-card" aria-labelledby="settings-heading">
-    <h2 id="settings-heading">URL settings</h2>
+    <h2 id="settings-heading">{{t .Language "admin.url_detection.settings"}}</h2>
     <form method="post" action="{{path $ (printf "/server/%v/url" .AdminPath)}}">
       <input type="hidden" name="csrf_token" value="{{.CSRF}}">
-      <input type="hidden" name="learning" value="0"><label><input type="checkbox" name="learning" value="1"{{if .Learning}} checked{{end}}> Learn trusted-proxy domain patterns</label>
-      <label for="url-min-samples">Minimum samples</label><input id="url-min-samples" name="min_samples" type="number" min="1" value="{{.MinSamples}}" required>
-      <label for="url-sample-window">Sample window</label><input id="url-sample-window" name="sample_window" type="text" value="{{.SampleWindow}}" required>
-      <input type="hidden" name="log_changes" value="0"><label><input type="checkbox" name="log_changes" value="1"{{if .LogChanges}} checked{{end}}> Log detected domain changes</label>
-      <input type="hidden" name="live_reload" value="0"><label><input type="checkbox" name="live_reload" value="1"{{if .LiveReload}} checked{{end}}> Apply detections without restarting</label>
-      <label for="public-origin">Public origin for activation links</label><input id="public-origin" name="public_origin" type="url" value="{{.PublicOrigin}}" placeholder="https://registry.example">
+      <input type="hidden" name="learning" value="0"><label><input type="checkbox" name="learning" value="1"{{if .Learning}} checked{{end}}> {{t .Language "admin.url_detection.learn_domains"}}</label>
+      <label for="url-min-samples">{{t .Language "admin.url_detection.min_samples"}}</label><input id="url-min-samples" name="min_samples" type="number" min="1" value="{{.MinSamples}}" required>
+      <label for="url-sample-window">{{t .Language "admin.url_detection.sample_window"}}</label><input id="url-sample-window" name="sample_window" type="text" value="{{.SampleWindow}}" required>
+      <input type="hidden" name="log_changes" value="0"><label><input type="checkbox" name="log_changes" value="1"{{if .LogChanges}} checked{{end}}> {{t .Language "admin.url_detection.log_changes"}}</label>
+      <input type="hidden" name="live_reload" value="0"><label><input type="checkbox" name="live_reload" value="1"{{if .LiveReload}} checked{{end}}> {{t .Language "admin.url_detection.live_reload"}}</label>
+      <label for="public-origin">{{t .Language "admin.url_detection.public_origin"}}</label><input id="public-origin" name="public_origin" type="url" value="{{.PublicOrigin}}" placeholder="https://registry.example">
       <button class="btn btn-primary" type="submit" data-loading-text='{{t $.Language "common.loading_submit"}}'>{{t .Language "admin.metrics.save"}}</button>
     </form>
   </section>

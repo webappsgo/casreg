@@ -60,7 +60,7 @@ func PrivacyOwnershipRegistry() []PrivacyOwnershipEntry {
 		{Table: "breach_notifications", Store: PrivacyStoreUsers, OwnerColumn: "user_id", CleanupAction: "delete_rows"},
 		{Table: "registries", Store: PrivacyStoreUsers, OwnerColumn: "owner_id", CleanupAction: "delete_user_owned_registry_tree"},
 		{Table: "privacy_subjects", Store: PrivacyStoreUsers, OwnerColumn: "user_id", CleanupAction: "delete_subject_mapping"},
-		{Table: "privacy_data_requests", Store: PrivacyStoreUsers, OwnerColumn: "user_id", CleanupAction: "expire_terminal_request_metadata"},
+		{Table: "privacy_requests", Store: PrivacyStoreUsers, OwnerColumn: "user_id", CleanupAction: "expire_terminal_request_metadata"},
 		{Table: "privacy_deletion_outbox", Store: PrivacyStoreUsers, OwnerColumn: "request_id", CleanupAction: "drain_before_request_completion"},
 		{Table: "audit_logs", Store: PrivacyStoreServer, OwnerColumn: "user_id", Exemption: "Append-only audit chain is retained with opaque subject references; it is not account content and never stores direct identifiers for user events."},
 		{Table: "external_identities", Store: PrivacyStoreServer, OwnerColumn: "account_id", CleanupAction: "outbox:delete_external_identity_account_type_user"},

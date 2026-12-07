@@ -368,7 +368,7 @@ func complianceEncryptionKeyValid(value string, version int) bool {
 
 func complianceEvidenceKey(check string) string {
 	return map[string]string{
-		"consent": "server.privacy.consent", "data_export": "server.users.enabled+privacy_data_requests", "data_deletion": "server.users.enabled+privacy_data_requests",
+		"consent": "server.privacy.consent", "data_export": "server.users.enabled+privacy_requests", "data_deletion": "server.users.enabled+privacy_requests",
 		"consent_tracking": "user_consents+audit_logs", "dpo_contact": "server.contact.dpo.email", "encryption": "server.security.encryption_key+encryption_key_version",
 		"audit_log": "audit_logs", "access_control": "server.users.enabled", "cve_update": "server.scheduler.tasks.cve_update.enabled", "availability": "server.api_version",
 		"password_policy": "server.security.password", "data_sale_notice": "server.privacy.data.sold", "identity_verification": "server.users.registration.require_email_verification",

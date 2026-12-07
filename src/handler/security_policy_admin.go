@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/webappsgo/casreg/src/common/i18n"
 	"github.com/webappsgo/casreg/src/config"
 	"github.com/webappsgo/casreg/src/middleware"
 	"github.com/webappsgo/casreg/src/model"
@@ -73,7 +74,7 @@ func SecurityPolicyAdminPage(cfg *config.Config, db *gorm.DB, assets fs.FS) http
 		if strings.TrimSpace(policy) == "" {
 			policy = defaultSecurityPolicy(cfg.Application.Name)
 		}
-		view := securityPolicyPageView{adminPageView: newAdminPageView(cfg, r, admin, "Security disclosure policy"), Policy: policy}
+		view := securityPolicyPageView{adminPageView: newAdminPageView(cfg, r, admin, i18n.Translate(requestLanguage(r), "admin.security_policy.title")), Policy: policy}
 		if err := loadAdminPreferences(db, admin, &view.adminPageView); err != nil {
 			http.Error(w, "Administration preferences are unavailable", http.StatusInternalServerError)
 			return
