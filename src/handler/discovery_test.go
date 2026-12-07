@@ -49,6 +49,17 @@ func TestDiscoverPublicIPsFailsWithoutValidLookupOrIPv6Fallback(t *testing.T) {
 	}
 }
 
+func TestDiscoverPublicIPsRejectsLinkLocalIPv6Fallback(t *testing.T) {
+	for _, fallback := range []string{"fe80::1", "::"} {
+		t.Run(fallback, func(t *testing.T) {
+			ips, err := discoverPublicIPsWithLookup(func(string, string) net.IP { return nil }, func() net.IP { return net.ParseIP(fallback) })
+			if err == nil || len(ips) != 0 {
+				t.Fatalf("link-local or unspecified IPv6 fallback = %v, %v; want no discovered address", ips, err)
+			}
+		})
+	}
+}
+
 func TestAutodiscoverReturnsPublicClientMetadata(t *testing.T) {
 	cfg := &config.Config{Version: "1.2.3", Application: config.ApplicationConfig{Name: "casreg"}, Server: config.ServerConfig{APIVersion: "v2", PublicOrigin: "https://registry.example.com"}}
 	request := httptest.NewRequest(http.MethodGet, "https://registry.example.com/api/autodiscover", nil)

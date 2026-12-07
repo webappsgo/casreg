@@ -165,7 +165,7 @@ func localGlobalIPv6() net.IP {
 			case *net.IPAddr:
 				ip = value.IP
 			}
-			if ip != nil && ip.To4() == nil && ip.IsGlobalUnicast() && !isUniqueLocalIPv6(ip) {
+			if ip != nil && ip.To4() == nil && ip.IsGlobalUnicast() && !ip.IsLinkLocalUnicast() && !ip.IsUnspecified() && !isUniqueLocalIPv6(ip) {
 				return ip
 			}
 		}

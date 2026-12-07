@@ -171,7 +171,7 @@ values are resolved from the environment on each load. Defaults include:
 | Listen address | `0.0.0.0` with a random available HTTP port from 64000–64999 outside application containers; `server.port` also accepts an HTTP,HTTPS pair |
 | API version | `v1` |
 | Admin path | `administration` |
-| Database | SQLite at `{DATABASE_DIR}/server.db`, defaulting to `{DATA_DIR}/db/server.db` |
+| Database | SQLite at `{DATABASE_DIR}/server.db`, defaulting to `{DATA_DIR}/db/server.db`; the standard Docker image sets `DATABASE_DIR=/data/db/sqlite` |
 | Blob storage | Local filesystem at `{DATA_DIR}/storage` |
 
 The complete current settings and environment variables are in the

@@ -122,6 +122,15 @@ Directory variables read at every start are `CONFIG_DIR`, `DATA_DIR`,
 `LOG_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, and `CACHE_DIR`; flags override them
 where a corresponding flag exists.
 
+The standard Docker entrypoint defaults `DATA_DIR` to `/data/casreg`,
+`CACHE_DIR` to `/data/casreg/cache`, `LOG_DIR` to `/data/log/casreg`,
+`DATABASE_DIR` to `/data/db/sqlite`, and `BACKUP_DIR` to
+`/data/backups/casreg`. The all-in-one entrypoint uses the same data, cache,
+log, and backup paths, defaults `CONFIG_DIR` to `/config/casreg`, and stores
+its PostgreSQL data in `/data/db/postgres`; it sets `DATABASE_URL` to use that
+database rather than SQLite. Each value can be overridden in the container
+environment.
+
 ### Command-scoped variables
 
 | Variable | Read by | Purpose |

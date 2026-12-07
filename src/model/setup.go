@@ -13,17 +13,20 @@ import (
 	"gorm.io/gorm"
 )
 
-// EnsureSetupToken creates the one-time web setup token while no administrator exists.
+// EnsureSetupToken creates the one-time web setup token while no primary administrator exists.
 func EnsureSetupToken(db *gorm.DB, configDir string) (string, error) {
+	path := filepath.Join(configDir, "setup_token.txt")
 	var count int64
-	if err := db.Model(&ServerAdmin{}).Count(&count).Error; err != nil {
-		return "", fmt.Errorf("count administrators: %w", err)
+	if err := db.Model(&ServerAdmin{}).Where("is_primary = ?", true).Count(&count).Error; err != nil {
+		return "", fmt.Errorf("count primary administrators: %w", err)
 	}
 	if count > 0 {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("remove setup token after setup completed: %w", err)
+		}
 		return "", nil
 	}
 
-	path := filepath.Join(configDir, "setup_token.txt")
 	if _, err := os.Stat(path); err == nil {
 		return "", nil
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -78,8 +81,8 @@ func ValidateSetupToken(configDir, token string) error {
 // RotateSetupToken replaces a pending setup-token hash and returns the new token once.
 func RotateSetupToken(db *gorm.DB, configDir string) (string, error) {
 	var count int64
-	if err := db.Model(&ServerAdmin{}).Count(&count).Error; err != nil {
-		return "", fmt.Errorf("count administrators: %w", err)
+	if err := db.Model(&ServerAdmin{}).Where("is_primary = ?", true).Count(&count).Error; err != nil {
+		return "", fmt.Errorf("count primary administrators: %w", err)
 	}
 	if count != 0 {
 		return "", errors.New("setup is already complete")
@@ -127,8 +130,8 @@ func RotateSetupToken(db *gorm.DB, configDir string) (string, error) {
 	if err := replaceSetupTokenFile(temporaryPath, path); err != nil {
 		return "", fmt.Errorf("activate replacement setup token: %w", err)
 	}
-	if err := db.Model(&ServerAdmin{}).Count(&count).Error; err != nil {
-		return "", fmt.Errorf("recheck administrators after token rotation: %w", err)
+	if err := db.Model(&ServerAdmin{}).Where("is_primary = ?", true).Count(&count).Error; err != nil {
+		return "", fmt.Errorf("recheck primary administrators after token rotation: %w", err)
 	}
 	if count != 0 {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {

@@ -22,15 +22,16 @@ import (
 )
 
 const (
-	PrivacyRequestExport    = "export"
-	PrivacyRequestDeletion  = "delete"
-	PrivacyRequestQueued    = "queued"
-	PrivacyRequestProcess   = "processing"
-	PrivacyRequestReady     = "ready"
-	PrivacyRequestFailed    = "failed"
-	PrivacyRequestExpired   = "expired"
-	PrivacyRequestComplete  = "completed"
-	PrivacyRequestCancelled = "cancelled"
+	PrivacyRequestExport           = "export"
+	PrivacyRequestDeletion         = "delete"
+	PrivacyRequestQueued           = "queued"
+	PrivacyRequestProcess          = "processing"
+	PrivacyRequestReady            = "ready"
+	PrivacyRequestFailed           = "failed"
+	PrivacyRequestExpired          = "expired"
+	PrivacyRequestComplete         = "completed"
+	PrivacyRequestCancelled        = "cancelled"
+	privacyDeletionOutboxBatchSize = 32
 )
 
 var ErrPrivacyRequest = errors.New("privacy request is unavailable")
@@ -60,6 +61,38 @@ type PrivacyDataRequest struct {
 	ActiveKey           *string    `gorm:"uniqueIndex" json:"-"`
 }
 
+// PrivacySubject maps one opaque subject reference to its account until deletion.
+type PrivacySubject struct {
+	SubjectRef string `gorm:"primaryKey;column:subject_ref;size:36"`
+	UserID     uint   `gorm:"not null;uniqueIndex;column:user_id"`
+	CreatedAt  int64  `gorm:"not null;column:created_at"`
+}
+
+type PrivacyDeletionOutbox struct {
+	ID        string `gorm:"primaryKey;size:36"`
+	RequestID string `gorm:"not null;index:idx_privacy_deletion_outbox_request"`
+	Action    string `gorm:"not null;size:64"`
+	Payload   string `gorm:"not null;type:text"`
+	Status    string `gorm:"not null;size:16;index:idx_privacy_deletion_outbox_claim"`
+	Attempts  int    `gorm:"not null;default:0"`
+	RunAfter  int64  `gorm:"not null;index:idx_privacy_deletion_outbox_claim"`
+	ClaimedAt int64
+	ClaimedBy string `gorm:"size:128"`
+	ErrorCode string `gorm:"size:64"`
+	CreatedAt int64  `gorm:"not null"`
+	UpdatedAt int64  `gorm:"not null"`
+}
+
+func (PrivacyDeletionOutbox) TableName() string { return "privacy_deletion_outbox" }
+
+type privacyAvatarCleanup struct {
+	OwnerID uint   `json:"owner_id"`
+	Files   string `json:"files"`
+}
+
+// TableName pins the subject mapping to the users database schema.
+func (PrivacySubject) TableName() string { return "privacy_subjects" }
+
 // CreatePrivacyDataRequest creates or returns the active request for this owner and kind.
 func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Time) (PrivacyDataRequest, string, bool, error) {
 	if userID == 0 || kind != PrivacyRequestExport && kind != PrivacyRequestDeletion {
@@ -77,7 +110,10 @@ func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Ti
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		subjectID := uuid.NewString()
+		subjectID, err := privacySubjectForUser(tx, userID, now)
+		if err != nil {
+			return err
+		}
 		activeKey := privacyRequestActiveKey(userID, kind)
 		request = PrivacyDataRequest{ID: uuid.NewString(), UserID: userID, SubjectID: subjectID, Kind: kind, Status: PrivacyRequestQueued, CreatedAt: now, ActiveKey: &activeKey}
 		if kind == PrivacyRequestDeletion {
@@ -106,6 +142,25 @@ func CreatePrivacyDataRequest(db *gorm.DB, userID uint, kind string, now time.Ti
 		return PrivacyDataRequest{}, "", false, err
 	}
 	return request, capability, created, nil
+}
+
+func privacySubjectForUser(tx *gorm.DB, userID uint, now time.Time) (string, error) {
+	var subject PrivacySubject
+	err := tx.Where("user_id = ?", userID).First(&subject).Error
+	if err == nil {
+		return subject.SubjectRef, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", err
+	}
+	subject = PrivacySubject{SubjectRef: uuid.NewString(), UserID: userID, CreatedAt: now.Unix()}
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&subject).Error; err != nil {
+		return "", err
+	}
+	if err := tx.Where("user_id = ?", userID).First(&subject).Error; err != nil {
+		return "", err
+	}
+	return subject.SubjectRef, nil
 }
 
 func privacyRequestActiveKey(userID uint, kind string) string {
@@ -186,7 +241,11 @@ func ClaimPrivacyDataRequest(db *gorm.DB, worker string, now time.Time) (Privacy
 	err := db.Transaction(func(tx *gorm.DB) error {
 		query := tx.Where("status = ? AND (not_before IS NULL OR not_before <= ?)", PrivacyRequestQueued, now).Order("created_at ASC").First(&request)
 		if errors.Is(query.Error, gorm.ErrRecordNotFound) {
-			query = tx.Where("status = ? AND claimed_at < ?", PrivacyRequestProcess, now.Add(-15*time.Minute)).Order("claimed_at ASC").First(&request)
+			query = tx.Where("status = ? AND claimed_at < ?", PrivacyRequestProcess, now.Add(-15*time.Minute)).Order("claimed_at ASC")
+			if tx.Migrator().HasTable(&PrivacyDeletionOutbox{}) {
+				query = query.Where("id NOT IN (?)", tx.Model(&PrivacyDeletionOutbox{}).Select("request_id"))
+			}
+			query = query.First(&request)
 		}
 		if query.Error != nil {
 			return query.Error
@@ -899,29 +958,217 @@ func ProcessPrivacyDeletion(db *gorm.DB, requestID string, now time.Time, cleanu
 		if err := unscoped().Where("user_id = ?", request.UserID).Delete(&IssueComment{}).Error; err != nil {
 			return err
 		}
+		if err := deleteRegisteredPrivacyRows(unscoped(), request.UserID); err != nil {
+			return err
+		}
 		if err := unscoped().Delete(&user).Error; err != nil {
 			return err
 		}
-		if err := unscoped().Model(&PrivacyDataRequest{}).Where("id = ?", request.ID).Updates(map[string]any{"user_id": 0, "status": PrivacyRequestComplete, "completed_at": now, "terminal_at": now, "capability_expires_at": now.Add(30 * 24 * time.Hour), "active_key": nil}).Error; err != nil {
+		if err := unscoped().Where("user_id = ?", request.UserID).Delete(&PrivacySubject{}).Error; err != nil {
 			return err
 		}
-		if err := unscoped().Create(&AuditLog{ActorKind: "system", Action: "compliance.data_deletion_completed", EntityType: "privacy_request", EntityName: request.ID, Description: fmt.Sprintf("subject_id=%s request_id=%s state=%s deleted_accounts=1 anonymized_records=0", request.SubjectID, request.ID, PrivacyRequestComplete), Severity: AuditSeverityInfo, Category: AuditCategoryCompliance}).Error; err != nil {
-			return err
+		if avatarFiles != "" && avatarFiles != "{}" {
+			payload, err := json.Marshal(privacyAvatarCleanup{OwnerID: avatarOwnerID, Files: avatarFiles})
+			if err != nil {
+				return err
+			}
+			outbox := PrivacyDeletionOutbox{
+				ID: uuid.NewString(), RequestID: request.ID, Action: "avatar_cleanup",
+				Payload: string(payload), Status: "queued", RunAfter: now.Unix(),
+				CreatedAt: now.Unix(), UpdatedAt: now.Unix(),
+			}
+			if err := unscoped().Create(&outbox).Error; err != nil {
+				return err
+			}
+			return nil
 		}
-		return nil
+		return completePrivacyDeletionRequest(unscoped(), request.ID, now)
 	})
 	if err != nil {
 		_ = MarkPrivacyRequestFailed(db, requestID, "deletion_failed", now)
 		return err
 	}
-	if cleanupAvatar != nil && avatarFiles != "" && avatarFiles != "{}" {
-		return cleanupAvatar(avatarOwnerID, avatarFiles)
+	if avatarFiles == "" || avatarFiles == "{}" {
+		return nil
+	}
+	_, err = DrainPrivacyDeletionOutbox(db, requestID, "privacy-request", now, cleanupAvatar)
+	return err
+}
+
+func deleteRegisteredPrivacyRows(tx *gorm.DB, userID uint) error {
+	for _, entry := range PrivacyOwnershipRegistry() {
+		if entry.Store != PrivacyStoreUsers {
+			continue
+		}
+		if entry.Exemption != "" {
+			continue
+		}
+		if err := deleteRegisteredPrivacyRow(tx, userID, entry); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
+func deleteRegisteredPrivacyRow(tx *gorm.DB, userID uint, entry PrivacyOwnershipEntry) error {
+	if !tx.Migrator().HasTable(entry.Table) || !tx.Migrator().HasColumn(entry.Table, entry.OwnerColumn) {
+		return nil
+	}
+	query := tx.Session(&gorm.Session{NewDB: true}).Table(entry.Table).Where(clause.Eq{Column: clause.Column{Name: entry.OwnerColumn}, Value: userID})
+	switch entry.CleanupAction {
+	case "delete_rows", "delete_membership_rows", "delete_participant_rows", "delete_ticket_rows", "delete_ticket_comment_rows":
+		if err := query.Delete(map[string]any{}).Error; err != nil {
+			return fmt.Errorf("delete registered privacy table %s: %w", entry.Table, err)
+		}
+		return nil
+	case "delete_user_type_rows", "delete_completed_user_transactions":
+		if !tx.Migrator().HasColumn(entry.Table, "user_type") {
+			return fmt.Errorf("privacy registry action %q requires %s.user_type", entry.CleanupAction, entry.Table)
+		}
+		query = query.Where(clause.Eq{Column: clause.Column{Name: "user_type"}, Value: "user"})
+		if err := query.Delete(map[string]any{}).Error; err != nil {
+			return fmt.Errorf("delete registered privacy table %s: %w", entry.Table, err)
+		}
+		return nil
+	case "delete_personal_responses":
+		if !tx.Migrator().HasColumn(entry.Table, "scope") {
+			return fmt.Errorf("privacy registry action %q requires %s.scope", entry.CleanupAction, entry.Table)
+		}
+		query = query.Where(clause.Eq{Column: clause.Column{Name: "scope"}, Value: "personal"})
+		if err := query.Delete(map[string]any{}).Error; err != nil {
+			return fmt.Errorf("delete registered privacy table %s: %w", entry.Table, err)
+		}
+		return nil
+	case "delete_user_row", "delete_user_owned_registry_tree", "delete_subject_mapping":
+		return nil
+	case "expire_terminal_request_metadata", "drain_before_request_completion", "delete_attachment_files":
+		return nil
+	case "outbox:delete_external_identity_account_type_user", "anonymize_or_delete_owned_issue", "delete_authored_article":
+		return nil
+	default:
+		return fmt.Errorf("privacy registry action %q is not implemented", entry.CleanupAction)
+	}
+}
+
+// DrainPrivacyDeletionOutbox retries external cleanup idempotently before completing deletion.
+func DrainPrivacyDeletionOutbox(db *gorm.DB, requestID, worker string, now time.Time, cleanupAvatar func(uint, string) error) (bool, error) {
+	if db == nil {
+		return false, ErrPrivacyRequest
+	}
+	if !db.Migrator().HasTable(&PrivacyDeletionOutbox{}) {
+		return false, nil
+	}
+	now = now.UTC()
+	handled := false
+	for processed := 0; processed < privacyDeletionOutboxBatchSize; processed++ {
+		var outbox PrivacyDeletionOutbox
+		claimErr := db.Transaction(func(tx *gorm.DB) error {
+			query := tx.Where("(status = ? AND run_after <= ?) OR (status = ? AND claimed_at < ?)", "queued", now.Unix(), "processing", now.Add(-15*time.Minute).Unix())
+			if requestID != "" {
+				query = query.Where("request_id = ?", requestID)
+			}
+			if err := query.Order("created_at ASC, id ASC").First(&outbox).Error; err != nil {
+				return err
+			}
+			result := tx.Model(&PrivacyDeletionOutbox{}).Where("id = ? AND ((status = ? AND run_after <= ?) OR (status = ? AND claimed_at < ?))", outbox.ID, "queued", now.Unix(), "processing", now.Add(-15*time.Minute).Unix()).Updates(map[string]any{"status": "processing", "claimed_at": now.Unix(), "claimed_by": worker, "updated_at": now.Unix()})
+			if result.Error != nil || result.RowsAffected != 1 {
+				return ErrPrivacyRequest
+			}
+			return nil
+		})
+		if errors.Is(claimErr, gorm.ErrRecordNotFound) {
+			break
+		}
+		if claimErr != nil {
+			return handled, claimErr
+		}
+		handled = true
+		var payload privacyAvatarCleanup
+		if outbox.Action != "avatar_cleanup" || json.Unmarshal([]byte(outbox.Payload), &payload) != nil || payload.OwnerID == 0 || payload.Files == "" {
+			if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "invalid_cleanup_payload"); err != nil {
+				return handled, err
+			}
+			return handled, ErrPrivacyRequest
+		}
+		if cleanupAvatar == nil {
+			if err := retryPrivacyDeletionOutbox(db, outbox.ID, now, "external_cleanup_unavailable"); err != nil {
+				return handled, err
+			}
+			return handled, errors.New("privacy external cleanup unavailable")
+		}
+		if err := cleanupAvatar(payload.OwnerID, payload.Files); err != nil {
+			if updateErr := retryPrivacyDeletionOutbox(db, outbox.ID, now, "external_cleanup_failed"); updateErr != nil {
+				return handled, updateErr
+			}
+			return handled, errors.New("privacy external cleanup failed")
+		}
+		if err := db.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Where("id = ? AND status = ?", outbox.ID, "processing").Delete(&PrivacyDeletionOutbox{}).Error; err != nil {
+				return err
+			}
+			var remaining int64
+			if err := tx.Model(&PrivacyDeletionOutbox{}).Where("request_id = ?", outbox.RequestID).Count(&remaining).Error; err != nil {
+				return err
+			}
+			if remaining != 0 {
+				return nil
+			}
+			var userID uint
+			if err := tx.Model(&PrivacyDataRequest{}).Select("user_id").Where("id = ? AND status = ?", outbox.RequestID, PrivacyRequestProcess).Scan(&userID).Error; err != nil {
+				return err
+			}
+			var userCount int64
+			if err := tx.Model(&User{}).Where("id = ?", userID).Count(&userCount).Error; err != nil {
+				return err
+			}
+			if userCount != 0 {
+				return nil
+			}
+			return completePrivacyDeletionRequest(tx, outbox.RequestID, now)
+		}); err != nil {
+			return handled, err
+		}
+	}
+	return handled, nil
+}
+
+func retryPrivacyDeletionOutbox(db *gorm.DB, outboxID string, now time.Time, code string) error {
+	var outbox PrivacyDeletionOutbox
+	if err := db.First(&outbox, "id = ?", outboxID).Error; err != nil {
+		return err
+	}
+	attempts := outbox.Attempts + 1
+	backoff := time.Minute * time.Duration(1<<min(attempts-1, 10))
+	if backoff > 24*time.Hour {
+		backoff = 24 * time.Hour
+	}
+	return db.Model(&PrivacyDeletionOutbox{}).Where("id = ?", outboxID).Updates(map[string]any{
+		"status": "queued", "attempts": attempts, "run_after": now.UTC().Add(backoff).Unix(),
+		"claimed_at": 0, "claimed_by": "", "error_code": code, "updated_at": now.UTC().Unix(),
+	}).Error
+}
+
+func completePrivacyDeletionRequest(tx *gorm.DB, requestID string, now time.Time) error {
+	var request PrivacyDataRequest
+	if err := tx.Where("id = ? AND kind = ? AND status = ?", requestID, PrivacyRequestDeletion, PrivacyRequestProcess).First(&request).Error; err != nil {
+		return err
+	}
+	result := tx.Model(&PrivacyDataRequest{}).Where("id = ? AND status = ?", requestID, PrivacyRequestProcess).Updates(map[string]any{
+		"user_id": 0, "status": PrivacyRequestComplete, "completed_at": now, "terminal_at": now,
+		"capability_expires_at": now.Add(30 * 24 * time.Hour), "active_key": nil,
+	})
+	if result.Error != nil || result.RowsAffected != 1 {
+		return ErrPrivacyRequest
+	}
+	return tx.Create(&AuditLog{ActorKind: "system", Action: "compliance.data_deletion_completed", EntityType: "privacy_request", EntityName: request.ID, Description: fmt.Sprintf("subject_id=%s request_id=%s state=%s deleted_accounts=1 anonymized_records=0", request.SubjectID, request.ID, PrivacyRequestComplete), Severity: AuditSeverityInfo, Category: AuditCategoryCompliance}).Error
+}
+
 // RunPrivacyRequest claims and executes one eligible request.
 func RunPrivacyRequest(db *gorm.DB, exportRoot string, encryptionKey []byte, worker string, now time.Time, readAvatar func(uint, string) (map[string]string, error), cleanupAvatar func(uint, string) error) (bool, error) {
+	handled, err := DrainPrivacyDeletionOutbox(db, "", worker, now, cleanupAvatar)
+	if err != nil || handled {
+		return handled, err
+	}
 	request, err := ClaimPrivacyDataRequest(db, worker, now)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return false, nil

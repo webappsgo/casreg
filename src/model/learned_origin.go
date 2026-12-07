@@ -19,7 +19,7 @@ const learnedOriginWriteInterval = time.Minute
 
 type LearnedOrigin struct {
 	Host       string `gorm:"primaryKey;size:260"`
-	Scheme     string `gorm:"not null;default:'';size:8"`
+	Scheme     string `gorm:"not null;default:https;size:8;check:scheme IN ('http','https')"`
 	FirstSeen  int64  `gorm:"not null"`
 	ObservedAt int64  `gorm:"not null;index"`
 	Source     string `gorm:"not null;default:trusted_proxy;size:32"`
@@ -67,8 +67,8 @@ func RecordLearnedOrigin(db *gorm.DB, value string, observed time.Time, schemes 
 		observed = time.Now().UTC()
 	}
 	stamp := observed.UTC().Unix()
-	scheme := ""
-	if len(schemes) > 0 {
+	scheme := "https"
+	if len(schemes) > 0 && strings.TrimSpace(schemes[0]) != "" {
 		scheme = strings.ToLower(strings.TrimSpace(schemes[0]))
 		if scheme != "http" && scheme != "https" {
 			return false, errors.New("invalid learned origin scheme")

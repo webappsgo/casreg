@@ -32,7 +32,9 @@ required verification are complete.
   checksum verification, protected replacement, and re-exec. The pending
   first-run setup token can now be rotated only by an elevated operator on an
   interactive TTY; its owner-only hash is atomically replaced, the config
-  directory is secured, and plaintext is disclosed once. The staged
+  directory is secured, and plaintext is disclosed once. Startup removes the
+  token hash when a primary administrator already exists, recovering the crash
+  window between the committed admin row and token deletion. The staged
   automatic updater, readiness/watchdog and rollback lifecycle, most
   maintenance commands, daemon behavior, full status/output/exit-code rules,
   and the shared-flag contract remain incomplete. Unix host PID files now use
@@ -326,7 +328,26 @@ required verification are complete.
   security still require focused verification. User data-export request and
   status pages, owner-scoped export downloads, and consent history/update
   pages/actions are mounted; export handler tests pass, while complete route,
-  localization, retention and integration verification remains open.
+  localization, retention and integration verification remains open. The
+  `privacy_subjects` mapping now has an idempotent legacy backfill, is shared
+  across new request types, and is removed in the deletion transaction; focused
+  model tests cover these cases. A model ownership inventory now classifies
+  subject tables by store, owner column, cleanup action, or written exemption;
+  the deletion worker consumes it for registered direct-row cleanup, and a
+  schema test checks tables with `user_id` columns. Avatar cleanup now uses a
+  durable deletion outbox, keeps the request processing until the action
+  succeeds, and drains no more than 32 rows per worker invocation. Missing
+  storage retries the claimed action instead of silently skipping it. The
+  registry deletion dispatcher applies user-type, personal-response, and
+  direct ownership filters with a fresh query per table; focused tests cover
+  polymorphic-admin preservation, shared canned-response preservation, and the
+  complete model deletion path. Cross-database identity and file attachment
+  outbox execution remain incomplete. Focused regressions cover unavailable
+  cleanup and the batch bound. The
+  `PrivacyDataRequest` schema still differs from AI.md's canonical
+  `privacy_requests` table; the registry is not yet complete for every declared
+  owner foreign key, and cross-database/file/provider outbox actions remain
+  incomplete beyond avatar files.
   The admin chrome now shows the count and usernames of currently logged-in
   administrators from active, unexpired sessions; it excludes IP, session
   duration, last activity, and device details. Verification remains open.
@@ -660,11 +681,14 @@ required verification are complete.
   probe now validates Tor health/bootstrap status when outbound networking is
   available and supports an explicit `REQUIRE_OVERLAY=1` release check. Both
   standard and AIO images now make `/config` traversable by the dropped service
-  account while retaining private modes under `/config/casreg`; the standard
-  image package probe passes Tor bootstrap. The AIO image builds locally, with
-  its package probe still awaiting CI; the
-  remaining container integration scripts still cover only a subset of the
-  required contracts.
+  account while retaining private modes under `/config/casreg`. AIO now uses
+  the documented `/data/log/casreg` and `/data/backups/casreg` paths; its
+  PostgreSQL migrations use portable binary column types and no longer create
+  invalid foreign keys for polymorphic registry ownership. Standard and AIO
+  image package probes both pass locally. CI still reported Tor `unavailable`
+  after the bootstrap timeout in the devel image; that failure needs diagnosis
+  and correction. The remaining container integration scripts still cover
+  only a subset of the required contracts.
   The browser E2E suite now passes its SSR/setup, no-JavaScript search and
   login, full-browser crawl, theme, responsive layout, and asset checks. The
   full `make test E2E=1` gate passes, including containerized lint, vulnerability,

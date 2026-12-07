@@ -24,6 +24,9 @@ esac
 
 export CONFIG_DIR="${CONFIG_DIR:-/config/casreg}"
 export DATA_DIR="${DATA_DIR:-/data/casreg}"
+export CACHE_DIR="${CACHE_DIR:-/data/casreg/cache}"
+export LOG_DIR="${LOG_DIR:-/data/log/casreg}"
+export BACKUP_DIR="${BACKUP_DIR:-/data/backups/casreg}"
 
 mkdir -p /data/db/postgres /data/db/valkey /data/log/postgres /run/postgresql /run/valkey "$CONFIG_DIR" "$DATA_DIR"
 chown -R postgres:postgres /data/db/postgres /data/log/postgres /run/postgresql

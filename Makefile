@@ -51,7 +51,7 @@ GO_DOCKER_RUN := timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthchec
 GO_DOCKER := $(GO_DOCKER_RUN) casjaysdev/go:latest
 
 .DEFAULT_GOAL := help
-.PHONY: build test release docker clean help
+.PHONY: build test test-image release docker clean help
 
 help: ## Show available targets
 	@printf '\n  %s v%s\n\n' "$(PROJECT_NAME)" "$(VERSION)"
@@ -61,13 +61,22 @@ build: clean ## Build debug binaries for all supported platforms
 	@mkdir -p "$(BINDIR)" "$(GO_CACHE)" "$(GO_BUILD)" "$(GO_TMP)"
 	@$(GO_DOCKER_RUN) -e BUILD_LDFLAGS="$(DEBUG_LDFLAGS)" -e BUILD_GCFLAGS="$(DEBUG_GCFLAGS)" casjaysdev/go:latest sh -c 'set -eu; go mod tidy; go mod download; for platform in $(PLATFORMS); do os=$${platform%/*}; arch=$${platform#*/}; ext=""; [ "$$os" != windows ] || ext=.exe; GOOS=$$os GOARCH=$$arch go build -buildvcs=false -gcflags "$$BUILD_GCFLAGS" -ldflags "$$BUILD_LDFLAGS" -o "$(BINDIR)/$(PROJECT_NAME)-$$os-$$arch$$ext" ./src; GOOS=$$os GOARCH=$$arch go build -buildvcs=false -gcflags "$$BUILD_GCFLAGS" -ldflags "$$BUILD_LDFLAGS" -o "$(BINDIR)/$(PROJECT_NAME)-cli-$$os-$$arch$$ext" ./src/client; done; GOOS=$$(go env GOOS) GOARCH=$$(go env GOARCH) go build -buildvcs=false -gcflags "$$BUILD_GCFLAGS" -ldflags "$$BUILD_LDFLAGS" -o "$(BINDIR)/$(PROJECT_NAME)" ./src; GOOS=$$(go env GOOS) GOARCH=$$(go env GOARCH) go build -buildvcs=false -gcflags "$$BUILD_GCFLAGS" -ldflags "$$BUILD_LDFLAGS" -o "$(BINDIR)/$(PROJECT_NAME)-cli" ./src/client'
 
-test: ## Run lint, vulnerability, unit, coverage, and binary checks
+test: ## Run lint, vulnerability, unit, coverage, and binary checks; E2E_ONLY=1 runs only browser tests
+ifeq ($(E2E_ONLY),1)
+	@bash "$(PWD)/tests/e2e.sh"
+else
 	@mkdir -p "$(PROJECT_TMP_DIR)/runs" "$(GO_CACHE)" "$(GO_BUILD)" "$(GO_TMP)"
 	@$(GO_DOCKER_RUN) casjaysdev/go:latest sh -c 'set -eu; run_dir=$$(mktemp -d "$(PROJECT_TMP_DIR)/runs/$(INTERNAL_NAME)-XXXXXX"); trap '\''rm -r -- "$$run_dir"'\'' EXIT; bash /app/tests/check_api_snapshot.sh; go mod download; go vet ./...; staticcheck ./...; golangci-lint run ./...; GOMEMLIMIT=4GiB govulncheck ./...; if ls /app/tests/*.sh >/dev/null 2>&1; then shellcheck /app/tests/*.sh; shfmt -d -i 2 -ci /app/tests/*.sh; fi; mkdir -p "$$run_dir/coverage"; go test -cover ./... -args -test.gocoverdir="$$run_dir/coverage"; go tool covdata textfmt -i="$$run_dir/coverage" -o="$$run_dir/coverage.out"; pct=$$(go tool cover -func="$$run_dir/coverage.out" | awk '\''/^total:/ {gsub("%", "", $$3); print int($$3)}'\''); [ "$$pct" -ge 60 ] || { echo "ERROR: coverage $$pct% is below 60%" >&2; exit 1; }; go build -buildvcs=false -o "$$run_dir/$(PROJECT_NAME)" ./src; go build -buildvcs=false -o "$$run_dir/$(PROJECT_NAME)-cli" ./src/client; "$$run_dir/$(PROJECT_NAME)" --shell --help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --shell help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --service --help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --service help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --maintenance --help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --maintenance help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --update --help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --update help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --help >/dev/null; "$$run_dir/$(PROJECT_NAME)" --version >/dev/null; "$$run_dir/$(PROJECT_NAME)-cli" --help >/dev/null; "$$run_dir/$(PROJECT_NAME)-cli" --version >/dev/null'
 	@bash "$(PWD)/tests/run_tests.sh"
 	@if [ "$(E2E)" = "1" ]; then bash "$(PWD)/tests/e2e.sh"; fi
 	@if [ "$(INCUS)" = "1" ]; then bash "$(PWD)/tests/incus.sh"; fi
 	@if [ "$(DOCS)" = "1" ]; then mkdir -p "$(PROJECT_TMP_DIR)/docs"; docker run --rm --name "$(PROJECT_NAME)-$$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" --network none --memory=2g --cpus=2 -v "$(PWD):/docs:ro" -v "$(PROJECT_TMP_DIR)/docs:/output" -w /docs squidfunk/mkdocs-material:latest build --strict --site-dir /output/site; fi
+	@if [ "$(IMAGE_TEST)" = "1" ]; then [ -n "$(IMAGE_TEST_IMAGE)" ] || { echo "ERROR: IMAGE_TEST_IMAGE must name a prebuilt image." >&2; exit 2; }; IMAGE_ALREADY_BUILT=1 PROJECT_NAME="$(PROJECT_NAME)" bash "$(PWD)/tests/docker_image_packages.sh" "$(IMAGE_TEST_IMAGE)"; fi
+endif
+
+test-image: ## Probe a prebuilt container image; set IMAGE_TEST_IMAGE
+	@[ -n "$(IMAGE_TEST_IMAGE)" ] || { echo "ERROR: IMAGE_TEST_IMAGE must name a prebuilt image." >&2; exit 2; }
+	@IMAGE_ALREADY_BUILT=1 PROJECT_NAME="$(PROJECT_NAME)" bash "$(PWD)/tests/docker_image_packages.sh" "$(IMAGE_TEST_IMAGE)"
 
 
 release: ## Build production binaries, source archive, and checksums

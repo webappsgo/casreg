@@ -250,6 +250,9 @@ func mysqlDSNFromURL(value string) (string, error) {
 func RunMigrations(db *gorm.DB) error {
 	userRoleIDExisted := db.Migrator().HasColumn(&User{}, "RoleID")
 	adminLastActiveExisted := db.Migrator().HasColumn(&AdminSession{}, "LastActive")
+	if err := prepareLearnedOriginSchemeMigration(db); err != nil {
+		return fmt.Errorf("prepare learned-origin scheme migration: %w", err)
+	}
 	if err := db.AutoMigrate(
 		&AppSecret{},
 		&RequestCounter{},
@@ -267,6 +270,8 @@ func RunMigrations(db *gorm.DB) error {
 		&UserPreference{},
 		&UserConsent{},
 		&PrivacyDataRequest{},
+		&PrivacySubject{},
+		&PrivacyDeletionOutbox{},
 		&UserActivation{},
 		&Invite{},
 		&EmailVerification{},
@@ -352,6 +357,15 @@ func RunMigrations(db *gorm.DB) error {
 	); err != nil {
 		return err
 	}
+	if err := migrateLearnedOriginSchemes(db); err != nil {
+		return fmt.Errorf("migrate learned-origin schemes: %w", err)
+	}
+	if err := migratePrivacySubjectMappings(db); err != nil {
+		return fmt.Errorf("migrate privacy subject mappings: %w", err)
+	}
+	if err := dropRegistryOwnerForeignKeys(db); err != nil {
+		return fmt.Errorf("remove polymorphic registry owner constraints: %w", err)
+	}
 	if !adminLastActiveExisted {
 		if err := db.Model(&AdminSession{}).Where("1 = 1").UpdateColumn("last_active", gorm.Expr("created_at")).Error; err != nil {
 			return fmt.Errorf("backfill administrator session activity time: %w", err)
@@ -393,6 +407,59 @@ func RunMigrations(db *gorm.DB) error {
 		return err
 	}
 	return seedGlobalRegistries(db)
+}
+
+func dropRegistryOwnerForeignKeys(db *gorm.DB) error {
+	for _, constraint := range []string{"fk_users_registries", "fk_organizations_registries"} {
+		if db.Migrator().HasConstraint(&Registry{}, constraint) {
+			if err := db.Migrator().DropConstraint(&Registry{}, constraint); err != nil {
+				return fmt.Errorf("drop %s: %w", constraint, err)
+			}
+		}
+	}
+	return nil
+}
+
+func migrateLearnedOriginSchemes(db *gorm.DB) error {
+	if err := db.Model(&LearnedOrigin{}).Where("scheme IS NULL OR scheme = ''").Update("scheme", "https").Error; err != nil {
+		return err
+	}
+	if !db.Migrator().HasConstraint(&LearnedOrigin{}, "chk_learned_origins_scheme") {
+		return db.Migrator().CreateConstraint(&LearnedOrigin{}, "Scheme")
+	}
+	return nil
+}
+
+func prepareLearnedOriginSchemeMigration(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&LearnedOrigin{}) || !db.Migrator().HasColumn(&LearnedOrigin{}, "Scheme") {
+		return nil
+	}
+	return db.Model(&LearnedOrigin{}).Where("scheme IS NULL OR scheme = ''").Update("scheme", "https").Error
+}
+
+func migratePrivacySubjectMappings(db *gorm.DB) error {
+	var requests []PrivacyDataRequest
+	if err := db.Where("user_id > ? AND subject_id <> ''", 0).Order("created_at ASC, id ASC").Find(&requests).Error; err != nil {
+		return err
+	}
+	seen := make(map[uint]struct{}, len(requests))
+	for _, request := range requests {
+		if _, ok := seen[request.UserID]; ok {
+			continue
+		}
+		seen[request.UserID] = struct{}{}
+		subject := PrivacySubject{SubjectRef: request.SubjectID, UserID: request.UserID, CreatedAt: request.CreatedAt.UTC().Unix()}
+		if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&subject).Error; err != nil {
+			return err
+		}
+		if err := db.Where("user_id = ?", request.UserID).First(&subject).Error; err != nil {
+			return err
+		}
+		if err := db.Model(&PrivacyDataRequest{}).Where("user_id = ?", request.UserID).Update("subject_id", subject.SubjectRef).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func migrateLegacyTOTPSecrets(db *gorm.DB) error {

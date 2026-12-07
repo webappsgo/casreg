@@ -93,3 +93,47 @@ func TestLearnedOriginRecordThrottleRetentionAndLimit(t *testing.T) {
 		t.Fatalf("bounded origin count=%d error=%v", len(origins), err)
 	}
 }
+
+func TestLearnedOriginSchemeDefaultsAndConstraint(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:learned-origin-scheme-test?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("CREATE TABLE learned_origins (host TEXT PRIMARY KEY, scheme TEXT NOT NULL DEFAULT '', first_seen INTEGER NOT NULL, observed_at INTEGER NOT NULL, source TEXT NOT NULL DEFAULT 'trusted_proxy')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("INSERT INTO learned_origins (host, scheme, first_seen, observed_at, source) VALUES (?, ?, ?, ?, ?)", "legacy.example.com", "", 50, 50, "trusted_proxy").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := prepareLearnedOriginSchemeMigration(db); err != nil {
+		t.Fatalf("prepare learned-origin scheme migration: %v", err)
+	}
+	if err := db.AutoMigrate(&LearnedOrigin{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateLearnedOriginSchemes(db); err != nil {
+		t.Fatalf("migrate learned-origin scheme: %v", err)
+	}
+	var legacy LearnedOrigin
+	if err := db.First(&legacy, "host = ?", "legacy.example.com").Error; err != nil || legacy.Scheme != "https" {
+		t.Fatalf("legacy learned-origin scheme = %q, error=%v; want https", legacy.Scheme, err)
+	}
+	created := LearnedOrigin{Host: "default.example.com", FirstSeen: 100, ObservedAt: 100, Source: "trusted_proxy"}
+	if err := db.Create(&created).Error; err != nil {
+		t.Fatalf("create origin with default scheme: %v", err)
+	}
+	if created.Scheme != "https" {
+		t.Fatalf("default learned-origin scheme = %q, want https", created.Scheme)
+	}
+	invalid := LearnedOrigin{Host: "invalid.example.com", Scheme: "ftp", FirstSeen: 100, ObservedAt: 100, Source: "trusted_proxy"}
+	if err := db.Create(&invalid).Error; err == nil {
+		t.Fatal("database accepted a learned-origin scheme outside http/https")
+	}
+	if _, err := RecordLearnedOrigin(db, "implicit.example.com", time.Unix(200, 0), ""); err != nil {
+		t.Fatalf("record origin without an explicit proxy scheme: %v", err)
+	}
+	var implicit LearnedOrigin
+	if err := db.First(&implicit, "host = ?", "implicit.example.com").Error; err != nil || implicit.Scheme != "https" {
+		t.Fatalf("implicit learned-origin scheme = %q, error=%v; want https", implicit.Scheme, err)
+	}
+}

@@ -58,7 +58,7 @@ type User struct {
 	// Relationships
 	Tokens        []Token        `gorm:"foreignKey:UserID" json:"-"`
 	Organizations []Organization `gorm:"many2many:organization_members;" json:"-"`
-	Registries    []Registry     `gorm:"foreignKey:OwnerID" json:"-"`
+	Registries    []Registry     `gorm:"foreignKey:OwnerID;-:migration" json:"-"`
 	Tickets       []Ticket       `gorm:"foreignKey:UserID" json:"-"`
 }
 

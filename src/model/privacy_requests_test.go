@@ -3,6 +3,7 @@ package model
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,7 +14,7 @@ import (
 )
 
 func TestPrivacyRequestOwnershipDeduplicationAndDeletionCapability(t *testing.T) {
-	db := behaviorDB(t, &PrivacyDataRequest{})
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC().Truncate(time.Second)
 	request, capability, created, err := CreatePrivacyDataRequest(db, 12, PrivacyRequestDeletion, now)
 	if err != nil || !created || capability == "" || request.CapabilityHash == capability || request.NotBefore == nil || !request.NotBefore.Equal(now.Add(24*time.Hour)) {
@@ -25,6 +26,14 @@ func TestPrivacyRequestOwnershipDeduplicationAndDeletionCapability(t *testing.T)
 	duplicate, duplicateCapability, duplicateCreated, err := CreatePrivacyDataRequest(db, 12, PrivacyRequestDeletion, now.Add(time.Minute))
 	if err != nil || duplicate.ID != request.ID || duplicateCapability != "" || duplicateCreated {
 		t.Fatalf("duplicate request = %+v created=%t err=%v", duplicate, duplicateCreated, err)
+	}
+	var subject PrivacySubject
+	if err := db.Where("user_id = ?", 12).First(&subject).Error; err != nil || subject.SubjectRef != request.SubjectID {
+		t.Fatalf("privacy subject mapping = %+v err=%v, request subject=%q", subject, err, request.SubjectID)
+	}
+	exportRequest, _, created, err := CreatePrivacyDataRequest(db, 12, PrivacyRequestExport, now.Add(2*time.Minute))
+	if err != nil || !created || exportRequest.SubjectID != request.SubjectID {
+		t.Fatalf("export request subject=%q created=%t err=%v, want shared subject %q", exportRequest.SubjectID, created, err, request.SubjectID)
 	}
 	if _, err := RequestForOwner(db, 13, request.ID); err == nil {
 		t.Fatal("another account read a private request")
@@ -41,8 +50,34 @@ func TestPrivacyRequestOwnershipDeduplicationAndDeletionCapability(t *testing.T)
 	}
 }
 
+func TestMigratePrivacySubjectMappingsUsesEarliestRequest(t *testing.T) {
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
+	first := PrivacyDataRequest{ID: "00000000-0000-4000-8000-000000000001", UserID: 12, SubjectID: "subject-first", Kind: PrivacyRequestExport, Status: PrivacyRequestExpired, CreatedAt: time.Unix(100, 0).UTC()}
+	second := PrivacyDataRequest{ID: "00000000-0000-4000-8000-000000000002", UserID: 12, SubjectID: "subject-second", Kind: PrivacyRequestDeletion, Status: PrivacyRequestComplete, CreatedAt: time.Unix(200, 0).UTC()}
+	if err := db.Create(&first).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&second).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := migratePrivacySubjectMappings(db); err != nil {
+		t.Fatalf("migratePrivacySubjectMappings() error = %v", err)
+	}
+	var subject PrivacySubject
+	if err := db.Where("user_id = ?", 12).First(&subject).Error; err != nil || subject.SubjectRef != first.SubjectID || subject.CreatedAt != 100 {
+		t.Fatalf("privacy subject mapping = %+v err=%v", subject, err)
+	}
+	var normalized []PrivacyDataRequest
+	if err := db.Where("user_id = ?", 12).Order("created_at ASC").Find(&normalized).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(normalized) != 2 || normalized[0].SubjectID != subject.SubjectRef || normalized[1].SubjectID != subject.SubjectRef {
+		t.Fatalf("legacy request subject references were not normalized: %+v", normalized)
+	}
+}
+
 func TestPrivacyDeletionCoolingOffCancellation(t *testing.T) {
-	db := behaviorDB(t, &PrivacyDataRequest{})
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC()
 	request, _, _, err := CreatePrivacyDataRequest(db, 42, PrivacyRequestDeletion, now)
 	if err != nil {
@@ -61,7 +96,7 @@ func TestPrivacyDeletionCoolingOffCancellation(t *testing.T) {
 }
 
 func TestPrivacyWorkerMarksThirdAbandonedAttemptLost(t *testing.T) {
-	db := behaviorDB(t, &PrivacyDataRequest{})
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC().Truncate(time.Second)
 	claimed := now.Add(-16 * time.Minute)
 	request := PrivacyDataRequest{ID: "00000000-0000-4000-8000-000000000010", UserID: 17, SubjectID: "00000000-0000-4000-8000-000000000011", Kind: PrivacyRequestExport, Status: PrivacyRequestProcess, CreatedAt: now.Add(-time.Hour), ClaimedAt: &claimed, Attempts: 3}
@@ -74,8 +109,73 @@ func TestPrivacyWorkerMarksThirdAbandonedAttemptLost(t *testing.T) {
 	}
 }
 
+func TestPrivacyDeletionOutboxDrainIsBounded(t *testing.T) {
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacyDeletionOutbox{})
+	now := time.Now().UTC().Truncate(time.Second)
+	requestID := "00000000-0000-4000-8000-000000000099"
+	request := PrivacyDataRequest{ID: requestID, Kind: PrivacyRequestDeletion, Status: PrivacyRequestProcess, SubjectID: "opaque-subject", CreatedAt: now}
+	if err := db.Create(&request).Error; err != nil {
+		t.Fatal(err)
+	}
+	for index := 0; index < privacyDeletionOutboxBatchSize+1; index++ {
+		row := PrivacyDeletionOutbox{
+			ID: fmt.Sprintf("00000000-0000-4000-8000-%012d", index+1), RequestID: requestID,
+			Action: "avatar_cleanup", Payload: `{"owner_id":1,"files":"{}"}`,
+			Status: "queued", RunAfter: now.Unix(), CreatedAt: now.Unix(), UpdatedAt: now.Unix(),
+		}
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	handled, err := DrainPrivacyDeletionOutbox(db, requestID, "bounded-test", now, func(uint, string) error { return nil })
+	if err != nil || !handled {
+		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v", handled, err)
+	}
+	var remaining int64
+	if err := db.Model(&PrivacyDeletionOutbox{}).Where("request_id = ?", requestID).Count(&remaining).Error; err != nil || remaining != 1 {
+		t.Fatalf("remaining outbox rows=%d err=%v, want 1 after bounded batch", remaining, err)
+	}
+	var saved PrivacyDataRequest
+	if err := db.First(&saved, "id = ?", requestID).Error; err != nil || saved.Status != PrivacyRequestProcess {
+		t.Fatalf("request advanced before the outbox drained: status=%q err=%v", saved.Status, err)
+	}
+}
+
+func TestPrivacyDeletionOutboxRetriesWhenCleanupIsUnavailable(t *testing.T) {
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacyDeletionOutbox{})
+	now := time.Now().UTC().Truncate(time.Second)
+	requestID := "00000000-0000-4000-8000-000000000098"
+	request := PrivacyDataRequest{ID: requestID, Kind: PrivacyRequestDeletion, Status: PrivacyRequestProcess, SubjectID: "opaque-subject", CreatedAt: now}
+	if err := db.Create(&request).Error; err != nil {
+		t.Fatal(err)
+	}
+	row := PrivacyDeletionOutbox{
+		ID: "00000000-0000-4000-8000-000000000097", RequestID: requestID,
+		Action: "avatar_cleanup", Payload: `{"owner_id":1,"files":"avatar.webp"}`,
+		Status: "queued", RunAfter: now.Unix(), CreatedAt: now.Unix(), UpdatedAt: now.Unix(),
+	}
+	if err := db.Create(&row).Error; err != nil {
+		t.Fatal(err)
+	}
+	handled, err := DrainPrivacyDeletionOutbox(db, requestID, "storage-unavailable", now, nil)
+	if err == nil || !handled {
+		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v; want retryable cleanup failure", handled, err)
+	}
+	var saved PrivacyDeletionOutbox
+	if err := db.First(&saved, "id = ?", row.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if saved.Status != "queued" || saved.Attempts != 1 || saved.ErrorCode != "external_cleanup_unavailable" || saved.ClaimedAt != 0 || saved.ClaimedBy != "" || saved.RunAfter != now.Add(time.Minute).Unix() {
+		t.Fatalf("outbox retry state = %+v", saved)
+	}
+	var pending PrivacyDataRequest
+	if err := db.First(&pending, "id = ?", requestID).Error; err != nil || pending.Status != PrivacyRequestProcess {
+		t.Fatalf("request advanced without external cleanup: status=%q err=%v", pending.Status, err)
+	}
+}
+
 func TestRunPrivacyRequestCreatesEncryptedExportAndIncludesAvatarAssets(t *testing.T) {
-	db := behaviorDB(t, &User{}, &UserPreference{}, &UserSession{}, &UserActivity{}, &Registry{}, &OrganizationMember{}, &PrivacyDataRequest{}, &AuditLog{}, &UserConsent{})
+	db := behaviorDB(t, &User{}, &UserPreference{}, &UserSession{}, &UserActivity{}, &Registry{}, &OrganizationMember{}, &PrivacyDataRequest{}, &PrivacySubject{}, &AuditLog{}, &UserConsent{})
 	user := User{Username: "export-user", Email: "export-user@example.test", PasswordHash: "secret-hash", AvatarFiles: `{"profile":{"avatar":"avatars/profile.webp"}}`}
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
@@ -121,7 +221,7 @@ func TestRunPrivacyRequestCreatesEncryptedExportAndIncludesAvatarAssets(t *testi
 }
 
 func TestRunPrivacyRequestMarksFailedExportsAndCleansExpiredFiles(t *testing.T) {
-	db := behaviorDB(t, &PrivacyDataRequest{})
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC().Truncate(time.Second)
 	request, _, _, err := CreatePrivacyDataRequest(db, 81, PrivacyRequestExport, now)
 	if err != nil {
@@ -221,17 +321,54 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 	if err := db.Create(&registry).Error; err != nil {
 		t.Fatal(err)
 	}
+	customerChat := SupportChatSession{UserID: user.ID, AgentID: &owner.ID, Status: "open", LastMessageAt: now}
+	if err := db.Create(&customerChat).Error; err != nil {
+		t.Fatal(err)
+	}
+	agentChat := SupportChatSession{UserID: owner.ID, AgentID: &user.ID, Status: "open", LastMessageAt: now}
+	if err := db.Create(&agentChat).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, message := range []SupportChatMessage{
+		{SessionID: customerChat.ID, UserID: user.ID, Body: "customer message"},
+		{SessionID: customerChat.ID, UserID: owner.ID, Body: "agent reply"},
+		{SessionID: agentChat.ID, UserID: user.ID, Body: "agent message"},
+		{SessionID: agentChat.ID, UserID: owner.ID, Body: "customer message"},
+	} {
+		if err := db.Create(&message).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	request := insertPrivacyDeletionRequest(t, db, user.ID, "00000000-0000-4000-8000-000000000082", now)
 	var cleanupOwner uint
 	var cleanupFiles string
-	if err := ProcessPrivacyDeletion(db, request.ID, now, func(ownerID uint, files string) error {
+	cleanupAttempts := 0
+	processErr := ProcessPrivacyDeletion(db, request.ID, now, func(ownerID uint, files string) error {
 		cleanupOwner, cleanupFiles = ownerID, files
-		return nil
-	}); err != nil {
-		t.Fatalf("ProcessPrivacyDeletion() error = %v", err)
+		cleanupAttempts++
+		return errors.New("temporary cleanup failure")
+	})
+	if processErr == nil {
+		t.Fatal("ProcessPrivacyDeletion() succeeded despite failed external cleanup")
 	}
-	if cleanupOwner != user.ID || cleanupFiles != user.AvatarFiles {
-		t.Fatalf("avatar cleanup owner=%d files=%q", cleanupOwner, cleanupFiles)
+	var pendingOutbox int64
+	if err := db.Model(&PrivacyDeletionOutbox{}).Where("request_id = ?", request.ID).Count(&pendingOutbox).Error; err != nil || pendingOutbox != 1 {
+		t.Fatalf("pending privacy cleanup count=%d err=%v; deletion error=%v", pendingOutbox, err, processErr)
+	}
+	var processing PrivacyDataRequest
+	if err := db.First(&processing, "id = ?", request.ID).Error; err != nil || processing.Status != PrivacyRequestProcess {
+		t.Fatalf("request was not kept processing during external cleanup: status=%q err=%v", processing.Status, err)
+	}
+	handled, err := DrainPrivacyDeletionOutbox(db, request.ID, "privacy-retry-test", now.Add(2*time.Minute), func(ownerID uint, files string) error {
+		cleanupOwner, cleanupFiles = ownerID, files
+		cleanupAttempts++
+		return nil
+	})
+	if err != nil || !handled {
+		t.Fatalf("DrainPrivacyDeletionOutbox() handled=%t err=%v", handled, err)
+	}
+	if cleanupOwner != user.ID || cleanupFiles != user.AvatarFiles || cleanupAttempts != 2 {
+		t.Fatalf("avatar cleanup owner=%d files=%q attempts=%d", cleanupOwner, cleanupFiles, cleanupAttempts)
 	}
 	var userCount int64
 	if err := db.Unscoped().Model(&User{}).Where("id = ?", user.ID).Count(&userCount).Error; err != nil || userCount != 0 {
@@ -242,12 +379,32 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 			t.Fatalf("owned data remains for %T: count=%d err=%v", model, userCount, err)
 		}
 	}
+	if err := db.Unscoped().Model(&SupportChatSession{}).Where("id = ?", customerChat.ID).Count(&userCount).Error; err != nil || userCount != 0 {
+		t.Fatalf("customer chat session remains: count=%d err=%v", userCount, err)
+	}
+	var survivingAgentChat SupportChatSession
+	if err := db.Unscoped().First(&survivingAgentChat, agentChat.ID).Error; err != nil || survivingAgentChat.AgentID != nil {
+		t.Fatalf("agent-owned chat was not preserved with its agent detached: session=%+v err=%v", survivingAgentChat, err)
+	}
+	if err := db.Unscoped().Model(&SupportChatMessage{}).Where("session_id = ?", customerChat.ID).Count(&userCount).Error; err != nil || userCount != 0 {
+		t.Fatalf("customer transcript messages remain: count=%d err=%v", userCount, err)
+	}
+	var survivingSharedMessage SupportChatMessage
+	if err := db.Unscoped().Where("session_id = ?", agentChat.ID).First(&survivingSharedMessage).Error; err != nil || survivingSharedMessage.UserID != owner.ID || survivingSharedMessage.Body != "customer message" {
+		t.Fatalf("surviving other participant message=%+v err=%v", survivingSharedMessage, err)
+	}
+	if err := db.Unscoped().Model(&SupportChatMessage{}).Where("session_id = ? AND user_id = ?", agentChat.ID, user.ID).Count(&userCount).Error; err != nil || userCount != 0 {
+		t.Fatalf("deleted user's message remains in another participant chat: count=%d err=%v", userCount, err)
+	}
 	if err := db.Unscoped().Model(&Registry{}).Where("owner_type = ? AND owner_id = ?", "user", user.ID).Count(&userCount).Error; err != nil || userCount != 0 {
 		t.Fatalf("owned registry remains: count=%d err=%v", userCount, err)
 	}
 	var completed PrivacyDataRequest
 	if err := db.First(&completed, "id = ?", request.ID).Error; err != nil || completed.Status != PrivacyRequestComplete || completed.UserID != 0 || completed.TerminalAt == nil {
 		t.Fatalf("completed deletion request=%+v err=%v", completed, err)
+	}
+	if err := db.Model(&PrivacySubject{}).Where("user_id = ?", user.ID).Count(&userCount).Error; err != nil || userCount != 0 {
+		t.Fatalf("privacy subject mapping remains after deletion: count=%d err=%v", userCount, err)
 	}
 	var auditCount int64
 	if err := db.Model(&AuditLog{}).Where("action = ? AND entity_name = ?", "compliance.data_deletion_completed", request.ID).Count(&auditCount).Error; err != nil || auditCount != 1 {
@@ -258,6 +415,10 @@ func TestProcessPrivacyDeletionProtectsOrganizationOwnersAndRemovesOwnedData(t *
 func insertPrivacyDeletionRequest(t *testing.T, db *gorm.DB, userID uint, id string, now time.Time) PrivacyDataRequest {
 	t.Helper()
 	request := PrivacyDataRequest{ID: id, UserID: userID, SubjectID: "subject-" + id, Kind: PrivacyRequestDeletion, Status: PrivacyRequestProcess, CreatedAt: now, NotBefore: &now}
+	subject := PrivacySubject{SubjectRef: request.SubjectID, UserID: userID, CreatedAt: now.Unix()}
+	if err := db.Create(&subject).Error; err != nil {
+		t.Fatal(err)
+	}
 	if err := db.Create(&request).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +634,7 @@ func TestPrivacyExportRejectsInvalidInputsAndUnsafeFiles(t *testing.T) {
 }
 
 func TestPrivacyRequestOwnerAndCapabilityRejectInvalidState(t *testing.T) {
-	db := behaviorDB(t, &PrivacyDataRequest{})
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC().Truncate(time.Second)
 	request, capability, created, err := CreatePrivacyDataRequest(db, 91, PrivacyRequestDeletion, now)
 	if err != nil || !created || capability == "" {
@@ -519,7 +680,7 @@ func TestPrivacyRequestOwnerAndCapabilityRejectInvalidState(t *testing.T) {
 }
 
 func TestCleanupPrivacyRequestsReturnsFileRemovalFailure(t *testing.T) {
-	db := behaviorDB(t, &PrivacyDataRequest{})
+	db := behaviorDB(t, &PrivacyDataRequest{}, &PrivacySubject{})
 	now := time.Now().UTC().Truncate(time.Second)
 	request, _, _, err := CreatePrivacyDataRequest(db, 101, PrivacyRequestExport, now)
 	if err != nil {

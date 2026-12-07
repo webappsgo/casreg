@@ -29,7 +29,7 @@ type Organization struct {
 
 	// Relationships
 	Members    []OrganizationMember `gorm:"foreignKey:OrganizationID" json:"-"`
-	Registries []Registry           `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE" json:"-"`
+	Registries []Registry           `gorm:"foreignKey:OwnerID;-:migration" json:"-"`
 }
 
 // OrganizationMember represents a user's membership in an organization

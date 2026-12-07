@@ -1783,7 +1783,12 @@ func applyDatabaseURL(cfg *Config) error {
 	default:
 		return errors.New("unsupported database URL scheme")
 	}
-	if parsed.Scheme != "" && parsed.Scheme != "file" && parsed.Scheme != "sqlite" && parsed.Scheme != "sqlite2" && parsed.Scheme != "sqlite3" && parsed.Hostname() == "" {
+	postgresSocket := false
+	if driver == "postgres" && parsed.Hostname() == "" {
+		hosts := parsed.Query()["host"]
+		postgresSocket = len(hosts) == 1 && strings.HasPrefix(hosts[0], "/") && !strings.ContainsRune(hosts[0], '\x00')
+	}
+	if parsed.Scheme != "" && parsed.Scheme != "file" && parsed.Scheme != "sqlite" && parsed.Scheme != "sqlite2" && parsed.Scheme != "sqlite3" && parsed.Hostname() == "" && !postgresSocket {
 		return errors.New("connection URL must include a host")
 	}
 	if driver == "libsql" {

@@ -1541,6 +1541,16 @@ func TestDatabaseURLSchemeSelectsTheConnectionDriver(t *testing.T) {
 	}
 }
 
+func TestPostgresDatabaseURLAcceptsUnixSocketHostQuery(t *testing.T) {
+	cfg := &Config{Database: DatabaseConfig{URL: "postgresql://casreg:password@/casreg?host=%2Frun%2Fpostgresql"}}
+	if err := applyDatabaseURL(cfg); err != nil {
+		t.Fatalf("applyDatabaseURL() rejected PostgreSQL socket URL: %v", err)
+	}
+	if cfg.Database.Type != "postgres" {
+		t.Fatalf("database type = %q, want postgres", cfg.Database.Type)
+	}
+}
+
 func TestLibSQLURLMovesQueryTokenToSecretsAndRemovesItFromURL(t *testing.T) {
 	dir := t.TempDir()
 	cfg := &Config{ConfigDir: dir, Database: DatabaseConfig{URL: "libsql://db.example.com?authToken=query-secret"}}

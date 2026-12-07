@@ -124,7 +124,9 @@ func (m *Manager) Generate(now time.Time) (model.SecurityKeypair, error) {
 		_ = os.Remove(m.publicPath())
 		return model.SecurityKeypair{}, err
 	}
-	_ = m.Publish(now.UTC())
+	if err := m.Publish(now.UTC()); err != nil {
+		logrus.WithError(err).Error("Publish generated security public key")
+	}
 	return meta, nil
 }
 
@@ -253,7 +255,9 @@ func (m *Manager) Rotate(now time.Time) error {
 	if err := os.Rename(signatureStage, signaturePath); err != nil {
 		return err
 	}
-	_ = m.Publish(now.UTC())
+	if err := m.Publish(now.UTC()); err != nil {
+		logrus.WithError(err).Error("Publish rotated security public key")
+	}
 	return nil
 }
 

@@ -15,11 +15,29 @@ network_created=0
 
 # shellcheck disable=SC2329
 __cleanup() {
+  status=$?
+  if [ "$status" -ne 0 ] && docker container inspect "$container_name" >/dev/null 2>&1; then
+    printf 'Image health probe diagnostics for %s:\n' "$container_name" >&2
+    docker logs --tail 80 "$container_name" 2>&1 | sed -E \
+      -e 's/([Tt]oken|[Ss]ecret|[Pp]assword|[Aa]uthorization|[Aa][Pp][Ii][_ -]?[Kk]ey)(["[:space:]]*[:=]["[:space:]]*)[^,[:space:]"}]+/\1\2xxxxx/g' \
+      -e 's/[Bb]earer[[:space:]]+[A-Za-z0-9._~+\/-]+/Bearer xxxxx/g' >&2 || true
+    docker exec "$container_name" sh -c '
+        for file in /data/log/app.log /data/casreg/logs/tor.log; do
+            if [ -r "$file" ]; then
+                printf "%s\n" "--- $file ---" >&2
+                grep -Ei -- "error|fatal|warn|bootstrap|failed" "$file" | tail -n 80 | sed -E \
+                  -e '\''s/([Tt]oken|[Ss]ecret|[Pp]assword|[Aa]uthorization|[Aa][Pp][Ii][_ -]?[Kk]ey)(["[:space:]]*[:=]["[:space:]]*)[^,[:space:]"}]+/\1\2xxxxx/g'\'' \
+                  -e '\''s/[Bb]earer[[:space:]]+[A-Za-z0-9._~+\/-]+/Bearer xxxxx/g'\'' >&2 || true
+            fi
+        done
+    ' >&2 || true
+  fi
   docker rm --force --volumes "$probe_name" >/dev/null 2>&1 || true
   docker rm --force --volumes "$container_name" >/dev/null 2>&1 || true
   if [ "$network_created" -eq 1 ]; then
     docker network rm "$network_name" >/dev/null 2>&1 || true
   fi
+  exit "$status"
 }
 trap __cleanup 0 INT TERM
 

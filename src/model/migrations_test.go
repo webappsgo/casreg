@@ -172,6 +172,18 @@ func TestSeedGlobalRegistriesIsIdempotent(t *testing.T) {
 	}
 }
 
+func TestRegistryOwnerRelationsAllowSystemOwnedGlobalRegistries(t *testing.T) {
+	db := behaviorDB(t, &User{}, &Organization{}, &Registry{})
+	for _, constraint := range []string{"fk_users_registries", "fk_organizations_registries"} {
+		if db.Migrator().HasConstraint(&Registry{}, constraint) {
+			t.Errorf("polymorphic registry owner created foreign key %q", constraint)
+		}
+	}
+	if err := seedGlobalRegistries(db); err != nil {
+		t.Fatalf("seed system-owned global registries: %v", err)
+	}
+}
+
 func TestSeedGlobalRegistriesRejectsReservedNameCollision(t *testing.T) {
 	db := behaviorDB(t, &Registry{})
 	if err := db.Create(&Registry{Name: "library", ImageType: ImageTypeOCI, OwnerType: "user", OwnerID: 1}).Error; err != nil {

@@ -24,7 +24,7 @@ func privacyRequestTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.User{}, &model.Organization{}, &model.OrganizationMember{}, &model.PrivacyDataRequest{}, &model.ReauthProof{}, &model.PasskeyReauthProof{}, &model.UserConsent{}, &model.AuditLog{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Organization{}, &model.OrganizationMember{}, &model.PrivacyDataRequest{}, &model.PrivacySubject{}, &model.ReauthProof{}, &model.PasskeyReauthProof{}, &model.UserConsent{}, &model.AuditLog{}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {

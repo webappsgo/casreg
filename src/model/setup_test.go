@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -52,6 +53,105 @@ func TestCompleteSetupConsumesToken(t *testing.T) {
 	}
 	if err := CompleteSetup(dir); err == nil {
 		t.Fatal("second setup completion succeeded")
+	}
+}
+
+func TestEnsureSetupTokenRemovesStrayTokenAfterAdminExists(t *testing.T) {
+	dir := t.TempDir()
+	database, err := gorm.Open(sqlite.Open(filepath.Join(dir, "server.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.AutoMigrate(&ServerAdmin{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Create(&ServerAdmin{Username: "admin", PasswordHash: "hash", IsPrimary: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	configDir := filepath.Join(dir, "config")
+	if err := os.Mkdir(configDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	tokenPath := filepath.Join(configDir, "setup_token.txt")
+	if err := os.WriteFile(tokenPath, []byte("stale hash\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if token, err := EnsureSetupToken(database, configDir); err != nil || token != "" {
+		t.Fatalf("EnsureSetupToken() = (%q, %v), want empty token and no error", token, err)
+	}
+	if _, err := os.Stat(tokenPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("stray setup token remains after setup completion: %v", err)
+	}
+}
+
+func TestEnsureSetupTokenWithAdminAndNoTokenIsComplete(t *testing.T) {
+	dir := t.TempDir()
+	database, err := gorm.Open(sqlite.Open(filepath.Join(dir, "server.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.AutoMigrate(&ServerAdmin{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Create(&ServerAdmin{Username: "admin", PasswordHash: "hash", IsPrimary: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	configDir := filepath.Join(dir, "config")
+	if err := os.Mkdir(configDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if token, err := EnsureSetupToken(database, configDir); err != nil || token != "" {
+		t.Fatalf("EnsureSetupToken() = (%q, %v), want empty token and no error", token, err)
+	}
+	if _, err := os.Stat(filepath.Join(configDir, "setup_token.txt")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("completed setup unexpectedly created a token: %v", err)
+	}
+}
+
+func TestSetupTokenRemainsPendingWithOnlyNonPrimaryAdmins(t *testing.T) {
+	dir := t.TempDir()
+	database, err := gorm.Open(sqlite.Open(filepath.Join(dir, "server.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.AutoMigrate(&ServerAdmin{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Create(&ServerAdmin{Username: "operator", PasswordHash: "hash"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	configDir := filepath.Join(dir, "config")
+	if err := os.Mkdir(configDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	oldToken := "0123456789abcdef0123456789abcdef"
+	oldHash := sha256.Sum256([]byte(oldToken))
+	tokenPath := filepath.Join(configDir, "setup_token.txt")
+	if err := os.WriteFile(tokenPath, []byte(hex.EncodeToString(oldHash[:])+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if token, err := EnsureSetupToken(database, configDir); err != nil || token != "" {
+		t.Fatalf("EnsureSetupToken() = (%q, %v), want empty token and no error", token, err)
+	}
+	if err := ValidateSetupToken(configDir, oldToken); err != nil {
+		t.Fatalf("non-primary admin invalidated the pending setup token: %v", err)
+	}
+	newToken, err := RotateSetupToken(database, configDir)
+	if err != nil {
+		t.Fatalf("RotateSetupToken() rejected pending setup with a non-primary admin: %v", err)
+	}
+	if err := ValidateSetupToken(configDir, newToken); err != nil {
+		t.Fatalf("rotated setup token is invalid: %v", err)
+	}
+	if err := os.Remove(tokenPath); err != nil {
+		t.Fatal(err)
+	}
+	generatedToken, err := EnsureSetupToken(database, configDir)
+	if err != nil || len(generatedToken) != 32 {
+		t.Fatalf("EnsureSetupToken() after missing pending hash = (%q, %v), want a new token", generatedToken, err)
+	}
+	if err := ValidateSetupToken(configDir, generatedToken); err != nil {
+		t.Fatalf("generated setup token is invalid: %v", err)
 	}
 }
 
@@ -116,7 +216,7 @@ func TestRotateSetupTokenRequiresPendingSetup(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(configDir, "setup_token.txt"), []byte("hash\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Create(&ServerAdmin{Username: "admin", PasswordHash: "hash"}).Error; err != nil {
+	if err := database.Create(&ServerAdmin{Username: "admin", PasswordHash: "hash", IsPrimary: true}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if _, err := RotateSetupToken(database, configDir); err == nil {
