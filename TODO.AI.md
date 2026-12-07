@@ -788,10 +788,10 @@ required verification are complete.
   and unknown cookies on every Sec-GPC response while preserving essential
   cookies and deletion headers. The configured `DNT: 1` opt-in path
   (`web.headers.honor_dnt`) now applies a request privacy opt-out, records a
-  distinct audit event, and displays its own preferences notice without
-  affecting CCPA status. GPC and opted-in DNT requests now use the configured
-  default language and dark theme instead of stored personalization. Tracking
-  scripts and providers remain unfinished.
+  distinct audit event with explicit signal metadata, and displays its own
+  preferences notice without affecting CCPA status. GPC and opted-in DNT
+  requests now use the configured default language and dark theme instead of
+  stored personalization. Tracking scripts and providers remain unfinished.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered
   admin pages; user token management lives on `/users/tokens`, and shared
   browser login sessions are implemented. Server-admin token controls and

@@ -52,7 +52,11 @@ func TestPrivacySignalMiddlewareHonorsOptedInDNTWithoutCCPAOptOut(t *testing.T) 
 	if err := db.Where("action = ?", "compliance.dnt_honored").First(&event).Error; err != nil {
 		t.Fatal(err)
 	}
-	if event.EntityName != "dnt" || event.Category != model.AuditCategoryCompliance {
+	metadata, err := event.GetMetadata()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if event.EntityName != "dnt" || event.Category != model.AuditCategoryCompliance || metadata["signal"] != "dnt" {
 		t.Fatalf("DNT audit event=%+v", event)
 	}
 }
@@ -92,7 +96,11 @@ func TestPrivacySignalMiddlewareMarksAndAuditsGPC(t *testing.T) {
 	if err := db.Where("action = ?", "compliance.gpc_honored").First(&event).Error; err != nil {
 		t.Fatal(err)
 	}
-	if event.EntityName != "gpc" || event.Category != model.AuditCategoryCompliance || event.ActorKind != "anonymous" {
+	metadata, err := event.GetMetadata()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if event.EntityName != "gpc" || event.Category != model.AuditCategoryCompliance || event.ActorKind != "anonymous" || metadata["signal"] != "gpc" {
 		t.Fatalf("GPC audit event=%+v", event)
 	}
 }
