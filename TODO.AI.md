@@ -773,6 +773,14 @@ required verification are complete.
 
 ## Medium (P2)
 
+- [ ] Complete the PART 16/17 frontend conformance contract across all pages.
+  The authored CSS is now limited to the shared, public, and admin files;
+  layout tokens and page-grid/form-grid primitives are present, and the
+  button base follows the canonical five-variant rules. Remaining work
+  includes the full CSS/template/JavaScript/translation lint gate, class and
+  token inventory cleanup, page-kind sizing and container alignment, filter
+  toolbars, panel and toggle adoption, text/accessibility checks, and the
+  1280/1440/1920 layout matrix.
 - [ ] Complete remaining MkDocs pages, installation and operator guidance,
   translation guidance, and docs coverage for implemented APIs and pages. The
   Configuration page now has its required heading, and both MkDocs theme
