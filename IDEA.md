@@ -117,6 +117,7 @@ paired versioned API contract where one exists.
 | `/search` | `HEAD` | Search page metadata | `/api/{api_version}/search` |
 | `/images/{registry}/*` | `GET` | View public image details, tags, security status, and pull instructions | `/api/{api_version}/registries/{registry}/repositories/{repository}` |
 | `/images/{registry}/*` | `HEAD` | Public image detail metadata | `/api/{api_version}/registries/{registry}/repositories/{repository}` |
+| `/server/contact` | `POST` | Submit the public contact or security report form | `/api/{api_version}/server/contact` |
 | `/server/{admin_path}/{username}/preferences` | `GET` | Manage administrator appearance preferences | — |
 | `/server/{admin_path}/{username}/preferences` | `HEAD` | Administrator appearance preferences metadata | — |
 | `/server/{admin_path}/{username}/preferences` | `POST` | Save administrator appearance preferences | — |
