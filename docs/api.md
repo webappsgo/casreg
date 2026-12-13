@@ -305,7 +305,7 @@ Password recovery accepts `{ "email": "…" }` at
 `POST /api/{version}/server/auth/password/forgot` and always returns `202` with
 the same generic message. When SMTP is enabled, a verified active user match
 receives a one-hour reset link (configurable with
-`server.auth.password_reset_ttl`). `POST
+`user.password_reset_ttl`). `POST
 /api/{version}/server/auth/password/reset` accepts `{ "token": "…",
 "password": "…" }`, consumes the token atomically, changes the password, and
 revokes existing sessions and API tokens after checking configured password
@@ -328,7 +328,7 @@ route. The link GET validates and renders without consuming the token, so link
 preview scanners cannot verify an address. Invalid, expired, malformed, and
 replayed API tokens return `400 INVALID_VERIFICATION_TOKEN`. Verification
 tokens are stored as SHA-256 hashes and expire after
-`server.auth.email_verify_ttl` (default `48h`).
+`user.registration.email_verify_ttl` (default `48h`).
 If no public origin resolves, the verification URL is not built, no email is
 sent, and the account remains inactive and pending verification.
 
@@ -396,7 +396,7 @@ request body or Bearer token.
 ## Account and tokens
 
 Organization pages, API routes, OpenAPI operations, and GraphQL fields are
-mounted only when both `server.users.enabled` and `server.orgs.enabled` are
+mounted only when both `user.enabled` and `org.enabled` are
 true. The organization setting defaults to enabled; disabling either setting
 removes the organization route family.
 
@@ -561,6 +561,7 @@ profile and member reads use `GET /orgs/{slug}` and
 `GET /orgs/{slug}/members`; private organization data is hidden from
 non-members. Authenticated users can list their organizations at `/orgs` and
 use the server-rendered pages `/orgs/new`, `/orgs/{slug}/settings`,
+`/orgs/{slug}/email`, `/orgs/{slug}/email/verify/{token}`,
 `/orgs/{slug}/members`, `/orgs/{slug}/members/invite`,
 `/orgs/{slug}/tokens`, `/orgs/{slug}/security`,
 `/orgs/{slug}/security/sessions`, and
@@ -575,6 +576,26 @@ When Organizations is enabled, `POST /orgs/{slug}/transfer` accepts
 organization slug. It transfers ownership only to an active existing member,
 atomically makes the former owner an organization admin, and records an audit
 event. The response contains the new owner's membership ID and username.
+
+Organization email settings are available to owners and admins at
+`/orgs/{slug}/email`. Posting an address sends a one-time verification link;
+the active address remains unchanged until the link is confirmed. The
+confirmation page requires an explicit CSRF-protected POST. Removing the
+address clears it immediately. Verification links use the configured account
+email-verification lifetime and store only a token hash.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | `/api/{version}/orgs/{slug}/email` | Read the active address, verification state, and pending address; owner/admin only |
+| PUT | `/api/{version}/orgs/{slug}/email` | Set `{ "email": "…" }` to request verification, or `{ "email": null }` to remove the organization address |
+| GET | `/api/{version}/orgs/{slug}/email/preferences` | Read the seven organization notification preferences; owner/admin only |
+| PUT | `/api/{version}/orgs/{slug}/email/preferences` | Replace all seven preferences; unknown or missing fields are rejected |
+
+Organization notices use the owner's account email when `use_owner_email` is
+true. Otherwise they use the verified organization address, falling back to
+the owner's account email when the organization address is absent or
+unverified. The preference defaults to false. Security notices are always on
+and cannot be disabled.
 
 The server-rendered `/orgs/{slug}/security/audit` page lists the same
 organization-scoped events without JavaScript and shows the active retention

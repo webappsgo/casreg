@@ -65,7 +65,7 @@ project-specific empty-value behavior is:
 | `server.branding.logo`, `server.branding.favicon`, `server.seo.og_image` | The embedded default image is used. |
 | `server.seo.canonical` | Canonical URLs use the request origin. |
 | `server.seo.opengraph.site_name` | The branding title is used. |
-| `server.users.registration.allowed_domains` | All email domains are allowed. |
+| `user.registration.allowed_domains` | All email domains are allowed. |
 | `server.notifications.email.smtp.host` | SMTP autodetection is enabled. |
 | `server.tor.binary` | The Tor executable is discovered automatically. |
 | `server.tor.contact_email` | No clearnet contact email is shown on Tor responses. |
@@ -224,11 +224,6 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.healthz.root.enabled` | Boolean | `false` | No | Mounts `/healthz` as an alias of `/server/healthz`. |
 | `server.trusted_proxies.additional` | String list | Empty | No | Trusted proxy IPs/CIDRs whose forwarded headers may be used. |
 | `server.trusted_proxies.client_ip_header` | String | `auto` | No | Trusted-proxy client IP header selection. |
-| `server.limits.max_body_size` | Size | `10MB` | No | Maximum accepted HTTP request body size. |
-| `server.limits.max_active_requests` | Integer requests | `max(32, min(4096, logical CPUs × 64))` | No | Maximum concurrent HTTP requests; omit to use the CPU-based default. |
-| `server.limits.read_timeout` | Duration | `30s` | Graceful reload | HTTP request read timeout. |
-| `server.limits.write_timeout` | Duration | `30s` | Graceful reload | HTTP response write timeout. |
-| `server.limits.idle_timeout` | Duration | `120s` | Graceful reload | Maximum idle keep-alive interval. |
 | `server.ssl.enabled` | Boolean | `false` | Yes | Enables HTTPS on the configured listener. |
 | `server.ssl.cert` | File path | Empty | Yes | Explicit TLS certificate path; otherwise automatic lookup is used. |
 | `server.ssl.key` | File path | Empty | Yes | Explicit TLS private-key path; otherwise automatic lookup is used. |
@@ -723,13 +718,13 @@ Enabling a setting does not guarantee its associated integration is complete.
 | `features.signature_verification` | Boolean | `true` | No | Enables image signature verification. |
 | `features.allow_public_registries` | Boolean | `true` | No | Allows public registry visibility. |
 | `features.allow_guest_access` | Boolean | `true` | No | Allows supported guest actions. |
-| `server.users.enabled` | Boolean | `true` | No | Enables user accounts. |
-| `server.users.registration.mode` | String | `open` | No | Registration policy: `open` or `private`. |
-| `server.users.registration.require_email_verification` | Boolean | `true` | No | Requires verification when SMTP delivery is available. |
-| `server.users.registration.allowed_domains` | String list | Empty | No | Exact email domains allowed for registration; empty allows all. |
-| `server.users.registration.blocked_domains` | String list | Empty | No | Exact email domains denied for registration. |
-| `server.auth.email_verify_ttl` | Duration | `48h` | No | Lifetime of an email-verification token. |
-| `server.auth.password_reset_ttl` | Duration | `1h` | No | Lifetime of a password-reset token. |
+| `user.enabled` | Boolean | `true` | No | Enables user accounts. |
+| `user.registration.mode` | String | `open` | No | Registration policy: `open` or `private`. |
+| `user.registration.require_email_verification` | Boolean | `true` | No | Requires verification when SMTP delivery is available. |
+| `user.registration.allowed_domains` | String list | Empty | No | Exact email domains allowed for registration; empty allows all. |
+| `user.registration.blocked_domains` | String list | Empty | No | Exact email domains denied for registration. |
+| `user.registration.email_verify_ttl` | Duration | `48h` | No | Lifetime of an email-verification token, from 1h to 7d. |
+| `user.password_reset_ttl` | Duration | `1h` | No | Lifetime of a password-reset token. |
 | `server.quota.default_user_quota` | Integer bytes | `0` | No | Default user storage quota; zero is unlimited. |
 | `server.quota.default_org_quota` | Integer bytes | `0` | No | Default organization storage quota; zero is unlimited. |
 | `server.quota.default_repo_quota` | Integer bytes | `0` | No | Default repository storage quota; zero is unlimited. |
@@ -759,6 +754,11 @@ quotas.
 | `limit.file_upload.requests` | Integer requests | `10` | No | File-upload allowance per hour. |
 | `limit.file_upload.window` | Integer seconds | `3600` | No | File-upload request window. |
 | `limit.global_burst` | Integer requests | `240` | No | Absolute request ceiling per minute. |
+| `limit.max_body_size` | Size | `10MB` | No | Maximum accepted HTTP request body size. |
+| `limit.max_active_requests` | Integer requests | CPU-based | No | Maximum concurrent HTTP requests. |
+| `limit.read_timeout` | Duration | `30s` | Graceful reload | HTTP request read timeout. |
+| `limit.write_timeout` | Duration | `30s` | Graceful reload | HTTP response write timeout. |
+| `limit.idle_timeout` | Duration | `120s` | Graceful reload | Maximum idle keep-alive interval. |
 
 When public registration requires email verification, the account remains
 inactive and pending until it is verified. If SMTP is disabled or unavailable,
@@ -903,75 +903,75 @@ pages and in health checks.
 
 ## External authentication providers
 
-Providers are declared under `server.auth` and matched by `name` when
+Providers are declared under `auth` and matched by `name` when
 configuration layers merge. Provider-family switches default off and provider
 lists default empty. Provider settings hot-reload. Secret values belong in
 `secrets.yml`.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
-| `server.auth.oidc.enabled` | Boolean | `false` | No | Enables OIDC provider login. |
-| `server.auth.oidc.providers` | Provider list | Empty | No | Named OIDC provider configurations. |
-| `server.auth.ldap.enabled` | Boolean | `false` | No | Enables LDAP provider login. |
-| `server.auth.ldap.providers` | Provider list | Empty | No | Named LDAP provider configurations. |
-| `server.auth.saml.enabled` | Boolean | `false` | No | Enables SAML provider login. |
-| `server.auth.saml.providers` | Provider list | Empty | No | Named SAML provider configurations. |
-| `server.auth.{oidc,ldap,saml}.providers[].name` | String | Required | No | Stable provider name used for lookup and merging. |
-| `server.auth.{oidc,ldap,saml}.providers[].display_name` | String | Empty | No | Human-readable provider name. |
-| `server.auth.{oidc,ldap,saml}.providers[].enabled` | Boolean | `true` | No | Enables a provider when its family is enabled. |
-| `server.auth.{oidc,ldap,saml}.providers[].auto_register` | Boolean | `false` | No | Allows first-login account provisioning. |
-| `server.auth.{oidc,ldap,saml}.providers[].username_resolution.mode` | String | `prompt_on_first_login` | No | First-login username resolution policy. |
-| `server.auth.{oidc,ldap,saml}.providers[].username_resolution.allow_custom_on_first_login` | Boolean | `true` | No | Allows username selection during onboarding. |
-| `server.auth.{oidc,ldap,saml}.providers[].admin_groups` | String list | Empty | No | Groups mapped to server-admin access. |
-| `server.auth.{oidc,ldap,saml}.providers[].role_mapping` | String-list map | Empty | No | Maps external groups to application roles. |
-| `server.auth.oidc.providers[].issuer` | URL string | Empty | No | OIDC issuer used for discovery. |
-| `server.auth.oidc.providers[].client_id` | String | Empty | No | OIDC client identifier. |
-| `server.auth.oidc.providers[].client_secret` | Secret string | Empty | No | OIDC client secret in `secrets.yml`. |
-| `server.auth.oidc.providers[].scopes` | String list | Empty | No | OIDC scopes requested during authentication. |
-| `server.auth.oidc.providers[].claims_mapping` | String map | Empty | No | Maps identity fields to OIDC claims. |
-| `server.auth.oidc.providers[].pkce` | Boolean | `true` | No | Uses PKCE for authorization-code flow. |
-| `server.auth.oidc.providers[].use_state` | Boolean | `true` | No | Validates OAuth state. |
-| `server.auth.oidc.providers[].use_nonce` | Boolean | `true` | No | Validates the OIDC nonce. |
-| `server.auth.oidc.providers[].discovery_cache_ttl` | Duration | `1h` | No | OIDC metadata cache lifetime. |
-| `server.auth.oidc.providers[].clock_skew` | Duration | `2m` | No | Allowed token timestamp skew. |
-| `server.auth.oidc.providers[].token_refresh_interval` | Duration | `15m` | No | Provider token refresh interval. |
-| `server.auth.oidc.providers[].rp_initiated_logout` | Boolean | `true` | No | Enables relying-party initiated logout. |
-| `server.auth.oidc.providers[].backchannel_logout` | Boolean | `false` | No | Enables provider back-channel logout. |
-| `server.auth.oidc.providers[].revoke_sessions_on_delete` | Boolean | `true` | No | Revokes sessions when an identity is removed. |
-| `server.auth.ldap.providers[].server` | Host/URL string | Empty | No | LDAP or Active Directory endpoint. |
-| `server.auth.ldap.providers[].bind_dn` | Distinguished name | Empty | No | Service account used for directory searches. |
-| `server.auth.ldap.providers[].bind_password` | Secret string | Empty | No | Bind credential in `secrets.yml`. |
-| `server.auth.ldap.providers[].base_dn` | Distinguished name | Empty | No | Base for user and group searches. |
-| `server.auth.ldap.providers[].user_filter` | LDAP filter | Empty | No | Filter used to locate users. |
-| `server.auth.ldap.providers[].attributes` | String map | Empty | No | Maps account fields to directory attributes. |
-| `server.auth.ldap.providers[].tls_mode` | String | `starttls` | No | LDAP transport security mode. |
-| `server.auth.ldap.providers[].tls_verify` | Boolean | `true` | No | Verifies the LDAP server certificate. |
-| `server.auth.ldap.providers[].connect_timeout` | Duration | `5s` | No | Connection establishment timeout. |
-| `server.auth.ldap.providers[].request_timeout` | Duration | `10s` | No | LDAP operation timeout. |
-| `server.auth.ldap.providers[].pool.max_conns` | Integer | `10` | No | Maximum pooled LDAP connections. |
-| `server.auth.ldap.providers[].pool.max_idle` | Integer | `5` | No | Maximum idle LDAP connections. |
-| `server.auth.ldap.providers[].pool.reconnect` | Boolean | `true` | No | Reconnects broken pooled connections. |
-| `server.auth.ldap.providers[].failover_servers` | String list | Empty | No | Alternate LDAP server endpoints. |
-| `server.auth.ldap.providers[].follow_referrals` | Boolean | `false` | No | Follows LDAP referrals. |
-| `server.auth.ldap.providers[].page_size` | Integer | `500` | No | LDAP paged-search size. |
-| `server.auth.ldap.providers[].nested_groups` | Boolean | `false` | No | Resolves nested group membership. |
-| `server.auth.ldap.providers[].bind_failure_backoff` | Duration | `30s` | No | Delay after bind failures. |
-| `server.auth.saml.providers[].idp_metadata_url` | URL string | Empty | No | Identity-provider metadata URL. |
-| `server.auth.saml.providers[].idp_metadata_xml` | XML string | Empty | No | Inline identity-provider metadata. |
-| `server.auth.saml.providers[].sp_entity_id` | URL/string | Empty | No | Service-provider entity identifier. |
-| `server.auth.saml.providers[].acs_url` | URL string | Empty | No | Assertion consumer service endpoint. |
-| `server.auth.saml.providers[].sign_requests` | Boolean | `true` | No | Signs SAML authentication requests. |
-| `server.auth.saml.providers[].clock_skew` | Duration | `2m` | No | Allowed assertion timestamp skew. |
-| `server.auth.saml.providers[].attribute_mapping` | String map | Empty | No | Maps SAML attributes to account fields. |
-| `server.auth.saml.providers[].nameid_format` | String | Persistent NameID | No | Requested SAML NameID format. |
-| `server.auth.saml.providers[].auto_generate_cert` | Boolean | `true` | No | Generates an SP certificate when absent. |
-| `server.auth.saml.providers[].sp_cert_path` | File path | Empty | No | Service-provider certificate path. |
-| `server.auth.saml.providers[].sp_key_path` | File path | Empty | No | Service-provider private-key path. |
-| `server.auth.saml.providers[].sp_private_key_pem` | Secret PEM | Empty | No | Service-provider private key, encrypted in `secrets.yml`. |
-| `server.auth.saml.providers[].cert_expiry_days` | Integer days | `3650` | No | Generated service-provider certificate lifetime. |
-| `server.auth.saml.providers[].slo_enabled` | Boolean | `true` | No | Enables single logout. |
-| `server.auth.saml.providers[].idp_slo_url` | URL string | Empty | No | Identity-provider single logout endpoint. |
-| `server.auth.saml.providers[].allow_idp_initiated` | Boolean | `false` | No | Allows IdP-initiated SAML login. |
+| `auth.oidc.enabled` | Boolean | `false` | No | Enables OIDC provider login. |
+| `auth.oidc.providers` | Provider list | Empty | No | Named OIDC provider configurations. |
+| `auth.ldap.enabled` | Boolean | `false` | No | Enables LDAP provider login. |
+| `auth.ldap.providers` | Provider list | Empty | No | Named LDAP provider configurations. |
+| `auth.saml.enabled` | Boolean | `false` | No | Enables SAML provider login. |
+| `auth.saml.providers` | Provider list | Empty | No | Named SAML provider configurations. |
+| `auth.{oidc,ldap,saml}.providers[].name` | String | Required | No | Stable provider name used for lookup and merging. |
+| `auth.{oidc,ldap,saml}.providers[].display_name` | String | Empty | No | Human-readable provider name. |
+| `auth.{oidc,ldap,saml}.providers[].enabled` | Boolean | `true` | No | Enables a provider when its family is enabled. |
+| `auth.{oidc,ldap,saml}.providers[].auto_register` | Boolean | `false` | No | Allows first-login account provisioning. |
+| `auth.{oidc,ldap,saml}.providers[].username_resolution.mode` | String | `prompt_on_first_login` | No | First-login username resolution policy. |
+| `auth.{oidc,ldap,saml}.providers[].username_resolution.allow_custom_on_first_login` | Boolean | `true` | No | Allows username selection during onboarding. |
+| `auth.{oidc,ldap,saml}.providers[].admin_groups` | String list | Empty | No | Groups mapped to server-admin access. |
+| `auth.{oidc,ldap,saml}.providers[].role_mapping` | String-list map | Empty | No | Maps external groups to application roles. |
+| `auth.oidc.providers[].issuer` | URL string | Empty | No | OIDC issuer used for discovery. |
+| `auth.oidc.providers[].client_id` | String | Empty | No | OIDC client identifier. |
+| `auth.oidc.providers[].client_secret` | Secret string | Empty | No | OIDC client secret in `secrets.yml`. |
+| `auth.oidc.providers[].scopes` | String list | Empty | No | OIDC scopes requested during authentication. |
+| `auth.oidc.providers[].claims_mapping` | String map | Empty | No | Maps identity fields to OIDC claims. |
+| `auth.oidc.providers[].pkce` | Boolean | `true` | No | Uses PKCE for authorization-code flow. |
+| `auth.oidc.providers[].use_state` | Boolean | `true` | No | Validates OAuth state. |
+| `auth.oidc.providers[].use_nonce` | Boolean | `true` | No | Validates the OIDC nonce. |
+| `auth.oidc.providers[].discovery_cache_ttl` | Duration | `1h` | No | OIDC metadata cache lifetime. |
+| `auth.oidc.providers[].clock_skew` | Duration | `2m` | No | Allowed token timestamp skew. |
+| `auth.oidc.providers[].token_refresh_interval` | Duration | `15m` | No | Provider token refresh interval. |
+| `auth.oidc.providers[].rp_initiated_logout` | Boolean | `true` | No | Enables relying-party initiated logout. |
+| `auth.oidc.providers[].backchannel_logout` | Boolean | `false` | No | Enables provider back-channel logout. |
+| `auth.oidc.providers[].revoke_sessions_on_delete` | Boolean | `true` | No | Revokes sessions when an identity is removed. |
+| `auth.ldap.providers[].server` | Host/URL string | Empty | No | LDAP or Active Directory endpoint. |
+| `auth.ldap.providers[].bind_dn` | Distinguished name | Empty | No | Service account used for directory searches. |
+| `auth.ldap.providers[].bind_password` | Secret string | Empty | No | Bind credential in `secrets.yml`. |
+| `auth.ldap.providers[].base_dn` | Distinguished name | Empty | No | Base for user and group searches. |
+| `auth.ldap.providers[].user_filter` | LDAP filter | Empty | No | Filter used to locate users. |
+| `auth.ldap.providers[].attributes` | String map | Empty | No | Maps account fields to directory attributes. |
+| `auth.ldap.providers[].tls_mode` | String | `starttls` | No | LDAP transport security mode. |
+| `auth.ldap.providers[].tls_verify` | Boolean | `true` | No | Verifies the LDAP server certificate. |
+| `auth.ldap.providers[].connect_timeout` | Duration | `5s` | No | Connection establishment timeout. |
+| `auth.ldap.providers[].request_timeout` | Duration | `10s` | No | LDAP operation timeout. |
+| `auth.ldap.providers[].pool.max_conns` | Integer | `10` | No | Maximum pooled LDAP connections. |
+| `auth.ldap.providers[].pool.max_idle` | Integer | `5` | No | Maximum idle LDAP connections. |
+| `auth.ldap.providers[].pool.reconnect` | Boolean | `true` | No | Reconnects broken pooled connections. |
+| `auth.ldap.providers[].failover_servers` | String list | Empty | No | Alternate LDAP server endpoints. |
+| `auth.ldap.providers[].follow_referrals` | Boolean | `false` | No | Follows LDAP referrals. |
+| `auth.ldap.providers[].page_size` | Integer | `500` | No | LDAP paged-search size. |
+| `auth.ldap.providers[].nested_groups` | Boolean | `false` | No | Resolves nested group membership. |
+| `auth.ldap.providers[].bind_failure_backoff` | Duration | `30s` | No | Delay after bind failures. |
+| `auth.saml.providers[].idp_metadata_url` | URL string | Empty | No | Identity-provider metadata URL. |
+| `auth.saml.providers[].idp_metadata_xml` | XML string | Empty | No | Inline identity-provider metadata. |
+| `auth.saml.providers[].sp_entity_id` | URL/string | Empty | No | Service-provider entity identifier. |
+| `auth.saml.providers[].acs_url` | URL string | Empty | No | Assertion consumer service endpoint. |
+| `auth.saml.providers[].sign_requests` | Boolean | `true` | No | Signs SAML authentication requests. |
+| `auth.saml.providers[].clock_skew` | Duration | `2m` | No | Allowed assertion timestamp skew. |
+| `auth.saml.providers[].attribute_mapping` | String map | Empty | No | Maps SAML attributes to account fields. |
+| `auth.saml.providers[].nameid_format` | String | Persistent NameID | No | Requested SAML NameID format. |
+| `auth.saml.providers[].auto_generate_cert` | Boolean | `true` | No | Generates an SP certificate when absent. |
+| `auth.saml.providers[].sp_cert_path` | File path | Empty | No | Service-provider certificate path. |
+| `auth.saml.providers[].sp_key_path` | File path | Empty | No | Service-provider private-key path. |
+| `auth.saml.providers[].sp_private_key_pem` | Secret PEM | Empty | No | Service-provider private key, encrypted in `secrets.yml`. |
+| `auth.saml.providers[].cert_expiry_days` | Integer days | `3650` | No | Generated service-provider certificate lifetime. |
+| `auth.saml.providers[].slo_enabled` | Boolean | `true` | No | Enables single logout. |
+| `auth.saml.providers[].idp_slo_url` | URL string | Empty | No | Identity-provider single logout endpoint. |
+| `auth.saml.providers[].allow_idp_initiated` | Boolean | `false` | No | Allows IdP-initiated SAML login. |
 
 ## Scheduler and overlay settings
 
@@ -1059,11 +1059,11 @@ timezone is independent of the process `TZ` setting.
 | `web.hsts.max_age_seconds` | Integer seconds | `63072000` | No | HSTS max-age directive; zero disables HSTS. |
 | `web.hsts.include_subdomains` | Boolean | `true` | No | Adds the HSTS `includeSubDomains` directive. |
 | `web.hsts.preload` | Boolean | `true` | No | Adds the HSTS preload directive. |
-| `server.orgs.enabled` | Boolean | `true` | No | Enables organizations. |
-| `server.orgs.creation.mode` | String | `open` | No | Organization creation policy. |
-| `server.orgs.invites.expiration_days` | Integer days | `7` | No | Organization invite lifetime. |
-| `server.orgs.tokens.expiration_days` | Integer days | `90` | No | Default organization token lifetime. |
-| `server.orgs.tokens.max_expiry_days` | Integer days | `365` | No | Maximum organization token lifetime. |
+| `org.enabled` | Boolean | `true` | No | Enables organizations. |
+| `org.creation.mode` | String | `open` | No | Organization creation policy. |
+| `org.invites.expiration_days` | Integer days | `7` | No | Organization invite lifetime. |
+| `org.tokens.expiration_days` | Integer days | `90` | No | Default organization token lifetime. |
+| `org.tokens.max_expiry_days` | Integer days | `365` | No | Maximum organization token lifetime. |
 | `server.cli.binary_download.dir` | Directory path | `{data_dir}/cli` | No | Directory for downloaded CLI binaries. |
 | `server.cli.binary_download.require_auth` | Boolean | `false` | No | Requires authentication for binary downloads. |
 | `server.backup.encryption_password` | Secret string | Empty | No | Password used for encrypted backup archives; stored in `secrets.yml`. |
@@ -1094,27 +1094,29 @@ timezone is independent of the process `TZ` setting.
 | `server.contact.{admin,security,abuse,general,dpo}.name` | String | Empty | No | Contact display name for the named role. |
 | `server.contact.{admin,security,abuse,general,dpo}.email` | Email address | Empty except derived security contact | No | Contact email for the named role. |
 | `server.contact.{admin,security,abuse,general}.webhooks` | Secret URL map | Empty | No | Role notification webhook URLs, stored in `secrets.yml`. |
-| `server.pages.contact.enabled` | Boolean | `true` | No | Enables the public contact/report form. |
-| `server.pages.contact.captcha` | String | `simple` | No | CAPTCHA method for contact submissions. |
-| `server.pages.contact.captcha_site_key` | String | Empty | No | Public CAPTCHA site key. |
-| `server.pages.contact.captcha_secret_key` | Secret string | Empty | No | CAPTCHA secret in `secrets.yml`. |
-| `server.pages.contact.success_message` | String | `Thank you. We received your report.` | No | Confirmation shown after a submission. |
-| `server.pages.contact.antispam.honeypot` | Boolean | `true` | No | Enables the hidden honeypot field. |
-| `server.pages.contact.antispam.min_fill_seconds` | Integer seconds | `3` | No | Minimum plausible form completion time. |
-| `server.pages.contact.antispam.max_age_seconds` | Integer seconds | `43200` | No | Maximum age of a contact form token. |
-| `server.pages.contact.antispam.per_ip` | Integer | `5` | No | Per-IP submission allowance. |
-| `server.pages.contact.antispam.per_email` | Integer | `3` | No | Per-email submission allowance. |
-| `server.pages.contact.antispam.global` | Integer | `60` | No | Global submission allowance. |
-| `server.pages.contact.antispam.window` | Duration | `1h` | No | Contact submission rate window. |
-| `server.pages.contact.antispam.max_links` | Integer | `10` | No | Maximum links permitted in a submission. |
-| `server.pages.contact.antispam.reject_markup` | Boolean | `true` | No | Rejects markup in submitted text. |
-| `server.pages.contact.antispam.blocked_words` | String list | Empty | No | Terms rejected by content screening. |
-| `server.pages.contact.antispam.blocked_email_domains` | String list | Empty | No | Email domains rejected by contact screening. |
-| `server.pages.contact.antispam.strikes` | Integer | `3` | No | Rejected submissions before a temporary ban. |
-| `server.pages.contact.antispam.ban_hours` | Integer hours | `24` | No | Duration of a contact-form ban. |
-| `server.pages.contact.antispam.review_min_seconds` | Integer seconds | `2` | No | Minimum delay for suspicious-submission review. |
-| `server.pages.contact.antispam.review_max_seconds` | Integer seconds | `900` | No | Maximum review delay. |
-| `server.pages.contact.antispam.duplicate_window_hours` | Integer hours | `24` | No | Duplicate-submission detection window. |
+| `page.contact.enabled` | Boolean | `true` | No | Enables the public contact/report form. |
+| `page.contact.captcha` | String | `simple` | No | CAPTCHA method for contact submissions. |
+| `page.contact.captcha_site_key` | String | Empty | No | Public CAPTCHA site key. |
+| `page.contact.captcha_secret_key` | Secret string | Empty | No | CAPTCHA secret in `secrets.yml`. |
+| `page.contact.success_message` | String | `Thank you. We received your report.` | No | Confirmation shown after a submission. |
+| `page.contact.antispam.honeypot` | Boolean | `true` | No | Enables the hidden honeypot field. |
+| `page.contact.antispam.min_fill_seconds` | Integer seconds | `3` | No | Minimum plausible form completion time. |
+| `page.contact.antispam.max_age_seconds` | Integer seconds | `43200` | No | Maximum age of a contact form token. |
+| `page.contact.antispam.per_ip` | Integer | `5` | No | Per-IP submission allowance. |
+| `page.contact.antispam.per_email` | Integer | `3` | No | Per-email submission allowance. |
+| `page.contact.antispam.global` | Integer | `60` | No | Global submission allowance. |
+| `page.contact.antispam.window` | Duration | `1h` | No | Contact submission rate window. |
+| `page.contact.antispam.max_links` | Integer | `10` | No | Maximum links permitted in a submission. |
+| `page.contact.antispam.reject_markup` | Boolean | `true` | No | Rejects markup in submitted text. |
+| `page.contact.antispam.blocked_words` | String list | Empty | No | Terms rejected by content screening. |
+| `page.contact.antispam.blocked_email_domains` | String list | Empty | No | Email domains rejected by contact screening. |
+| `page.contact.antispam.strikes` | Integer | `3` | No | Rejected submissions before a temporary ban. |
+| `page.contact.antispam.ban_hours` | Integer hours | `24` | No | Duration of a contact-form ban. |
+| `page.contact.antispam.review_min_seconds` | Integer seconds | `2` | No | Minimum delay for suspicious-submission review. |
+| `page.contact.antispam.review_max_seconds` | Integer seconds | `900` | No | Maximum review delay. |
+| `page.contact.antispam.duplicate_window_hours` | Integer hours | `24` | No | Duplicate-submission detection window. |
+| `page.help.content` | Markdown | Empty | No | Operator-maintained general help content. |
+| `page.help.mcp` | Markdown | Project-defined | No | Project-specific MCP usage guidance appended after the base MCP sections. |
 | `server.support.enabled` | Boolean | `true` | No | Enables support ticketing. |
 | `server.support.bot_enabled` | Boolean | `true` | No | Enables deterministic support bot automation. |
 | `server.support.chat_enabled` | Boolean | `true` | No | Enables support chat. |

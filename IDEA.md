@@ -81,6 +81,26 @@ resource_label_plural: images
 - Scheduled task visibility: UI panel and API endpoint showing last-run time and next scheduled run for all background tasks — daily Spotlight recalculation, GC sweep, scan DB update, replication sync, simplestreams index rebuild; operators use this for operational confidence without needing log access
 - Per-user dark/light/auto theme preference (dark is default; auto follows system preference) — as already defined in AI.md; unauthenticated visitors see dark by default
 
+### MCP project help
+
+The MCP `#project` section is stored in `page.help.mcp`. Its default content is:
+
+#### Find and inspect images
+
+Use `getApiV1Search` to search OCI and Incus images. Set `type` to `oci` or `incus`, and use `os` and `architecture` to narrow results. For example, search for `alpine` with type `oci` and architecture `amd64`.
+
+Use `getApiV1DiscoveryNewest` for recently published images, `getApiV1DiscoveryMostPulled` for popular images, and `getApiV1DiscoverySpotlight` for the ranked public selection. Inspect a result with `getApiV1RegistriesByRegistryRepositories`, then use `getApiV1RegistriesByRegistryRepositoriesByRepositoryTags` for tags and `getApiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTagScans` for available scan results. These reads follow registry visibility and caller permissions; public REST data still requires a Bearer token when accessed through MCP.
+
+Example prompt: Find public OCI images matching Alpine for amd64, compare their newest tags and available scan results, and summarize the trade-offs.
+
+#### Copy images
+
+Use `postApiV1ImagesCopies` to copy an image between namespaces. The token must be allowed to read the source and write to the destination. OCI images use the Docker Registry HTTP API V2; Incus images use the Incus REST API and simplestreams protocols.
+
+Example prompt: Copy the selected image tag from my source namespace to my destination namespace, and report whether the copy succeeded.
+
+Every MCP request requires an existing Bearer token, including reads of public images. Use a dedicated named token with the narrowest suitable scope and an expiry, and revoke it when the client no longer needs access. MCP exposes tools only; this project does not expose MCP resources or prompts.
+
 ### Homepage
 
 - Title: `app_name` (`casreg`)

@@ -6,6 +6,17 @@ required verification are complete.
 
 ## Critical (P0)
 
+- [ ] Finish PART 5 configuration conformance for root `user.*` and `limit.*`.
+  Canonical root values are loaded with precedence over supported legacy
+  runtime aliases, and canonical key reflection plus admin rate-limit
+  persistence are implemented. File loading now checks each configured rate
+  limit count and window against the documented bounds, and same-file migration
+  covers legacy user, organization, and external-auth sections with canonical
+  values taking precedence. Remaining work is to verify fallback reads for
+  read-only migration sources and persisted values across reloads.
+  Configuration migration ambiguity in AI.md is tracked in the parent
+  TODO.SERVER.md; project implementation gaps belong in this backlog.
+
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for
@@ -489,7 +500,7 @@ required verification are complete.
   HTML now presents the documented feature/check sections and stable core-row
   order; JSON emits ordered core fields, checks, and features. GeoIP reports the
   required `active` value. Organization configuration now has an independent
-  `server.orgs.enabled` flag and creation mode; health reports organizations
+  `org.enabled` flag and creation mode; health reports organizations
   enabled only when both organization and multi-user settings are enabled.
   Disabling either setting now omits organization pages, API routes, OpenAPI
   operations, and GraphQL fields; the shared vanity route also stops resolving
@@ -697,6 +708,16 @@ required verification are complete.
   those semantics; do not add placeholder routes.
 
 ## High (P1)
+
+- [ ] Implement organization notice delivery. The organization email settings
+  page, email verification, and notification preferences are implemented, but
+  no event sender reads `use_owner_email` or the organization email state.
+  Add delivery for the enabled member-join/leave, role-change, token-activity,
+  and activity-summary events; choose the verified organization address unless
+  `use_owner_email` is true, and fall back to the owner's account email when
+  the organization address is absent or unverified. Do not send when SMTP is
+  unavailable; only add billing notices if IDEA.md defines organization
+  billing.
 
 - [ ] Complete PART 16 submit behavior across rendered forms. The shared
   server middleware now coalesces identical in-flight POST requests, waits for
