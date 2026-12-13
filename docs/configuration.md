@@ -1235,10 +1235,10 @@ a ten-minute minimum.
 | `web.csp.object_src_override` | Source string | Empty | No | Replaces `object-src` when set. |
 | `web.csp.reports_enabled` | Boolean | `true` | No | Enables CSP violation reports. |
 | `web.csp.reports_sample_rate` | Number, 0–1 | `1.0` | No | Fraction of CSP violations sampled. |
-| `web.headers.clear_site_data.execution_contexts` | Boolean | `false` | No | Adds the `executionContexts` Clear-Site-Data directive. |
-| `web.headers.clear_site_data.on_logout` | Boolean | `true` | No | Sends Clear-Site-Data on logout and session revocation. |
-| `web.headers.clear_site_data.on_account_delete` | Boolean | `true` | No | Sends Clear-Site-Data after account deletion. |
-| `web.headers.clear_site_data.on_consent_withdrawal` | Boolean | `true` | No | Clears site storage when consent is withdrawn. |
+| `web.headers.clear_site_data_execution_contexts` | Boolean | `false` | No | Adds the `executionContexts` Clear-Site-Data directive. |
+| `web.headers.clear_site_data_on_logout` | Boolean | `true` | No | Sends Clear-Site-Data on logout and session revocation. |
+| `web.headers.clear_site_data_on_account_delete` | Boolean | `true` | No | Sends Clear-Site-Data after account deletion. |
+| `web.headers.clear_site_data_on_consent_withdrawal` | Boolean | `true` | No | Clears site storage when consent is withdrawn. |
 | `web.headers.honor_sec_gpc` | Boolean | `true` | No | Honors `Sec-GPC: 1` as a privacy opt-out signal. |
 | `web.headers.honor_dnt` | Boolean | `false` | No | When enabled, honors `DNT: 1` by disabling personalization and non-essential cookies for the request and records an audit event. It does not signal a CCPA sale or sharing opt-out. |
 | `web.headers.sec_fetch_validation` | Boolean | `true` | No | Validates browser `Sec-Fetch-*` request headers on frontend routes. |
