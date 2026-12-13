@@ -6,10 +6,11 @@ required verification are complete.
 
 ## Critical (P0)
 
-- [ ] Align admin and user session storage with the current schema: issue opaque,
-  non-secret string session IDs, retain unique SHA-256 `token_hash` values only,
-  and update session lookup, revocation, password rotation, APIs, templates, and
-  migrations while preserving existing database key types.
+- [ ] Finish verifying admin and user session storage against the current
+  schema: fresh databases use opaque, non-secret string session IDs, and
+  upgrades preserve the stored key type. Lookup, revocation, password rotation,
+  APIs, templates, and organization references have been adapted; remaining
+  migration and cross-driver coverage is still needed.
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for

@@ -371,7 +371,10 @@ forms for registration and revocation.
 Administrator equivalents are under
 `/api/{version}/server/{admin_path}/{admin_username}/profile/security`; the
 administrator username must match the authenticated account. The API supports
-status, setup, registration, acknowledgment, rename, and revocation. Admin
+status, setup, registration, acknowledgment, rename, and revocation. The
+`POST /api/{version}/server/{admin_path}/{admin_username}/profile/security/reauthenticate/passkey/challenge`
+route returns a five-minute, single-use WebAuthn assertion challenge bound to
+the admin account, session or token fingerprint, origin, and RP ID. Admin
 browser actions use CSRF-protected forms on the same profile security page.
 
 ## Account and tokens
@@ -386,7 +389,7 @@ removes the organization route family.
 | GET, PUT | `/users/me` | Authenticated |
 | POST | `/users/security/password` | Authenticated; canonical password-change API |
 | GET | `/users/security/sessions` | Authenticated; list current user's active sessions |
-| DELETE | `/users/security/sessions/{session_id}` | Authenticated; revoke a session owned by the current user; `session_id` is the opaque, non-secret ID returned by the list endpoint |
+| DELETE | `/users/security/sessions/{session_id}` | Authenticated; revoke a session owned by the current user; `session_id` is returned by the list endpoint and retains the stored key type |
 | GET | `/api/{version}/users/{username}` | Public profile fields only; private profiles return `404`; email requires user opt-in |
 | GET | `/api/{version}/orgs/{slug}` | Public organization profile; private organizations return `404` unless the caller is a member |
 | GET | `/api/{version}/orgs/{slug}/members` | Public-profile members for public organizations; private organization members only |
