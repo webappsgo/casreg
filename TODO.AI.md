@@ -431,8 +431,12 @@ required verification are complete.
   that preserves the current browser session and revokes other browser sessions.
   Password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
-  listed lifecycle paths remain incomplete. AI.md's server/user invite APIs,
-  administration pages, and acceptance pages are implemented and mounted.
+  listed lifecycle paths remain incomplete. Server/user invite routes and
+  pages are mounted, but user invites still ignore the selected role and use
+  a hard-coded seven-day expiry instead of the configured
+  `user.registration.invite_expiration`; the invite model also does not yet
+  persist the role required by the current invite contract. Align the model,
+  config, admin API/web form, and account-creation transaction with AI.md.
   OIDC, LDAP, SAML, and external-username browser/native-client flows now have
   provider-gated routes, transaction validation, identity mapping, MFA
   handoff, and SAML single logout; provider route conditions and protocol
