@@ -567,66 +567,55 @@ compliance audit log with the configured policy version. The banner is omitted
 from the administration area and the preferences page itself.
 
 ```yaml
-server:
-  privacy:
-    data:
-      sold: false
-    consent:
-      show_until_acknowledged: true
-      message: "We use essential cookies and optional preferences and analytics cookies."
-      message_if_sold: "We may share or sell data as described in our Privacy Policy."
-      policy:
-        text: "Privacy Policy"
-        url: "/server/privacy"
-        version: "1"
-      buttons:
-        decline: "Decline"
-        accept: "I Agree"
-      show_preferences: true
-      preferences_text: "Manage Preferences"
-    cookies:
-      preferences:
-        enabled: true
-      analytics:
-        enabled: true
+privacy:
+  data:
+    sold: false
+  consent:
+    show_until_acknowledged: true
+    message: "We use essential cookies and optional preferences and analytics cookies."
+    message_if_sold: "We may share or sell data as described in our Privacy Policy."
+    policy_text: "Privacy Policy"
+    policy_url: "/server/privacy"
+    policy_version: "1"
+    buttons_decline: "Decline"
+    buttons_accept: "I Agree"
+    show_preferences: true
+    preferences_text: "Manage Preferences"
+  cookies:
+    preferences_enabled: true
+    analytics_enabled: true
 ```
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
-| `server.privacy.data.sold` | Boolean | `false` | No | Selects the data-sale consent message and opt-out control. |
-| `server.privacy.data.stored_on_server` | Boolean | `true` | No | States that service data is stored on this server. |
-| `server.privacy.data.sharing` | List of sharing conditions | Three built-in cases | No | Discloses when data may be shared. |
-| `server.privacy.data.sharing[].condition` | String | `analytics`, `email`, `user_initiated` | No | Names a sharing condition. |
-| `server.privacy.data.sharing[].when` | String | Tracking consent, SMTP sending, or user-initiated sharing | No | Describes when the listed data is shared. |
-| `server.privacy.data.sharing[].data` | String | Page/browser/country data, email/message, or user-selected content | No | Describes the data shared under this condition. |
-| `server.privacy.retention.period` | String | Account-active and 30-day deletion statement; analytics up to 12 months | No | Retention period displayed on the privacy page. |
-| `server.privacy.retention.export_available` | Boolean | `true` | No | States whether account data export is available. |
-| `server.privacy.retention.deletion_available` | Boolean | `true` | No | States whether account deletion is available. |
-| `server.privacy.consent.show_until_acknowledged` | Boolean | `true` | No | Shows the banner until a choice is saved. |
-| `server.privacy.consent.message` | String | Localized fallback | No | Consent banner text when `data.sold` is false. |
-| `server.privacy.consent.message_if_sold` | String | Localized fallback | No | Consent banner text when `data.sold` is true. |
-| `server.privacy.consent.policy.text` | String | Localized fallback | No | Consent policy link label. |
-| `server.privacy.consent.policy.url` | URL/path | `/server/privacy` | No | Consent policy destination. |
-| `server.privacy.consent.policy.version` | String | `1` | No | Policy revision recorded with consent. |
-| `server.privacy.consent.buttons.decline` | String | Localized fallback | No | Decline button label. |
-| `server.privacy.consent.buttons.accept` | String | Localized fallback | No | Accept button label. |
-| `server.privacy.consent.show_preferences` | Boolean | `true` | No | Offers granular preference choices. |
-| `server.privacy.consent.preferences_text` | String | Localized fallback | No | Preference control label. |
-| `server.privacy.cookies.preferences.enabled` | Boolean | `true` | No | Offers preference cookies. |
-| `server.privacy.cookies.preferences.description` | String | Built-in description: remembers theme, language, and UI preferences | No | Explains preference cookies on the privacy page. |
-| `server.privacy.cookies.analytics.enabled` | Boolean | `true` | No | Offers analytics cookies. |
-| `server.privacy.cookies.analytics.description` | String | Built-in analytics description | No | Explains analytics cookies. |
-| `server.privacy.cookies.analytics.description_suffix_not_sold` | String | `Analytics data is anonymized and never sold.` | No | Appended when data is not sold. |
-| `server.privacy.cookies.analytics.description_suffix_sold` | String | `Analytics data may be shared with third parties.` | No | Appended when data may be sold. |
-| `server.privacy.cookies.essential.enabled` | Boolean | Always `true` | No | Essential cookies cannot be disabled. |
-| `server.privacy.cookies.essential.description` | String | Built-in essential-cookie description | No | Explains session management, CSRF, and authentication cookies. |
-| `server.privacy.third_party.services` | Service list | Empty | No | Lists third-party services; enabled integrations may add entries automatically. |
-| `server.privacy.third_party.services[].name` | String | Required | No | Service display name. |
-| `server.privacy.third_party.services[].purpose` | String | Required | No | Service purpose. |
-| `server.privacy.third_party.services[].data_sent` | String | Required | No | Data disclosed to the service. |
-| `server.privacy.third_party.services[].policy_url` | HTTPS URL | Required | No | Service privacy policy. |
+| `privacy.data.sold` | Boolean | `false` | No | Selects the data-sale consent message and opt-out control. |
+| `privacy.data.stored_on_server` | Boolean | `true` | No | States that service data is stored on this server. |
+| `privacy.data.sharing` | List of sharing conditions | Three built-in cases | No | Discloses when data may be shared. |
+| `privacy.data.sharing[].condition` | String | `analytics`, `email`, `user_initiated` | No | Names a sharing condition. |
+| `privacy.data.sharing[].when` | String | Tracking consent, SMTP sending, or user-initiated sharing | No | Describes when the listed data is shared. |
+| `privacy.data.sharing[].data` | String | Page/browser/country data, email/message, or user-selected content | No | Describes the data shared under this condition. |
+| `privacy.retention.period` | String | Account-active and 30-day deletion statement; analytics up to 12 months | No | Retention period displayed on the privacy page. |
+| `privacy.retention.export_available` | Boolean | `true` | No | States whether account data export is available. |
+| `privacy.retention.deletion_available` | Boolean | `true` | No | States whether account deletion is available. |
+| `privacy.consent.show_until_acknowledged` | Boolean | `true` | No | Shows the banner until a choice is saved. |
+| `privacy.consent.message` | String | Localized fallback | No | Consent banner text when `data.sold` is false. |
+| `privacy.consent.message_if_sold` | String | Localized fallback | No | Consent banner text when `data.sold` is true. |
+| `privacy.consent.policy_text` | String | Localized fallback | No | Consent policy link label. |
+| `privacy.consent.policy_url` | URL/path | `/server/privacy` | No | Consent policy destination. |
+| `privacy.consent.policy_version` | String | `1` | No | Policy revision recorded with consent. |
+| `privacy.consent.buttons_decline` | String | Localized fallback | No | Decline button label. |
+| `privacy.consent.buttons_accept` | String | Localized fallback | No | Accept button label. |
+| `privacy.consent.show_preferences` | Boolean | `true` | No | Offers granular preference choices. |
+| `privacy.consent.preferences_text` | String | Localized fallback | No | Preference control label. |
+| `privacy.cookies.preferences_enabled` | Boolean | `true` | No | Offers preference cookies. |
+| `privacy.cookies.analytics_enabled` | Boolean | `true` | No | Offers analytics cookies. |
+| `privacy.third_party.services` | Service list | Empty | No | Lists third-party services; enabled integrations may add entries automatically. |
+| `privacy.third_party.services[].name` | String | Required | No | Service display name. |
+| `privacy.third_party.services[].purpose` | String | Required | No | Service purpose. |
+| `privacy.third_party.services[].data_sent` | String | Required | No | Data disclosed to the service. |
+| `privacy.third_party.services[].policy_url` | HTTPS URL | Required | No | Service privacy policy. |
 
-The `cookies.*.enabled` settings decide whether the category is offered. An
+The `privacy.cookies.*_enabled` settings decide whether the category is offered. An
 accepted choice only enables categories that are offered. Essential cookies
 are always enabled. `data.sold` selects the banner message and controls whether
 the preferences page renders its CCPA opt-out. `POST /server/consent` is

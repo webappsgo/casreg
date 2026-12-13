@@ -253,6 +253,17 @@ required verification are complete.
   reload of repaired secrets/database URLs, retry exhaustion persistent audit
   and notification, and maintenance retries for later startup initialization
   failures remain unfinished.
+  Canonical privacy cookie keys now load, persist, render in admin settings, and
+  migrate the prior nested representation with canonical values winning; docs
+  and compliance evidence use the current `privacy.*` paths. The generic YAML
+  node rewrite still marshals the full document and can drop comments attached
+  to removed keys, so it does not yet guarantee byte-for-byte preservation of
+  untouched text. Read-only fallback is incomplete for app-secret and DNS
+  credential migrations. The legacy-key table remains substantially incomplete:
+  broad `server.{section}` moves and `log`, `metrics`, and other canonical root
+  mappings are missing; DNS provider migration still targets the old nested
+  `server.ssl.*` path; unresolved scheduler schedules do not back up every
+  drop-in, and unknown schedule normalization can remove keys without warning.
   Read-only symlinked drop-ins are now read without changing target contents or
   permissions; writes to supplied settings and legacy migrations are refused
   or kept in memory. Remaining config gaps include required section ordering,
@@ -545,7 +556,21 @@ required verification are complete.
   uses the shared public shell, translated content and locale-aware timestamps
   in the account timezone (UTC on Tor). Admin invite/reset
   flows and other admin profile/security actions remain incomplete.
-  Full configurable privacy/terms content remains incomplete. Admin
+  Full configurable privacy/terms content remains incomplete. The public About
+  lead/features remain fixed locale copy instead of reflecting branding and
+  IDEA.md; Privacy omits required deployment-derived cookie, collection,
+  retention, sharing, third-party, rights, CCPA, and contact details; Terms do
+  not use the specified US default and `branding.content.terms`; Help links to
+  `/server/docs` and an external API guide instead of Swagger and GraphQL and
+  does not gate Tor/I2P instructions on enabled and running state. The built-in
+  security policy still lacks the required safe-harbor scope, 90-day disclosure
+  window and `/server/security` reporting link, and uses the wrong placeholder;
+  the public security overview omits encryption details and the PGP key link.
+  Hardcoded security-contact/disclosure labels and human-facing handler errors
+  remain untranslated, MCP troubleshooting lacks its 404 row, and researcher
+  status notifications persist English instead of the submission locale.
+  Tests still need rendered security-report status coverage and locale switching
+  across all six locales. Admin
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
   Statistics, URL Detection, security disclosure policy, and account preferences
   now use the shared admin layout with breadcrumbs inside the page header;
