@@ -376,6 +376,10 @@ status, setup, registration, acknowledgment, rename, and revocation. The
 route returns a five-minute, single-use WebAuthn assertion challenge bound to
 the admin account, session or token fingerprint, origin, and RP ID. Admin
 browser actions use CSRF-protected forms on the same profile security page.
+The page script requests an admin-bound challenge through
+`POST /server/{admin_path}/{admin_username}/profile/security/reauthenticate/passkey/challenge`
+with the `admin_session` cookie and `X-CSRF-Token`; this web route accepts no
+request body or Bearer token.
 
 ## Account and tokens
 
