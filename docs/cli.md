@@ -137,7 +137,8 @@ configuration.
 The `casreg` server binary supports `--help`, `--version`, and `--status`,
 plus `--mode`, `--config`, `--data`, `--cache`, `--log`, `--backup`, `--pid`,
 `--address`, `--port`, and `--baseurl`. Shared output options are `--color`,
-`--lang`, and `--debug`; `--daemon` and `--i2p` modify server startup. Use
+`--lang`, and `--debug`; `--daemon` modifies server startup. I2P is configured
+through `i2p.enabled`. Use
 `casreg --help` for defaults and `casreg --service --help` for the supported
 service manager actions.
 
@@ -148,9 +149,11 @@ retains the fact that the caller was originally elevated for authorization.
 `--maintenance update yes` retains root so it can replace a system-installed
 binary.
 
-The server parser accepts several `--maintenance` actions, but only
-`setup-token` and `mode` are currently implemented; other maintenance actions,
-including secret rotation and backup/restore, return a not-implemented error.
+The server parser accepts the documented `--maintenance` actions. The
+implemented commands include `setup-token`, `mode`, and `config show`. The
+config command prints effective settings with their source layer and masks
+secret values. Backup, restore, secret rotation, security export, PGP, and
+scheduler actions are not yet implemented.
 The `--maintenance update` alias is implemented as described below. The
 server update command supports `--update check`, `--update yes`, and
 `--update branch {stable|beta|devel}`. The no-argument form performs `yes`,

@@ -6,18 +6,16 @@ required verification are complete.
 
 ## Critical (P0)
 
-- [ ] Finish verifying admin and user session storage against the current
-  schema: fresh databases use opaque, non-secret string session IDs, and
-  upgrades preserve the stored key type. Lookup, revocation, password rotation,
-  APIs, templates, and organization references have been adapted; remaining
-  migration and cross-driver coverage is still needed.
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for
   shell, service, maintenance, and update without loading runtime config.
   Server `--help` now includes the documented version, description, shared
   flags, full server flag inventory, command-help hints, and runtime exit
-  statuses. Maintenance help lists setup-token and its permission exit status.
+  statuses. It lists each documented exit code above 2; the server parser rejects
+  bare positional subcommands and the undocumented `--i2p` flag while preserving
+  the config-based `i2p.enabled` setting. Maintenance help lists setup-token and
+  its permission exit status.
   Server flag parse and validation failures now return one usage diagnostic
   with a `--help` hint instead of Go flag-parser duplicate output.
   Help/version requests now return before privilege detection or service-path
@@ -48,7 +46,10 @@ required verification are complete.
   token hash when a primary administrator already exists, recovering the crash
   window between the committed admin row and token deletion. The staged
   automatic updater, readiness/watchdog and rollback lifecycle, most
-  maintenance commands, daemon end-to-end verification, full status/output/
+  maintenance commands (including all documented backup, restore, secret,
+  security, PGP, and scheduler actions; config show now reports effective
+  values and source layers with secret masking), daemon end-to-end verification,
+  full status/output/
   exit-code rules, and the shared-flag contract remain incomplete. Unix daemon
   launch reports its child PID and recognizes systemd, OpenRC, SysV, rc.d,
   launchd, runit and s6 supervisors before detaching; container defaults give
@@ -144,11 +145,13 @@ required verification are complete.
   consumers; IP and overlay addresses are rejected as DOMAIN entries.
   `server.public_origin` now uses the same mode-aware hostname rules while
   allowing private and loopback IP literals, and its setting, admin-save, and
-  URL-resolution paths share that validation. Configuration docs and focused
+  URL-resolution paths share that validation. Trusted proxy resolution also
+  honors `Front-End-Https` and `X-Real-Port`, with tests for trusted and
+  untrusted peers. Configuration docs and focused
   tests cover the production, development, clearnet, overlay, and local cases.
-  Atomic
-  refresh from effective configuration and discovery across all configured and
-  learned origins remain incomplete. Passkey registration/authentication now
+  URL settings refresh atomically after admin saves; config-reload refresh and
+  cluster propagation remain incomplete. Autodiscovery publishes configured
+  and qualified learned origins. Passkey registration/authentication now
   obtain the origin from `PublicPages.BuildOrigin`. Registration verification,
   organization invites, organization email verification, password resets,
   and guest-ticket verification now require `PublicPages.BuildAbsoluteURL` and
