@@ -23,7 +23,6 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | HEAD | `/api/{version}/server/healthz` | Header-only public health status |
 | GET, HEAD | `/api/{version}/server/healthz.txt` | Public plain-text health status |
 | GET | `/server/docs/graphql` | Themed GraphiQL explorer in the shared public page shell |
-| GET | `/locales/{lang}.json` | Embedded translation catalog for a supported language; immutable cache response |
 | GET, POST | `/api/{version}/server/graphql` | Anonymous, read-only GraphQL queries; GET accepts `query`, optional `variables`, and `operationName` |
 | GET, POST | `/api/graphql` | Direct alias to the current versioned GraphQL query handler |
 | GET | `/server/docs` and `/server/docs/{id}` | Documentation page |
@@ -83,6 +82,7 @@ profile and image visibility follows each resource's access policy.
 | Sitemap and crawler rules | `/sitemap.xml`, `/robots.txt` |
 | Atom and RSS feeds | `/feed.xml`, `/rss.xml` |
 | Security contact file | `/.well-known/security.txt` |
+| Global Privacy Control declaration (GET, HEAD) | `/.well-known/gpc.json` (public JSON with `gpc: true` and the build date in `lastUpdate`) |
 | Plain-text service summary | `/.well-known/llms.txt` and `/llms.txt` |
 | Change password discovery | `/.well-known/change-password` |
 

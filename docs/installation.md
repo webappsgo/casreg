@@ -40,9 +40,11 @@ application container.
 
 ## Run the server
 
-Outside an application container, the server binds to `0.0.0.0` and selects an
-available HTTP port from `64000` through `64999`; the selected port is persisted
-in configuration. In application containers, it listens on port `80`. Set
+Outside an application container, the server binds to `[::]` for dual-stack
+IPv4 and IPv6 and selects an available HTTP port from `64000` through `64999`;
+the selected port is persisted in configuration. If the host has no IPv6
+support, it falls back to `0.0.0.0`. In application containers, it listens on
+port `80`. Set
 `PORT` to a single port or an `HTTP,HTTPS` pair when fixed listeners are
 required. It initializes its database,
 migrations, first-run setup token, application secrets, storage backend, and

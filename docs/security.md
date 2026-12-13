@@ -99,7 +99,8 @@ remain incomplete.
 Let's Encrypt HTTP-01 validation uses
 `/.well-known/acme-challenge/{token}`; only an active challenge token returns
 its text response, and missing or expired tokens return `404`. The application
-also serves `/.well-known/change-password`, `/.well-known/security.txt`,
+also serves `/.well-known/change-password`, `/.well-known/gpc.json` (public
+JSON declaring GPC support and the build date), `/.well-known/security.txt`,
 `/.well-known/llms.txt`, and the `/llms.txt` alias. Other unimplemented
 `/.well-known/*` paths return `404`; the namespace has no directory listing.
 # Account data requests

@@ -154,7 +154,8 @@ findings are fixed and committed.
   producer policy integration and broad translation coverage remain open.
   The shared i18n package now embeds six locale catalogs, validates
   key/placeholder/plural parity and non-empty strings, resolves request
-  language, supplies template helpers, and serves locale JSON. Shared public
+  language and supplies template helpers; translated browser strings are
+  rendered by the server, with no locale JSON route. Shared public
   and admin shells now localize their navigation and accessibility labels, and
   JSON errors use translated status messages. This is foundational only: the
   English message catalog is not complete, CLI/agent and most page/API/email/

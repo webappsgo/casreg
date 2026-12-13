@@ -549,8 +549,9 @@ resolution order is `?lang=`, the `lang` cookie, the best supported
 `Accept-Language` match, `default_language`, then English. A query selection is
 saved in the `lang` cookie only when the visitor has accepted preference
 cookies. The guest language selector is on `/server/preferences`; its
-Automatic option clears the language cookie. Browser clients can load the
-embedded catalog from `/locales/{lang}.json`.
+Automatic option clears the language cookie. The server renders translated
+strings into HTML and the `data-*` attributes used by progressive enhancements;
+locale catalogs are not exposed through an HTTP route.
 
 ## Cookie consent
 

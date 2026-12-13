@@ -482,8 +482,10 @@ required verification are complete.
   the second-factor page now renders language and RTL metadata. Page-family translation coverage
   remains open. A shared `src/common/i18n`
   registry, six embedded locale catalogs, placeholder/plural/key validation,
-  request language resolution, template translation helpers, and the locale
-  JSON endpoint now exist. Locale-specific date, time, datetime, AM/PM, and
+  request language resolution, and template translation helpers now exist.
+  Browser strings are rendered into HTML or the corresponding `data-*`
+  attributes; locale catalogs are not exposed over HTTP. Locale-specific date,
+  time, datetime, AM/PM, and
   digit patterns are present for all six locales; token-page timestamps use
   those patterns with the account timezone and Tor's UTC rule. Project-wide
   timestamp/number formatting remains incomplete. Shared public/admin shells
