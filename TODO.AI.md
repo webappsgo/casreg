@@ -26,8 +26,10 @@ required verification are complete.
   Interactive recovery from a failed command invocation, wizard save rules,
   agent parity, and exact setup/error UX remain unfinished. The server
   and client now provide built-in
-  bash/zsh/fish/PowerShell completions and init commands; filesystem flags
-  resolve and override path settings. Manual update check/install and branch
+  bash/zsh/fish/PowerShell completions and init commands; path resolution
+  applies config-file directory values, environment values and flags in the
+  documented order before root startup provisioning. Focused precedence tests
+  cover config, environment and flag sources. Manual update check/install and branch
   selection now use the channel-aware release selector, HTTPS download,
   checksum verification, protected replacement, and re-exec. The pending
   first-run setup token can now be rotated only by an elevated operator on an
@@ -223,6 +225,11 @@ required verification are complete.
   enforce cross-store relationships in application logic; (6) cover fresh,
   upgraded, failure/restart, remote-prefix, auth/session and backup behavior;
   (7) update operator and developer documentation.
+  The callsite inventory found auth joins between server sessions and user
+  identities, token reveal/rotation transactions spanning sessions and tokens,
+  moderation transactions spanning user records and server audit logs, and
+  mixed-owner registry reads for user registries versus the server-owned
+  `library` catalog; these flows need explicit cross-store designs.
 - [ ] Complete PART 34 cluster node operations. The node list/detail/settings/
   add/remove pages and one-time token disclosure are mounted. Token-bound
   joins now validate release and hostname, encrypt bootstrap fields with
