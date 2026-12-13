@@ -197,6 +197,13 @@ paired versioned API contract where one exists.
 | `/orgs/{slug}/settings` | `GET` | View organization settings | `/api/{api_version}/orgs/{slug}/settings` |
 | `/orgs/{slug}/settings` | `HEAD` | Organization settings metadata | `/api/{api_version}/orgs/{slug}/settings` |
 | `/orgs/{slug}/settings` | `POST` | Save organization settings | `/api/{api_version}/orgs/{slug}/settings` |
+| `/orgs/{slug}/email` | `GET` | Organization owner/admin: manage the organization email address and notice preferences | `/api/{api_version}/orgs/{slug}/email` |
+| `/orgs/{slug}/email` | `HEAD` | Organization email settings metadata; owner/admin session required | `/api/{api_version}/orgs/{slug}/email` |
+| `/orgs/{slug}/email` | `POST` | Organization owner/admin: save or remove email; fields `csrf_token`, `email`, `remove` | `/api/{api_version}/orgs/{slug}/email` |
+| `/orgs/{slug}/email/preferences` | `POST` | Organization owner/admin: save notice routing and event preferences; fields `csrf_token`, `use_owner_email`, `notify_new_member`, `notify_member_leave`, `notify_role_change`, `notify_token_activity`, `notify_activity_summary`, `notify_billing` | `/api/{api_version}/orgs/{slug}/email/preferences` |
+| `/orgs/{slug}/email/verify/{token}` | `GET` | Public one-time confirmation page; token must be pending and unexpired | N/A |
+| `/orgs/{slug}/email/verify/{token}` | `HEAD` | Public confirmation page metadata for a pending one-time token | N/A |
+| `/orgs/{slug}/email/verify/{token}` | `POST` | Public one-time confirmation action; fields `csrf_token`; token is in the path | N/A |
 | `/orgs/{slug}/transfer` | `POST` | Transfer organization ownership | `/api/{api_version}/orgs/{slug}/transfer` |
 | `/orgs/{slug}/delete` | `POST` | Delete the organization after typed confirmation | `/api/{api_version}/orgs/{slug}` |
 | `/orgs/{slug}/members` | `GET` | View organization members | `/api/{api_version}/orgs/{slug}/members` |
@@ -549,6 +556,11 @@ surfaces and retain their externally specified paths and wire formats.
 | `GET` | `/api/{api_version}/notifications` | Authenticated user | self-service | Read the caller's in-app notifications | Authenticated | Returns paginated notification metadata |
 | `PATCH` | `/api/{api_version}/notifications/{id}` | Notification owner | self-service | Mark a notification read | - | Accepts read state and returns updated notification |
 | `PATCH` | `/api/{api_version}/users/me/notification-preferences` | Authenticated user | self-service | Update event delivery preferences | - | Accepts per-event email/in-app choices and returns normalized preferences |
+| `GET` | `/api/{api_version}/orgs/{slug}/email` | Organization owner/admin | - | Read the organization's verified and pending email state | Authenticated | Returns email, verification status, and pending email; never returns the verification token |
+| `PUT` | `/api/{api_version}/orgs/{slug}/email` | Organization owner/admin | - | Set, replace, or remove the organization email | - | Accepts an email address or `null`; replacing an address starts one-time verification and sends a message when SMTP is available |
+| `GET` | `/api/{api_version}/orgs/{slug}/email/preferences` | Organization owner/admin | - | Read organization email routing and notice preferences | Authenticated | Returns owner routing and per-event notice preferences |
+| `PUT` | `/api/{api_version}/orgs/{slug}/email/preferences` | Organization owner/admin | - | Update organization email routing and notice preferences | - | Accepts `use_owner_email` and event preference booleans; returns the normalized saved preferences |
+
 Every native route uses AI.md's standard JSON envelope and RFC 7807 errors;
 the payload summaries above describe product data, while AI.md defines the
 wire-level response shape. All list routes use AI.md pagination. Routes marked
