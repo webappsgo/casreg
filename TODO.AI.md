@@ -361,11 +361,11 @@ required verification are complete.
   lists safe metadata and provides CSRF-protected no-JavaScript revoke/rotate
   actions; a rotated token is encrypted in the authenticated admin session and
   consumed atomically after the redirect. The admin profile token API now reads
-  safe metadata for the authenticated Bearer token and rotates it with a
-  one-time response. The browser profile action that issues a first token
-  remains incomplete because AI.md does not define how a browser session
-  receives the one-time plaintext token. This is an unspecified behavior, not
-  an internal AI.md contradiction.
+  safe metadata and creates or rotates the dedicated profile token with a
+  one-time response. Web and API mutations verify the current password and
+  require an enrolled TOTP code or passkey assertion; password alone is
+  accepted only when no MFA factor is enrolled. Passkey challenges bind to the
+  admin and the session or Bearer-token fingerprint.
   The admin profile API's safe GET and password-change action are also
   implemented. Admin profile GET/PATCH and browser actions now support
   username, account email, notification email, one-use verification, and
@@ -530,7 +530,9 @@ required verification are complete.
   regenerates the dedicated `profile` token without changing the Bearer token
   used to authenticate the request. The browser profile supports create,
   regenerate, one-time encrypted reveal, and adoption of an existing owned
-  token after password and optional second-factor verification. The shared
+  token after current-password and required second-factor verification. Admin
+  recovery-key regeneration supports TOTP, passkey-only, and password-only
+  accounts using the factor rules in AI.md. The shared
   login now establishes browser sessions for users,
   server admins, and post-setup operator-token authentication. Its page uses
   the shared public shell, translated fields/errors, active login navigation,

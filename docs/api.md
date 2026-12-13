@@ -293,7 +293,13 @@ does not exist. `POST` creates that token (`201`) or regenerates it in place
 (`200`) and returns its value once. Regeneration preserves its scopes and
 expiry and does not change other tokens. The username must match the
 authenticated administrator; any valid admin Bearer token can authenticate
-these requests.
+these requests. `POST` requires JSON `current_password` and, when MFA is
+enrolled, exactly one applicable proof: `totp_code` for TOTP or both
+`challenge_id` and a WebAuthn `credential` for a passkey-only administrator.
+The passkey challenge is issued by
+`POST /api/{version}/server/{admin_path}/{username}/profile/security/reauthenticate/passkey/challenge`
+and is bound to the account, Bearer token fingerprint, request origin, and RP
+ID. With no enrolled second factor, the password alone is required.
 
 Password recovery accepts `{ "email": "…" }` at
 `POST /api/{version}/server/auth/password/forgot` and always returns `202` with
@@ -331,8 +337,10 @@ sent, and the account remains inactive and pending verification.
 All TOTP management routes require the authenticated account's own API token.
 Setup requires the current password; verification returns ten recovery keys
 once and a single-use acknowledgment ID. TOTP stays inactive until that ID is
-acknowledged. Recovery-key proofs can be used once to disable TOTP or rotate
-the recovery set.
+acknowledged. Disabling TOTP requires the current password and exactly one
+TOTP code or recovery key. Regenerating recovery keys requires the current
+password and one enrolled second factor; passkey-only accounts submit a
+WebAuthn assertion and accounts without MFA submit the password alone.
 
 | Method | Path | Contract |
 |---|---|---|
@@ -342,13 +350,17 @@ the recovery set.
 | POST | `/api/{version}/users/security/recovery-keys/ack` | JSON acknowledgment; activates the pending factor |
 | POST | `/api/{version}/users/security/2fa/disable` | JSON `{ "current_password": "…", "totp_code": "…" }` or `{ "current_password": "…", "recovery_key": "…" }`; exactly one second factor is required |
 | GET | `/api/{version}/users/security/recovery` | TOTP status and remaining recovery-key count |
-| POST | `/api/{version}/users/security/recovery/regenerate` | JSON `{ "current_password": "…", "totp_code": "…" }`; returns replacement recovery keys once |
+| POST | `/api/{version}/users/security/recovery/regenerate` | JSON `current_password` plus `totp_code` for TOTP, `challenge_id` and WebAuthn `credential` for passkey-only accounts, or password alone when no second factor is enrolled; returns replacement recovery keys once |
 
 Server-admin equivalents are under
 `/api/{version}/server/{admin_path}/{admin_username}/profile/security`:
 `GET` the base status, `POST /totp/setup`, `/totp/verify`,
 `/recovery-keys/ack`, `/totp/disable`, and `/totp/recovery-keys`. The admin
-username must match the authenticated administrator.
+username must match the authenticated administrator. Recovery-key
+regeneration uses the same password and second-factor rules above. The
+passkey challenge also has a cookie-authenticated web route at
+`/server/{admin_path}/{username}/profile/security/reauthenticate/passkey/challenge`;
+browser requests send an empty body and the CSRF token in `X-CSRF-Token`.
 
 ## Passkey management
 

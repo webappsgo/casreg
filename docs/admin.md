@@ -290,8 +290,12 @@ tokens are not created from this page. The profile-token API returns safe
 metadata for the administrator's dedicated `profile` token and can create it
 or regenerate it in place without changing the Bearer token that authenticated
 the request. The profile page can create or regenerate this token after
-password and optional second-factor verification; its plaintext is revealed
-once through the authenticated admin session. An administrator can also adopt
+password verification and, when MFA is enrolled, one applicable second-factor
+proof. Passkey-only administrators complete a same-origin WebAuthn assertion;
+without JavaScript they can enroll TOTP from the security page first. With no
+MFA, password alone is sufficient. The API action enforces the same proof
+rules. The token plaintext is revealed once through the authenticated admin
+session. An administrator can also adopt
 an existing owned `adm_` token as the profile token without changing its
 value. Adoption never reveals the token.
 
