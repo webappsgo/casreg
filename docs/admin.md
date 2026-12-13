@@ -175,9 +175,10 @@ learning controls and `server.public_origin`. It lists normalized `DOMAIN`
 entries and persisted trusted-proxy host observations while learning is
 enabled. A proxy host is persisted after it reaches `min_samples` within
 `sample_window`; those pending samples reset at restart, while qualified hosts
-persist. They join the CORS allow-list only when `web.cors` names origins or
-the `fqdn`/`remote` keywords. The default `*` remains allow-all. Explicit
-`DOMAIN` entries are not learning samples.
+persist. When `web.cors` is a list, qualified hosts and every `DOMAIN` entry
+are added to the allow-list; `remote` names the learned hosts and `fqdn` adds
+the resolved request origin. The default `*` remains allow-all and is not
+narrowed by either source. Explicit `DOMAIN` entries are not learning samples.
 When links resolve to `http` because neither `server.public_origin` nor a
 trusted proxy's HTTPS observation is available, the page displays the TLS
 termination notice required for operators. URL setting changes create one

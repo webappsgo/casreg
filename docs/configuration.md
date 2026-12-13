@@ -260,10 +260,14 @@ safe host resolves, generated absolute URLs are empty. Without a request, the
 scheme comes from `server.public_origin`, an HTTPS listener, the last trusted
 proxy scheme, then HTTP. Onion/I2P request-origin selection and the exposed
 address entries on discovery are implemented.
-Qualified trusted-proxy hosts join the CORS allow-list only when `web.cors`
-names origins or the `fqdn`/`remote` keywords. The default `*` permits all
-origins and is not narrowed by `DOMAIN` or learned hosts. The startup banner
-reports the resolved documentation and setup URLs.
+An unset `web.cors` or `*` permits all origins without credentials; `DOMAIN`
+and learned hosts do not narrow that default. An empty value disables CORS.
+Any other value creates an additive allow-list: configured origins, every
+`DOMAIN` hostname as an HTTPS origin, and qualified trusted-proxy origins.
+The `fqdn` keyword adds the resolved request origin, and `remote` names the
+learned trusted-proxy origins. Matching origins in list mode receive
+credentials. The startup banner reports the resolved documentation and setup
+URLs.
 
 Public IP discovery runs at startup and every 12 hours. It queries, in order,
 `ifcfg.us`, `ifconfig.co`, `ifconfig.me`, `api.ipify.org`, `icanhazip.com`,
@@ -504,7 +508,7 @@ Store S3 access credentials in the private `secrets.yml` file.
 |---|---|---|---|---|
 | `server.security.jwt_expiration` | Duration | `24h` | No | Expiry for signed API tokens. |
 | `server.security.trusted_ips` | IP/CIDR list | Empty | No | Trusted source ranges; also populated from trusted proxies. |
-| `web.cors` | String | `*` | No | CORS policy: `*`, `fqdn`, `remote`, or a comma-separated list of origins. |
+| `web.cors` | String | `*` | No | CORS policy: `*` allows all without credentials; empty disables CORS; otherwise the allow-list adds configured origins, `DOMAIN` entries and learned trusted-proxy origins. `fqdn` and `remote` are optional list keywords. |
 | `server.security.passkeys_enabled` | Boolean | `true` | No | Enables WebAuthn passkey authentication. |
 
 Session signing and CSRF secrets are generated and persisted in the database
