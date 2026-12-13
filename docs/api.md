@@ -386,7 +386,7 @@ removes the organization route family.
 | GET, PUT | `/users/me` | Authenticated |
 | POST | `/users/security/password` | Authenticated; canonical password-change API |
 | GET | `/users/security/sessions` | Authenticated; list current user's active sessions |
-| DELETE | `/users/security/sessions/{session_id}` | Authenticated; revoke a session owned by the current user |
+| DELETE | `/users/security/sessions/{session_id}` | Authenticated; revoke a session owned by the current user; `session_id` is the opaque, non-secret ID returned by the list endpoint |
 | GET | `/api/{version}/users/{username}` | Public profile fields only; private profiles return `404`; email requires user opt-in |
 | GET | `/api/{version}/orgs/{slug}` | Public organization profile; private organizations return `404` unless the caller is a member |
 | GET | `/api/{version}/orgs/{slug}/members` | Public-profile members for public organizations; private organization members only |

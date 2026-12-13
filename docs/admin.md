@@ -147,8 +147,10 @@ configured policy and history, preserve the current browser session, and sign
 out other sessions. The same security page lists active admin sessions with
 their last activity, IP address, and user agent; a CSRF-protected form revokes
 an individual session but never the current one. The Bearer API provides the
-same owner-scoped list and revoke operations. The Logs page provides read-only
-audit viewing and export.
+same owner-scoped list and revoke operations. Session IDs are opaque, random,
+non-secret identifiers and are separate from the cookie credential; the
+database stores only a unique SHA-256 hash of each cookie credential. The Logs
+page provides read-only audit viewing and export.
 
 The storage page at `/server/{admin_path}/storage` shows cataloged image bytes
 by registry, user, and organization, plus blobs with a zero reference count.
