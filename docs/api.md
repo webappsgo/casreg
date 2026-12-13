@@ -15,6 +15,7 @@ JSON error messages follow the request language resolved from `?lang=`, the
 |---|---|---|
 | GET | `/api/{version}` | Public discovery document; same envelope as `/api/autodiscover` |
 | GET | `/api/autodiscover` | Public client discovery metadata |
+| GET | `/api/{version}/cli/binaries/{filename}` | Public verified CLI binary; requires a bearer token when `cli.binary_download.require_auth` is enabled |
 | GET | `/server/healthz` | Public health page |
 | HEAD | `/server/healthz` | Header-only public health status |
 | GET | `/api/healthz` | Public JSON health alias |
@@ -65,6 +66,13 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | GET | `/api/{version}/server/metrics[/{service}]` | Internal; same service handlers |
 | GET | `/api/metrics[/{service}]` | Internal; unversioned service alias |
 | GET | `/metrics[/{service}]` | Internal; root aliases enabled by default |
+
+The discovery document lists the request origin first, followed by configured
+`DOMAIN` origins and qualified trusted-proxy origins, with duplicates removed.
+Tor and I2P request origins are omitted from `urls`; exposed overlay addresses
+are returned in their dedicated fields. `cli_versions` contains only binaries
+provisioned in the configured CLI directory whose SHA-256 matches the manifest;
+`cli_min_version` is the configured minimum accepted client version.
 
 ## Public information pages
 
@@ -315,6 +323,8 @@ preview scanners cannot verify an address. Invalid, expired, malformed, and
 replayed API tokens return `400 INVALID_VERIFICATION_TOKEN`. Verification
 tokens are stored as SHA-256 hashes and expire after
 `server.auth.email_verify_ttl` (default `48h`).
+If no public origin resolves, the verification URL is not built, no email is
+sent, and the account remains inactive and pending verification.
 
 ## Account TOTP management
 

@@ -31,11 +31,16 @@ README, and this documentation aligned with shipped behavior. Do not claim a
 feature based only on a configuration field or roadmap entry.
 
 Run `make test` for static checks, vulnerability scanning, Go tests, coverage,
-binary checks, and the basic Docker tier. Set `E2E=1` to include the headless
-browser suite, and `INCUS=1` to include full Incus lifecycle checks when Incus
-is available. Both options can be enabled together.
-Set `DOCS=1` to build the MkDocs site in the project-scoped temporary
-directory with strict warnings enabled.
+binary checks, and the basic Docker tier. Browser and full-system checks are
+standalone, developer-initiated tiers:
+
+```bash
+./tests/e2e.sh
+./tests/incus.sh
+```
+
+`make test` never starts either suite. ReadTheDocs builds the MkDocs site from
+the repository's `mkdocs.yml` configuration.
 
 The model migration suite always checks SQLite year-2038 timestamp round trips.
 To run the remote migration cases, provide dedicated disposable database

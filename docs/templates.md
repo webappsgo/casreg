@@ -9,8 +9,10 @@ binary.
 
 Every public, account, and administrative page uses `layout/base.tmpl` for
 the document shell. It renders the page language and theme, shared head,
-skip links, announcement and consent banner dock, page layout, toast region,
-confirmation dialog, and scripts. The public, account, and admin layouts
+skip links, server-rendered announcements, the consent and update banner dock,
+page layout, toast region, confirmation dialog, and scripts. Announcements
+appear immediately after the skip links; the consent and update banners share
+the bottom dock. The public, account, and admin layouts
 provide the header/navigation, main content, and footer for their page family.
 
 Page-specific content is defined as the `content` template. A page is parsed

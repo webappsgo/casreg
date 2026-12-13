@@ -45,6 +45,10 @@ The official project site is the [casreg GitHub repository](https://github.com/w
   TLS, scheduling, logs, and audit history.
 - Trusted-proxy-aware URL discovery with validated `DOMAIN` hosts, persistent
   learned proxy origins, and configured-origin protections for browser handoffs.
+  Learned proxy hosts apply to requests; startup URLs use `DOMAIN` or the machine
+  hostname/address fallback and may reuse only the trusted proxy's learned scheme.
+  The URL settings page warns when generated links use HTTP without a configured
+  public origin or a trusted HTTPS observation; URL setting changes are audited.
 - Global Privacy Control requests disable stored theme and language
   personalization and suppress nonessential cookies. Operators may enable
   `DNT: 1` handling; it disables personalization and nonessential cookies
@@ -212,7 +216,8 @@ and `/api/mcp` and requires a bearer token.
 ## Other
 
 - Public health endpoints: `/server/healthz`, `/api/healthz`, and the
-  versioned `/api/v1/server/healthz` endpoint.
+  versioned `/api/v1/server/healthz` endpoint. During graceful shutdown they
+  return HTTP 503 with status `shutting_down` while active requests drain.
 - Internal monitoring includes authenticated Prometheus exposition and a
   Grafana dashboard. SQLite write-wait, optional cache metrics, and outbound
   Loki delivery are unfinished.
@@ -240,8 +245,8 @@ make test
 Build outputs are written outside the repository under the project-scoped
 temporary directory. `tests/e2e.sh` runs the standalone browser suite, and
 `tests/incus.sh` runs the full Incus lifecycle suite. See
-[Development](docs/development.md) for the current workflow, including the
-`make test E2E=1`, `make test INCUS=1`, and `make test DOCS=1` options.
+[Development](docs/development.md) for the current workflow. The browser and
+Incus suites are developer-initiated scripts; `make test` runs neither.
 
 The local image is tagged with the repository version and `latest`; CI builds
 the multi-architecture images.

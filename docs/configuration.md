@@ -207,10 +207,10 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.port` | Integer or string port pair | Random available port in `64000–64999` | Yes | HTTP port, or quoted `HTTP,HTTPS` pair. |
 | `server.address` | String | `[::]` (IPv4 fallback when unavailable) | Yes | Local address bound by the listeners. |
 | `server.fqdn` | String | Detected host name | No | Host name recorded at first run for operator reference; it is not a URL source. |
-| `server.public_origin` | URL string | Empty | No | Sets the scheme for URLs resolved without a request and provides a fixed account-activation origin. It must be an absolute origin without a path, query, fragment, or user information, and its host must pass the same production/development hostname rules as `DOMAIN`; loopback, private, and node-interface IP literals are allowed. Clearnet origins require HTTPS; HTTP is allowed for loopback, private, and overlay hosts. Set it in this file or the URL Detection page; there is no environment variable. |
+| `server.public_origin` | URL string | Empty | No | Sets the scheme for URLs resolved without a request and provides a fixed account-activation origin. Startup URL hosts come from `DOMAIN` or the machine hostname/address fallback; learned proxy hosts are request-time only, while their trusted scheme may be reused at startup. It must be an absolute origin without a path, query, fragment, or user information, and its host must pass the same production/development hostname rules as `DOMAIN`; loopback, private, and node-interface IP literals are allowed. Clearnet origins require HTTPS; HTTP is allowed for loopback, private, and overlay hosts. Set it in this file or the URL Detection page; there is no environment variable. |
 | `server.url_detection.learning` | Boolean | `true` | No | Learn domain patterns from trusted-proxy requests. |
-| `server.url_detection.min_samples` | Integer | `3` | No | Minimum samples used for wildcard inference. |
-| `server.url_detection.sample_window` | Duration | `5m` | No | Sample collection window. |
+| `server.url_detection.min_samples` | Integer | `3` | No | Trusted-proxy requests per host required within `sample_window` before the learned host is persisted and used by CORS and wildcard inference. Explicit `DOMAIN` entries are not sampled. |
+| `server.url_detection.sample_window` | Duration | `5m` | No | Rolling process-local window for host qualification; pending samples reset at restart, while qualified hosts persist. |
 | `server.url_detection.log_changes` | Boolean | `true` | No | Log detected domain changes. |
 | `server.url_detection.live_reload` | Boolean | `true` | No | Apply detected settings without restarting. |
 | `server.mode` | String | `production` | No | Runtime mode: `production`, `development`, or `debug`. |
@@ -219,7 +219,6 @@ paths. Use the layer precedence above; every setting has a built-in default.
 | `server.baseurl` | String | `/` | No | URL path prefix for reverse-proxy subpath deployments. |
 | `server.pidfile` | Boolean | `true` | Yes | Enables PID file creation and checking outside containers and Windows. |
 | `server.daemonize` | Boolean | `false` | Yes | Starts as a background daemon when requested. |
-| `server.timezone` | IANA timezone string | `TZ`, otherwise `America/New_York` | No | Timezone for server-rendered timestamps. |
 | `server.output.color` | `auto` or any truthy/falsey value | `auto` | No | ANSI preference for server command output; only applies to a TTY. Non-empty `NO_COLOR` always disables it; otherwise `TERM=dumb` blocks configured color except for CLI `--color=on`. |
 | `server.output.emoji` | Boolean | Automatic | No | Emoji preference for server command output; only applies to a non-dumb TTY when `NO_COLOR` is unset or empty. |
 | `server.healthz.root.enabled` | Boolean | `false` | No | Mounts `/healthz` as an alias of `/server/healthz`. |
@@ -261,7 +260,9 @@ safe host resolves, generated absolute URLs are empty. Without a request, the
 scheme comes from `server.public_origin`, an HTTPS listener, the last trusted
 proxy scheme, then HTTP. Onion/I2P request-origin selection and the exposed
 address entries on discovery are implemented.
-Trusted-proxy host learning narrows CORS origins at runtime; the startup banner
+Qualified trusted-proxy hosts join the CORS allow-list only when `web.cors`
+names origins or the `fqdn`/`remote` keywords. The default `*` permits all
+origins and is not narrowed by `DOMAIN` or learned hosts. The startup banner
 reports the resolved documentation and setup URLs.
 
 Public IP discovery runs at startup and every 12 hours. It queries, in order,
@@ -363,11 +364,12 @@ server:
     description: ""
 ```
 
-The first-run setup wizard lets the operator choose the server timezone. Its
-default follows `TZ`, or `America/New_York` when `TZ` is unset or invalid. A
-valid signed-in user's timezone preference takes precedence; Tor requests
-always display timestamps in UTC. Administrators and visitors without a valid
-user timezone preference use the configured server timezone.
+The first-run setup wizard displays the server timezone read-only. Set `TZ` in
+the service or container environment to change it; the default is
+`America/New_York` when `TZ` is unset or invalid. Setup never stores a server
+timezone setting. A valid signed-in user's timezone preference takes
+precedence; Tor requests always display timestamps in UTC. Administrators and
+visitors without a valid user timezone preference use the process timezone.
 
 ## Metrics
 
@@ -502,7 +504,7 @@ Store S3 access credentials in the private `secrets.yml` file.
 |---|---|---|---|---|
 | `server.security.jwt_expiration` | Duration | `24h` | No | Expiry for signed API tokens. |
 | `server.security.trusted_ips` | IP/CIDR list | Empty | No | Trusted source ranges; also populated from trusted proxies. |
-| `web.cors` | String | `*` | No | CORS policy; `DOMAIN` and trusted proxy hosts narrow the default. |
+| `web.cors` | String | `*` | No | CORS policy: `*`, `fqdn`, `remote`, or a comma-separated list of origins. |
 | `server.security.passkeys_enabled` | Boolean | `true` | No | Enables WebAuthn passkey authentication. |
 
 Session signing and CSRF secrets are generated and persisted in the database
@@ -771,10 +773,11 @@ quotas.
 | `server.rate_limit.auth.registration.requests` | Integer requests | `5` | No | Registration attempts per hour. |
 | `server.rate_limit.auth.registration.window` | Integer seconds | `3600` | No | Registration request window. |
 
-When public registration requires email verification, SMTP delivery success is
-required before an account remains pending. If SMTP is disabled, misconfigured,
-or cannot deliver the message, registration activates the account without email
-verification, as required by the current registration policy.
+When public registration requires email verification, the account remains
+inactive and pending until it is verified. If SMTP is disabled or unavailable,
+registration activates the account without email verification. If no public
+origin resolves, the verification URL is not built and no email is sent; the
+account remains pending.
 
 Allowed and blocked registration domains are comma-separated exact domain
 matches and are case-insensitive. A blocked domain takes precedence over the
@@ -987,7 +990,7 @@ lists default empty. Provider settings hot-reload. Secret values belong in
 
 Scheduler tasks are defined by ID. Each task accepts only the five task fields
 shown below; built-in task defaults are listed in AI.md PART 5. The scheduler
-timezone is independent of `server.timezone`.
+timezone is independent of the process `TZ` setting.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|

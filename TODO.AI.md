@@ -18,7 +18,12 @@ required verification are complete.
   Help/version requests now return before privilege detection or service-path
   preparation; focused tests cover top-level, nested, and disabled help forms.
   Public autodiscovery and bearer token-check
-  routes now exist, and their safe metadata contracts are tested. CLI server
+  routes now exist, and their safe metadata contracts are tested. CLI binary
+  downloads now verify the provisioned digest, and autodiscovery publishes only
+  verified local CLI artifacts with the configured minimum version. Focused
+  tests cover valid and tampered artifacts and the successful-download audit
+  event. Automatic CLI update behavior and broader client parity remain open.
+  CLI server
   candidates now follow flag, prefixed environment, DOMAIN/PORT, config,
   cluster, and embedded-site order and validate each with `/api/autodiscover`;
   the client TUI receives only a validated candidate. Candidate ordering,
@@ -38,8 +43,14 @@ required verification are complete.
   token hash when a primary administrator already exists, recovering the crash
   window between the committed admin row and token deletion. The staged
   automatic updater, readiness/watchdog and rollback lifecycle, most
-  maintenance commands, daemon behavior, full status/output/exit-code rules,
-  and the shared-flag contract remain incomplete. Unix host PID files now use
+  maintenance commands, daemon end-to-end verification, full status/output/
+  exit-code rules, and the shared-flag contract remain incomplete. Unix daemon
+  launch reports its child PID and recognizes systemd, OpenRC, SysV, rc.d,
+  launchd, runit and s6 supervisors before detaching; container defaults give
+  supervised hosts precedence over application-container markers. Manual
+  Windows daemon mode warns and stays foreground. Unit tests cover the PID,
+  warning and runit/s6 contracts; cross-platform build and end-to-end daemon
+  verification remain open. Unix host PID files now use
   the current executable identity, remove stale entries without deleting a
   replacement, enforce directory modes, and are removed only by their owner;
   lifecycle/status and directory-mode tests pass. A stale or missing Unix PID
@@ -47,7 +58,19 @@ required verification are complete.
   Windows status includes SCM state or a sanitized failure class. Focused tests
   cover both behaviors, and the Windows app test binary cross-compiles. The
   early PID peek/order, service-account PID-directory ownership, and full status
-  output/exit-code contract remain incomplete. Windows VSA service hosting,
+  output/exit-code contract remain incomplete. Unix startup now handles SIGQUIT
+  and Linux SIGRTMIN+3 as graceful shutdown signals and ignores SIGHUP for
+  automatic config reload; Windows handles os.Interrupt. SIGUSR1 now reopens
+  rotated ordinary and audit logs while preserving the audit hash chain, and
+  SIGUSR2 writes process status metrics to the log. Health now reports
+  `shutting_down` with HTTP 503 before server listeners drain. HTTP shutdown
+  now waits up to 30 seconds, force-closes servers if the drain deadline
+  expires, and continues cleanup; focused tests cover graceful drain and forced
+  close. Metrics and database cleanup are bounded to 5 seconds, log closure to
+  2 seconds, and PID removal follows the log phase. Focused tests cover phase
+  deadlines; full shutdown sequencing, child-process phase conformance, and
+  runtime verification remain incomplete. Windows
+  VSA service hosting,
   installation, and SCM control now exist. Elevated manual
   service updates now write the Administrator-owned pending record and
   service-owned one-shot attempt marker, restart through SCM, wait for the
@@ -65,14 +88,17 @@ required verification are complete.
   root phase before loading full configuration, initializes the database after
   the privilege drop, and pre-binds configured privileged sockets from the
   early settings peek. Per-user startup update recovery remains incomplete.
-  Root/user startup ordering,
-  audit-log group permissions, complete path ownership, and verification
-  remain incomplete.
+  Windows service startup now protects config and data private paths with
+  service/SYSTEM/Administrators-only ACLs before reading server.yml, and
+  repairs existing descendants without following nested symlinks. Descriptor
+  and pre-read path-resolution tests are present; native Windows ACL integration
+  verification remains open. Root/user startup ordering, audit-log group
+  permissions, complete path ownership, and verification remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
-  Public page BuildURL now rejects unresolved origins instead of inventing
-  localhost, applies configured `server.baseurl`, and resolves forwarded
+  Public page BuildURL now falls back to the spec-required root-relative path
+  when no origin resolves, applies configured `server.baseurl`, and resolves forwarded
   host/proto/port and prefix headers only from trusted peers. Trusted proxy
   hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
   Discovery, DPO, account activation, email verification, and password-reset
@@ -93,10 +119,20 @@ required verification are complete.
   the existing handlers. CSRF, contact, MCP, and WebSocket own-origin checks no
   longer trust request `Host`; they use configured, learned, overlay, or local
   node identities, and wildcard CORS never establishes own-origin trust.
-  Learned-origin storage now persists the trusted-proxy scheme and uses it for
-  CORS and startup URL resolution after restart. Learned-origin storage,
-  trusted-proxy CORS loading, daily retention, and admin display are implemented;
-  wildcard inference uses the configured sample window and minimum. The startup
+  Learned-origin storage now persists trusted-proxy schemes for reuse by
+  startup URL resolution after restart; learned hosts remain request-time only.
+  Startup URL resolution now uses `DOMAIN` or the machine hostname/address
+  fallback, and the URL Detection page warns while links use HTTP without a
+  configured public origin or trusted HTTPS observation. Both the server-rendered
+  form and API now write one `config.updated` audit event with changed key names.
+  Learned-origin persistence, trusted-proxy CORS loading, daily retention, and
+  admin display are implemented.
+  Trusted-proxy observations now use bounded process-local per-host samples and
+  are persisted after `min_samples` within `sample_window`; qualified hosts
+  reload after restart and join the CORS allow-list only for explicit origin or
+  `fqdn`/`remote` policies (`*` remains allow-all). A nullable
+  `qualified_at` marker leaves older one-observation rows stored but untrusted
+  until they meet the threshold in the current process. The startup
   path emits one warning when no safe origin resolves. DOMAIN hostname
   validation now applies production public-suffix rules and development-only
   exceptions to URL, CORS, redirect, TLS/ACME, contact, and client discovery
@@ -107,20 +143,41 @@ required verification are complete.
   tests cover the production, development, clearnet, overlay, and local cases.
   Atomic
   refresh from effective configuration and discovery across all configured and
-  learned origins remain incomplete. Passkey registration/authentication
-  now obtain the origin from `PublicPages.BuildOrigin`; activation-origin
-  validation uses the shared trusted-proxy resolver and still builds its link
-  path separately. Independent origins in some API helpers also remain.
+  learned origins remain incomplete. Passkey registration/authentication now
+  obtain the origin from `PublicPages.BuildOrigin`. Registration verification,
+  organization invites, organization email verification, password resets,
+  and guest-ticket verification now require `PublicPages.BuildAbsoluteURL` and
+  use the resolved request origin and base path; focused SMTP-backed tests
+  cover registration, organization invites, and organization email
+  verification. User and admin profile email changes plus setup verification
+  also use the absolute-URL helper; user invites no longer pass a relative URL
+  to mail delivery. `NewPublicPages` supports URL-only use without template
+  assets. Page URL building no longer falls back to
+  `server.public_origin`, which is reserved for links such as direct-admin
+  account activation that must not depend on the request. Dual-port HTTP to
+  HTTPS redirects now use the shared host resolver, preserving ACME, loopback,
+  and overlay exceptions. Independent origins
+  in some API helpers also remain.
   The URL Detection defaults, YAML loading, validation, and effective-source
-  writer are implemented; atomic refresh is not. The `/server/{admin_path}/url`
-  editor is mounted and saves the settings; AI.md inventories it in the
+  writer are implemented. A config-directory keyed atomic URL settings snapshot
+  is initialized at application startup, shared by handlers and middleware,
+  and refreshed by both URL Detection save paths. The
+  `/server/{admin_path}/url` editor is mounted and saves the settings; AI.md inventories it in the
   required admin-page registry. The latest AI.md removes `PUBLIC_ORIGIN` as an
   environment input; config loading now ignores it. DOMAIN entries now share
   one normalizer across config, URL resolution, TLS/ACME, redirects, contact
   checks, and client autodiscovery; focused normalization and removed-env
-  regression coverage is in place. Remaining work includes atomic resolver
-  refresh, discovery across all configured and learned origins, required URL
-  helper APIs, and independent origins in API helpers.
+  regression coverage is in place. `PublicPages.BuildAbsoluteURL` now implements
+  the no-origin failure contract and is used for password-reset and guest-ticket
+  verification emails; activation and verification mail helpers reject
+  non-absolute or unsupported-scheme links. Focused tests cover unresolved
+  origins, configured-host fallback, and allowed HTTP(S) links. MCP help now
+  returns root-relative endpoint and alias URLs when no absolute origin
+  resolves. Independent origins in some API helpers remain. Autodiscovery
+  lists the request origin, every configured `DOMAIN`, and qualified learned proxy hosts
+  in that order with duplicates removed; Tor and I2P requests still omit
+  public URLs. Focused response coverage and API/integration documentation
+  describe this contract. Independent API helper origins remain unfinished.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -167,7 +224,15 @@ required verification are complete.
   prompts now use the shared parser; invalid request values follow each route's
   documented error or preferences exception. This parsing work is implemented,
   while the broader configuration schema, reload, migration, and precedence
-  requirements below remain open.
+  requirements below remain open. A reload-source preflight now rejects
+  malformed YAML and wrong mapping/list container types in `server.yml`,
+  `server.d/`, or `secrets.yml` without modifying the files; invalid scalar
+  values remain eligible for lower-layer fallback. The preflight is not yet
+  connected to a running-server watcher or runtime apply layer. Before wiring
+  it into the watcher, split reload-safe snapshot loading from `LoadFromDir`'s
+  startup-only path/security enforcement, legacy migrations, first-run
+  seeding, encryption setup, and configuration-file writes; those side effects
+  must not recur during a five-second reload poll.
   Startup now preserves unreadable `secrets.yml`, leaves its credentials
   unavailable, and marks health degraded; invalid operator tokens are preserved,
   fail closed, and no longer stop config loading. Invalid database URLs are
@@ -210,20 +275,26 @@ required verification are complete.
   2040 and year-9999 epoch/timestamp values on SQLite, PostgreSQL, MySQL, and
   SQL Server; libSQL migration verification remains open. The ownership audit
   also found table-name mismatches against PART 10 (`server_admins` vs
-  `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`,
-  `password_histories` vs `password_history`, and a separate admin-token table
-  instead of the unified `tokens` table). Registry and Incus image models mix
+  `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, and a
+  separate admin-token table instead of the unified `tokens` table).
+  `PasswordHistory` already uses the canonical `password_history` name. A
+  duplicate `ExternalAuthTransaction` migration registration has been removed.
+  Registry and Incus image models mix
   server-owned built-in catalog rows with user/org-owned rows; `PullStat`
   placement also needs to distinguish per-resource ownership from global
-  ranking aggregates. Resolve these boundaries and names in the data-preserving
-  schema migration. Implementation order: (1) classify every
+  ranking aggregates. `SupportCannedResponse` mixes system and personal rows;
+  `BreachNotification`, `SupportAgentProfile`, `GuestSupportTicket`,
+  `CaptchaChallenge`, and `SAMLServiceProviderKey` also need explicit placement
+  in the owner registry. Resolve these boundaries and names in the
+  data-preserving schema migration. Implementation order: (1) classify every
   model by the AI.md server/user tables and SPEC.md row ownership; (2) define
   separate server/user handles and remote `srv_`/`usr_` naming; (3) route
   migrations, initialization, metrics, secrets, handlers and shutdown through
-  the correct handle; (4) implement restartable verified migration of existing
-  SQLite user-owned rows while preserving the source; (5) update queries and
-  enforce cross-store relationships in application logic; (6) cover fresh,
-  upgraded, failure/restart, remote-prefix, auth/session and backup behavior;
+  the correct handle; (4) implement the one-time, manually run offline adoption
+  migration before the first start of the new binary; verify the copy and
+  retain the old layout until a later release before removing it; (5) update
+  queries and enforce cross-store relationships in application logic; (6) cover
+  fresh, upgraded, failure/restart, remote-prefix, auth/session and backup behavior;
   (7) update operator and developer documentation.
   The callsite inventory found auth joins between server sessions and user
   identities, token reveal/rotation transactions spanning sessions and tokens,
@@ -264,7 +335,10 @@ required verification are complete.
   mode, masked moderation details, session revocation, disable/enable, and
   deletion scheduling are implemented. Registration email verification now
   uses hashed one-shot tokens, pending account state, expiry, and API/rendered
-  confirmation routes. Activation, verification, and password-reset pages
+  confirmation routes; registration and invite flows explicitly persist
+  inactive state until verification. When verification remains required but no origin
+  resolves, registration leaves the account pending and sends no email; the
+  AI.md inconsistency is recorded in TODO.SERVER.md. Activation, verification, and password-reset pages
   return generic no-store 404 responses for invalid one-shot links, set
   no-referrer, and do not echo reset or activation tokens. Shared web login now
   supports user/admin credentials,
@@ -599,12 +673,15 @@ required verification are complete.
   treatment. Input submit controls retain their submitted `value` while a
   wrapper supplies accessible loading text and a visible spinner without
   changing their width; browser assertions cover both the submitted value and
-  the busy/reset states. The latest full `make test E2E=1` gate passes. The
-  no-JavaScript login/logout test waits for the login form after redirects
-  instead of racing the previous page's heading. Explicit translated loading
-  text on all 249 rendered template submit controls now uses the translated
-  `common.loading_submit` key in all six locales, and an embedded-asset test
-  enforces it. No-JavaScript retry feedback remains unfinished.
+  the busy/reset states. Browser and Incus suites now run only through their
+  standalone scripts, as PART 29 requires; the current `./tests/e2e.sh` run
+  passed all three browser tiers. The no-JavaScript login/logout test waits for
+  the login form after redirects
+  instead of racing the previous page's heading. All 250 rendered template
+  submit controls now have translated loading text: shared actions use
+  `common.loading_submit`, while announcement dismissal has a context-specific
+  translation in all six locales; an embedded-asset test enforces the control
+  contract. No-JavaScript retry feedback remains unfinished.
 
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,
@@ -727,12 +804,16 @@ required verification are complete.
   only a subset of the required contracts.
   The browser E2E suite now passes its SSR/setup, no-JavaScript search and
   login, full-browser crawl, theme, responsive layout, and asset checks. The
-  full `make test E2E=1` gate passes, including containerized lint, vulnerability,
-  coverage, binary, and browser checks. Remaining container integration scripts
-  and broader Incus lifecycle coverage are still incomplete. A registration link shown
-  while registration was disabled was fixed. Incus systemd and OpenRC
-  lifecycle checks remain opt-in with `INCUS=1` and cover only a subset of the
-  required contracts.
+  isolated browser gate passes; its startup assertion now checks the console
+  banner separately from structured application logs, and startup-complete
+  log calls follow the banner. The standalone `./tests/e2e.sh` suite passes;
+  Makefile switches that tried to run E2E from `make test` have been removed to
+  match PART 29. Remaining container integration scripts and broader Incus
+  lifecycle coverage are incomplete. A registration link shown while
+  registration was disabled was fixed. The full Incus suite runs with
+  `./tests/incus.sh`; systemd and OpenRC both pass the full standalone lifecycle
+  suite after the latest startup detection and OpenRC PID-readiness fixes.
+  Broader required lifecycle contracts remain.
 - [ ] Complete required route parity, API contract, auth/security, browser,
   platform build, and coverage tests; preserve the 60% minimum gate. `src/app`
   now registers routes through a declarative adapter and derives active API
@@ -756,27 +837,25 @@ required verification are complete.
   and `/server` routes, and exclude explicit POST-only actions. Focused route,
   Swagger drift, and app suites pass, and the executable route drift check
   passes. Live HEAD status/header/state parity across every endpoint remains
-  unverified. AI.md's PART 34 `/nodes/remove` page is still omitted from its
-  authoritative `## Web Routes` list; the template omission is recorded in
-  `~/Projects/github/webappsgo/TODO.SERVER.md`. Optional well-known detection no longer treats SSO
-  client federation as server-side federation or OIDC-provider support. The debug-only,
+  unverified. `/nodes/remove` is present in AI.md's PART 34 Web Routes and in
+  the rendered admin node page. Optional well-known detection no longer treats
+  SSO client federation as server-side federation or OIDC-provider support.
+  The debug-only,
   operator-authenticated `/debug/components` route is mounted behind the debug
   flag and operator token. Its server-rendered gallery includes the shared
   component state/size matrix in dark/light and LTR/RTL frames, and page
   conformance tests render those frames; browser visual/layout review remains.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. The latest
-  `make test E2E=1 DOCKER_MEM=8g DOCKER_TIMEOUT=3600
-  CASREG_E2E_TIMEOUT=3600` passed through the test/lint gate: route drift, API
-  snapshot, `go vet`, `staticcheck`, `golangci-lint`, `govulncheck`, ShellCheck,
-  `shfmt`, all package tests, the aggregate 60% coverage threshold, server and
-  CLI binary checks, health content negotiation, and all browser E2E tiers.
-  A separate `make test DOCS=1 DOCKER_MEM=8g DOCKER_TIMEOUT=3600` gate also
-  passes and builds the MkDocs site with `--strict`. `make build` and
-  `make release DOCKER_MEM=8g DOCKER_TIMEOUT=3600` also pass: debug and
-  optimized server/CLI binaries built for all eight supported OS/architecture
-  targets, and the release archive plus SHA-256/SHA-512 manifests were
-  generated. Provider CI and remaining route/endpoint coverage work remain.
+  `make test`, `make build`, and `make release` passed. Release output contains
+  all eight server and eight CLI platform binaries; both checksum manifests
+  validate. The full standalone Incus suite passed for systemd and OpenRC.
+  The strict MkDocs build and standalone SSR, no-JavaScript, and browser E2E
+  suite pass. The aggregate 60% coverage threshold, server and CLI binary
+  checks, health content negotiation, API snapshot, static analyzers,
+  vulnerability scan, ShellCheck, and `shfmt` pass in `make test`. Final
+  verification after all remaining implementation, provider CI, and the
+  remaining route/endpoint coverage work still require completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.
@@ -786,11 +865,22 @@ required verification are complete.
 - [ ] Complete the PART 16/17 frontend conformance contract across all pages.
   The authored CSS is now limited to the shared, public, and admin files;
   layout tokens and page-grid/form-grid primitives are present, and the
-  button base follows the canonical five-variant rules. Remaining work
-  includes the full CSS/template/JavaScript/translation lint gate, class and
-  token inventory cleanup, page-kind sizing and container alignment, filter
+  button base follows the canonical five-variant rules. A parser-backed test
+  now checks every embedded project stylesheet for parse errors, cascade-layer
+  violations, ID selectors, disallowed `!important`, component selector
+  specificity, and CSS variable names checked against the current `AI.md`; the
+  PWA offline status styling now uses a class hook. The documented utility
+  catalog, icon sizing, code backgrounds, active tiles, cluster alignment, and
+  unused CSS variable checks now have implementations. Remaining work includes
+  the full CSS/template/JavaScript/translation lint gate, class inventory
+  cleanup, page-kind sizing and container alignment, filter
   toolbars, panel and toggle adoption, text/accessibility checks, and the
   1280/1440/1920 layout matrix.
+- [ ] Align the notification-center JavaScript with the finalized PART 16
+  contract. The current client uses a WebSocket and polls server-rendered
+  notification HTML; the project IDEA also lacks the required inventory for
+  nonstandard `app.js` features. The template's polling requirements conflict,
+  so the interaction remains unresolved pending template clarification.
 - [ ] Complete remaining MkDocs pages, installation and operator guidance,
   translation guidance, and docs coverage for implemented APIs and pages. The
   Configuration page now has its required heading, and both MkDocs theme

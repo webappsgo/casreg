@@ -173,9 +173,15 @@ Each mutation uses a CSRF-protected form and returns to the task detail page.
 The URL Detection page at `/server/{admin_path}/url` edits the trusted-proxy
 learning controls and `server.public_origin`. It lists normalized `DOMAIN`
 entries and persisted trusted-proxy host observations while learning is
-enabled. Explicit `DOMAIN` entries are not learning samples; the inferred
-wildcard uses the configured sample window and minimum number of trusted
-observations.
+enabled. A proxy host is persisted after it reaches `min_samples` within
+`sample_window`; those pending samples reset at restart, while qualified hosts
+persist. They join the CORS allow-list only when `web.cors` names origins or
+the `fqdn`/`remote` keywords. The default `*` remains allow-all. Explicit
+`DOMAIN` entries are not learning samples.
+When links resolve to `http` because neither `server.public_origin` nor a
+trusted proxy's HTTPS observation is available, the page displays the TLS
+termination notice required for operators. URL setting changes create one
+`config.updated` audit event containing the changed key names.
 
 The Server Admin area is server-rendered. Its mounted pages include the
 dashboard and first-run wizard; administrator invites and account management;
