@@ -56,13 +56,14 @@ required verification are complete.
   writability as the service user. Unix root startup now recovers pending
   updates and applies staged updates before root-phase provisioning; lifecycle
   audit records are queued in a root-owned outbox beside the installed binary,
-  written to the authoritative
-  audit file after logging initialization, and mirrored to the database with
-  notifications after database recovery. The full configuration still loads
-  before step 7b, database initialization still precedes the privilege drop,
-  privileged sockets are not prebound before configuration loading, and
-  per-user startup update recovery remains incomplete. Root/user startup
-  ordering,
+  durably handed off to a service-owned mode-0600 outbox before privilege drop,
+  written to the authoritative audit file after logging initialization, and
+  mirrored to the database with notifications after database recovery. Focused
+  tests cover the protected handoff. Startup now applies step 7b and the Unix
+  root phase before loading full configuration, initializes the database after
+  the privilege drop, and pre-binds configured privileged sockets from the
+  early settings peek. Per-user startup update recovery remains incomplete.
+  Root/user startup ordering,
   audit-log group permissions, complete path ownership, and verification
   remain incomplete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
