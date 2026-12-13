@@ -744,27 +744,21 @@ quotas.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---:|---|---|
-| `server.rate_limit.read.requests` | Integer requests | `120` | No | Read request allowance per minute. |
-| `server.rate_limit.read.window` | Integer seconds | `60` | No | Read request window. |
-| `server.rate_limit.write.requests` | Integer requests | `10` | No | Write request allowance per minute. |
-| `server.rate_limit.write.window` | Integer seconds | `60` | No | Write request window. |
-| `server.rate_limit.health.requests` | Integer requests | `120` | No | Health/status request allowance per minute. |
-| `server.rate_limit.health.window` | Integer seconds | `60` | No | Health/status request window. |
-| `server.rate_limit.strict.requests` | Integer requests | `10` | No | Strict token-action allowance. |
-| `server.rate_limit.strict.window` | Integer seconds | `900` | No | Strict token-action window. |
-| `server.rate_limit.auth_failures.requests` | Integer requests | `5` | No | Failed-authentication allowance per IP. |
-| `server.rate_limit.auth_failures.window` | Integer seconds | `900` | No | Failed-authentication window. |
-| `server.rate_limit.auth_failures.prefix_requests` | Integer requests | `20` | No | Failed comparisons for one recognized token prefix across all IPs. |
-| `server.rate_limit.auth_failures.global_requests` | Integer requests | `1000` | No | Failed authentication attempts across the server. |
-| `server.rate_limit.file_upload.requests` | Integer requests | `10` | No | File-upload allowance per hour. |
-| `server.rate_limit.file_upload.window` | Integer seconds | `3600` | No | File-upload request window. |
-| `server.rate_limit.global_burst` | Integer requests | `240` | No | Absolute request ceiling per minute. |
-| `server.rate_limit.auth.login.requests` | Integer requests | `5` | No | Login attempts per 15 minutes. |
-| `server.rate_limit.auth.login.window` | Integer seconds | `900` | No | Login attempt window. |
-| `server.rate_limit.auth.password_reset.requests` | Integer requests | `3` | No | Password-reset attempts per hour. |
-| `server.rate_limit.auth.password_reset.window` | Integer seconds | `3600` | No | Password-reset request window. |
-| `server.rate_limit.auth.registration.requests` | Integer requests | `5` | No | Registration attempts per hour. |
-| `server.rate_limit.auth.registration.window` | Integer seconds | `3600` | No | Registration request window. |
+| `limit.read.requests` | Integer requests | `120` | No | Read request allowance per minute. |
+| `limit.read.window` | Integer seconds | `60` | No | Read request window. |
+| `limit.write.requests` | Integer requests | `10` | No | Write request allowance per minute. |
+| `limit.write.window` | Integer seconds | `60` | No | Write request window. |
+| `limit.health.requests` | Integer requests | `120` | No | Health/status request allowance per minute. |
+| `limit.health.window` | Integer seconds | `60` | No | Health/status request window. |
+| `limit.strict.requests` | Integer requests | `10` | No | Strict token-action allowance. |
+| `limit.strict.window` | Integer seconds | `900` | No | Strict token-action window. |
+| `limit.auth_failures.requests` | Integer requests | `5` | No | Failed-authentication allowance per IP. |
+| `limit.auth_failures.window` | Integer seconds | `900` | No | Failed-authentication window. |
+| `limit.auth_failures.prefix_requests` | Integer requests | `20` | No | Failed comparisons for one recognized token prefix across all IPs. |
+| `limit.auth_failures.global_requests` | Integer requests | `1000` | No | Failed authentication attempts across the server. |
+| `limit.file_upload.requests` | Integer requests | `10` | No | File-upload allowance per hour. |
+| `limit.file_upload.window` | Integer seconds | `3600` | No | File-upload request window. |
+| `limit.global_burst` | Integer requests | `240` | No | Absolute request ceiling per minute. |
 
 When public registration requires email verification, the account remains
 inactive and pending until it is verified. If SMTP is disabled or unavailable,
