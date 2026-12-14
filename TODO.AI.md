@@ -6,15 +6,6 @@ required verification are complete.
 
 ## Critical (P0)
 
-- [ ] Finish PART 5 configuration conformance for root `user.*` and `limit.*`.
-  Canonical root values are loaded with precedence over supported legacy
-  runtime aliases, and canonical key reflection plus admin rate-limit
-  persistence are implemented. File loading now checks each configured rate
-  limit count and window against the documented bounds, and same-file migration
-  covers legacy user, organization, and external-auth sections with canonical
-  values taking precedence. Remaining work is to verify fallback reads for
-  read-only migration sources and persisted values across reloads.
-
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance
   commands. Value-taking command-help pre-scan now handles both help forms for
@@ -34,7 +25,14 @@ required verification are complete.
   downloads now verify the provisioned digest, and autodiscovery publishes only
   verified local CLI artifacts with the configured minimum version. Focused
   tests cover valid and tampered artifacts and the successful-download audit
-  event. Automatic CLI update behavior and broader client parity remain open.
+  event. CLI channel-aware version/minimum checks, the default `update.auto: false`
+  setting, and autodiscovery on configured command/TUI startup are implemented;
+  tests cover cross-channel config validation and refusal before API requests.
+  Explicit `--update check` now reports the discovered release without issuing
+  an API command. Explicit `--update yes`, interactive prompting,
+  non-interactive opt-in auto installation, HTTPS download, SHA-256 validation,
+  platform replacement and restart, pending-update completion, and CLI audit
+  events are implemented. Broader client parity remains open.
   CLI server
   candidates now follow flag, prefixed environment, DOMAIN/PORT, config,
   cluster, and embedded-site order and validate each with `/api/autodiscover`;
@@ -112,9 +110,12 @@ required verification are complete.
 - [ ] Implement the PART 8 per-request URL resolver: trusted-proxy gating,
   DOMAIN allow-list fallback, Tor/I2P host handling, forwarded host/proto/port/
   prefix precedence, hostname/IP fallback, and unresolved-origin behavior.
-  Public page BuildURL now falls back to the spec-required root-relative path
-  when no origin resolves, applies configured `server.baseurl`, and resolves forwarded
-  host/proto/port and prefix headers only from trusted peers. Trusted proxy
+  Public page BuildURL now falls back to the spec-required bare request path
+  when no origin resolves, without adding `server.baseurl`; with a resolved
+  origin it applies the configured base path and resolves forwarded
+  host/proto/port and prefix headers only from trusted peers. The standalone
+  maintenance renderer now loads the shared theme-icon partial required by
+  the public header. Trusted proxy
   hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
   Discovery, DPO, account activation, email verification, and password-reset
   URLs now use the shared page builder. Some API helpers still construct
@@ -430,12 +431,13 @@ required verification are complete.
   that preserves the current browser session and revokes other browser sessions.
   Password-change notifications, profile-token
   browser issuance, complete auth activity coverage, passkeys, and the other
-  listed lifecycle paths remain incomplete. Server/user invite routes and
-  pages are mounted, but user invites still ignore the selected role and use
-  a hard-coded seven-day expiry instead of the configured
-  `user.registration.invite_expiration`; the invite model also does not yet
-  persist the role required by the current invite contract. Align the model,
-  config, admin API/web form, and account-creation transaction with AI.md.
+  listed lifecycle paths remain incomplete. User invite role and configured
+  expiration now persist through the admin API/web form and account-creation
+  transaction; browser creation redirects before showing the one-time code.
+  Full handler-suite verification remains open. External Server Admin first
+  login now requires and stores a policy-validated local fallback password,
+  while preserving the pre-auth transaction on validation errors; focused
+  regression coverage passes. Full handler-suite verification remains open.
   OIDC, LDAP, SAML, and external-username browser/native-client flows now have
   provider-gated routes, transaction validation, identity mapping, MFA
   handoff, and SAML single logout; provider route conditions and protocol
