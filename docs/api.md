@@ -273,6 +273,10 @@ and `GET /server/auth/saml/{provider}/metadata` for SP metadata. SAML logout
 uses `/server/auth/saml/{provider}/slo` and the GET/POST
 `/server/auth/saml/{provider}/slo/callback` protocol endpoint. The shared
 `/server/auth/external/username` page handles first-login username confirmation.
+When a new Server Admin is provisioned, the same page requires a policy-valid
+local fallback password and confirmation before creating the account; failed
+validation leaves the short-lived pre-authentication transaction available for
+another attempt. The provider never supplies this local password.
 
 When a password expires or an account password is temporary, login creates a
 restricted session marked `must_change_password` and sends the browser to

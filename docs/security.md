@@ -57,6 +57,9 @@ Providers are managed by server administrators under
 `/server/{admin_path}/security/auth/`. OIDC and SAML sign-in use a browser
 redirect; LDAP uses a provider-specific login form. A new external user must
 confirm a username on first sign-in, even when the mapped name is available.
+Every new external Server Admin also sets and confirms a local fallback
+password during that step. The password follows the configured account policy
+and remains available when the identity provider is down.
 The API client flow uses short-lived, single-use transactions to hand browser
 authentication back to the client. See [Integrations](integrations.md) and
 [API](api.md#authentication) for the routes and flow details.
