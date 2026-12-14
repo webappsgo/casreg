@@ -342,7 +342,7 @@ server:
 | `server.branding.favicon` | String/file reference | Empty | No | Favicon asset used by the server and browser. |
 | `server.branding.content.footer` | Localized HTML map | Empty | No | Sanitized custom block above the built-in footer, rendered only for nonblank content; supports the footer variables defined in AI.md. |
 | `server.branding.content.about` | Localized content map | Built-in About text | No | Custom About page content. |
-| `server.branding.content.privacy` | Localized content map | Built-in privacy text | No | Custom privacy page content. |
+| `server.branding.content.privacy` | Localized Markdown map | Empty | No | Sanitized operator extension appended after the built-in privacy sections and before Contact; it never replaces built-in privacy disclosures. |
 | `server.branding.content.terms` | Localized content map | Built-in terms text | No | Custom terms page content. |
 | `web.ui.theme` | Enum string | `dark` | No | Default theme: `dark`, `light`, or `auto`. |
 | `web.ui.accent` | Hex color | Empty | No | Accent color; empty uses the built-in palette. |
@@ -612,8 +612,12 @@ privacy:
 
 The `privacy.cookies.*_enabled` settings decide whether the category is offered. An
 accepted choice only enables categories that are offered. Essential cookies
-are always enabled. `data.sold` selects the banner message and controls whether
-the preferences page renders its CCPA opt-out. `POST /server/consent` is
+are always enabled and have no configuration key. Cookie descriptions are
+translated locale strings (`privacy.cookies.essential`, `.preferences`,
+`.analytics`, `.analytics_suffix_not_sold`, and `.analytics_suffix_sold`), not
+operator settings; the analytics suffix follows `privacy.data.sold`.
+`data.sold` selects the banner message and controls whether the privacy page
+renders the CCPA opt-out. `POST /server/consent` is
 CSRF-protected and records the consent choice; the preferences form can save
 granular choices alongside local theme and language settings.
 

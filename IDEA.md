@@ -89,6 +89,8 @@ The MCP `#project` section is stored in `page.help.mcp`. Its default content is:
 
 Use `getApiV1Search` to search OCI and Incus images. Set `type` to `oci` or `incus`, and use `os` and `architecture` to narrow results. For example, search for `alpine` with type `oci` and architecture `amd64`.
 
+Tool tips and limits: `getApiV1Search` returns paginated results, so continue through the response's pagination data before treating the result set as complete. `getApiV1DiscoveryNewest` covers the prior seven days and excludes Spotlight images; `getApiV1DiscoveryMostPulled` covers rolling 30-day leaders and excludes images already shown in higher-priority sections; `getApiV1DiscoverySpotlight` returns the daily ranked selection. `getApiV1RegistriesByRegistryRepositories` and `getApiV1RegistriesByRegistryRepositoriesByRepositoryTags` are paginated; follow their response pagination data to inspect all visible repositories or tags. Repository and scan reads remain limited by registry visibility and the caller's grants.
+
 Use `getApiV1DiscoveryNewest` for recently published images, `getApiV1DiscoveryMostPulled` for popular images, and `getApiV1DiscoverySpotlight` for the ranked public selection. Inspect a result with `getApiV1RegistriesByRegistryRepositories`, then use `getApiV1RegistriesByRegistryRepositoriesByRepositoryTags` for tags and `getApiV1RegistriesByRegistryRepositoriesByRepositoryTagsByTagScans` for available scan results. These reads follow registry visibility and caller permissions.
 
 Example prompt: Find public OCI images matching Alpine for amd64, compare their newest tags and available scan results, and summarize the trade-offs.
@@ -96,6 +98,8 @@ Example prompt: Find public OCI images matching Alpine for amd64, compare their 
 #### Copy images
 
 Use `postApiV1ImagesCopies` to copy an image between namespaces. The operation requires read permission on the source and write permission on the destination. OCI images use the Docker Registry HTTP API V2; Incus images use the Incus REST API and simplestreams protocols.
+
+Tool tip and limit: verify that the caller has read access to the source and write access to the destination before requesting a copy. The API returns metadata references and does not copy blob data through the MCP response.
 
 Example prompt: Copy the selected image tag from my source namespace to my destination namespace, and report whether the copy succeeded.
 

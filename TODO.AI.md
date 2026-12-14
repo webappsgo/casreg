@@ -14,8 +14,6 @@ required verification are complete.
   covers legacy user, organization, and external-auth sections with canonical
   values taking precedence. Remaining work is to verify fallback reads for
   read-only migration sources and persisted values across reloads.
-  Configuration migration ambiguity in AI.md is tracked in the parent
-  TODO.SERVER.md; project implementation gaps belong in this backlog.
 
 - [ ] Complete PART 8 server CLI parsing and behavior: all documented shared
   and server flags, exit codes, color/NO_COLOR, language, daemon and maintenance

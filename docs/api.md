@@ -117,12 +117,19 @@ review and confirmation flow; only the confirmation sends or stores a report.
 Security report status links are token-gated one-shot daily reads and have no
 API mirror.
 
-The About, Privacy, Terms, and Help JSON responses use the standard API envelope and include `title`,
-`content` (Markdown), and `format` (`markdown`). The privacy page currently
-describes the built-in behavior. Consent banner text, policy link, button
-labels, visibility, and offered preference/analytics categories are configured
-under `server.privacy`; the public banner appears on HTML pages until the
-browser records a valid choice. `POST /server/consent` accepts the
+The About, Terms, and Help JSON responses use the standard public-page
+envelope with `title`, `content` (Markdown), and `format` (`markdown`). Privacy
+uses a structured policy object instead: `summary`, `cookies`, `data`,
+`tracking`, `retention`, `third_party`, `content`, and the sanitized operator
+`extension`. Its `content.data_usage` is the complete built-in disclosure and
+changes with `privacy.data.sold`; `cookies.analytics.description` combines the
+translated analytics description with the matching sold/not-sold suffix. The
+`ccpa` object is present only when data is sold. The HTML privacy page also
+renders the built-in collection, usage, and security disclosures before any
+operator extension. Consent banner text, policy link, button labels,
+visibility, and offered preference/analytics categories are configured under
+`server.privacy`; the public banner appears on HTML pages until the browser
+records a valid choice. `POST /server/consent` accepts the
 CSRF-protected `choice=accept`, `choice=decline`, or `choice=save` form and
 stores the result in the server-readable `cookie_consent` cookie. The guest
 preferences form at `/server/preferences` also offers configured consent
