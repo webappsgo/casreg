@@ -364,9 +364,10 @@ required verification are complete.
   deletion scheduling are implemented. Registration email verification now
   uses hashed one-shot tokens, pending account state, expiry, and API/rendered
   confirmation routes; registration and invite flows explicitly persist
-  inactive state until verification. When verification remains required but no origin
-  resolves, registration leaves the account pending and sends no email; the
-  AI.md inconsistency is recorded in TODO.SERVER.md. Activation, verification, and password-reset pages
+  inactive state until verification. When verification remains required but no
+  origin resolves, registration now returns `503` before creating an account
+  and emits the required warning; a focused regression test checks both
+  outcomes. Activation, verification, and password-reset pages
   return generic no-store 404 responses for invalid one-shot links, set
   no-referrer, and do not echo reset or activation tokens. Shared web login now
   supports user/admin credentials,

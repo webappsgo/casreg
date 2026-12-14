@@ -342,7 +342,7 @@ server:
 | `server.branding.favicon` | String/file reference | Empty | No | Favicon asset used by the server and browser. |
 | `server.branding.content.footer` | Localized HTML map | Empty | No | Sanitized custom block above the built-in footer, rendered only for nonblank content; supports the footer variables defined in AI.md. |
 | `server.branding.content.about` | Localized content map | Built-in About text | No | Custom About page content. |
-| `server.branding.content.privacy` | Localized Markdown map | Empty | No | Sanitized operator extension appended after the built-in privacy sections and before Contact; it never replaces built-in privacy disclosures. |
+| `server.branding.content.privacy` | Localized content map | Empty | No | Sanitized `md`, `html`, or `txt` operator extension appended after the built-in privacy sections and before Contact; it never replaces built-in privacy disclosures. |
 | `server.branding.content.terms` | Localized content map | Built-in terms text | No | Custom terms page content. |
 | `web.ui.theme` | Enum string | `dark` | No | Default theme: `dark`, `light`, or `auto`. |
 | `web.ui.accent` | Hex color | Empty | No | Accent color; empty uses the built-in palette. |
@@ -759,7 +759,7 @@ quotas.
 | `limit.file_upload.window` | Integer seconds | `3600` | No | File-upload request window. |
 | `limit.global_burst` | Integer requests | `240` | No | Absolute request ceiling per minute. |
 | `limit.max_body_size` | Size | `10MB` | No | Maximum accepted HTTP request body size. |
-| `limit.max_active_requests` | Integer requests | CPU-based | No | Maximum concurrent HTTP requests. |
+| `limit.max_active_requests` | Integer requests | `max(32, min(4096, logical CPUs × 64))` | No | Maximum concurrent HTTP requests; an explicit positive value overrides the CPU-scaled default. |
 | `limit.read_timeout` | Duration | `30s` | Graceful reload | HTTP request read timeout. |
 | `limit.write_timeout` | Duration | `30s` | Graceful reload | HTTP response write timeout. |
 | `limit.idle_timeout` | Duration | `120s` | Graceful reload | Maximum idle keep-alive interval. |

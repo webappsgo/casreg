@@ -572,7 +572,10 @@ use the server-rendered pages `/orgs/new`, `/orgs/{slug}/settings`,
 `/orgs/{slug}/members`, `/orgs/{slug}/members/invite`,
 `/orgs/{slug}/tokens`, `/orgs/{slug}/security`,
 `/orgs/{slug}/security/sessions`, and
-`/orgs/{slug}/security/audit/export`. These forms use the browser session,
+`/orgs/{slug}/security/audit/export`. The invitation confirmation page is
+`/orgs/invite/accept/{token}`; its GET validates and displays the invitation,
+and its CSRF-protected POST accepts it for the signed-in invited account.
+These forms use the browser session,
 CSRF protection, and the same authorization and validation as the versioned
 API. Organization creation is available to users only in `open` or `invite`
 mode. Owner/admin invitations, tokens, email settings, and session management
@@ -595,6 +598,7 @@ email-verification lifetime and store only a token hash.
 |---|---|---|
 | GET | `/api/{version}/orgs/{slug}/email` | Read the active address, verification state, and pending address; owner/admin only |
 | PUT | `/api/{version}/orgs/{slug}/email` | Set `{ "email": "…" }` to request verification, or `{ "email": null }` to remove the organization address |
+| POST | `/api/{version}/orgs/invite/accept/{token}` | Accept the invitation for the signed-in invited account; token consumption and membership creation are atomic, and invalid or expired tokens return the generic not-found response |
 | GET | `/api/{version}/orgs/{slug}/email/preferences` | Read the seven organization notification preferences; owner/admin only |
 | PUT | `/api/{version}/orgs/{slug}/email/preferences` | Replace all seven preferences; unknown or missing fields are rejected |
 
