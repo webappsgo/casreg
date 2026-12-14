@@ -931,6 +931,11 @@ required verification are complete.
   PWA offline status styling now uses a class hook. The documented utility
   catalog, icon sizing, code backgrounds, active tiles, cluster alignment, and
   unused CSS variable checks now have implementations. Remaining work includes
+  the latest header contract: signed-in theme switching now sits after the
+  profile menu, nav links use `nav-link` and `aria-current`, label elements
+  omit forbidden ARIA labels, guest Preferences is icon-only, and the profile
+  avatar resolves to an upload, Gravatar, or the Tor-safe built-in image.
+  Focused SSR tests cover these states. Remaining work includes
   the full CSS/template/JavaScript/translation lint gate, class inventory
   cleanup, page-kind sizing and container alignment, filter
   toolbars, panel and toggle adoption, text/accessibility checks, and the
