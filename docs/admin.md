@@ -76,12 +76,19 @@ is found. If `auto_install` is enabled, a root-started server on a supported
 non-Windows platform stages the release and requests a supervised restart;
 other processes only notify administrators. Startup verifies the staged file
 and rolls back if the new version does not pass readiness. Windows service
-installs require an elevated `--update yes` process; user-mode installs use
-the unelevated readiness and recovery flow. See
+installs require an elevated `--update yes` process; that process waits up to
+90 seconds after the SCM restart for the candidate's ready marker and performs
+finalization or rollback itself. The candidate's readiness watchdog is
+60 seconds. User-mode installs use the installing user's identity on every
+platform, including Windows installs under the user's profile without a
+service. Their `--update yes` process supervises a user-service restart for up
+to 90 seconds; without a user service manager, the next start consumes a
+one-shot attempt marker and runs the watchdog, and a later start rolls back a
+candidate that never became ready. These flows never elevate. See
 [Configuration](configuration.md#server-update-channel) for channel,
-release-delay, and privilege behavior. On Windows, a service that fails
-readiness requires recovery from an elevated administrator prompt outside the
-service.
+release-delay, and privilege behavior. If Windows rollback fails or the
+elevated updater cannot complete recovery, an administrator must recover the
+service from an elevated prompt outside the service.
 
 The Logs page at `/server/{admin_path}/logs` lists configured access, server,
 error, security, debug, and audit logs. A selected log view supports bounded
@@ -209,9 +216,17 @@ propagated to each node; a single instance writes them to the effective
 configuration file.
 
 The Tracking page at `/server/{admin_path}/tracking` configures the analytics
-provider, site identifier, and optional self-hosted endpoint. In Cluster Mode,
-these shared values are stored in `srv_config`; a single instance writes them
-to the effective configuration file.
+provider, site identifier, and optional self-hosted endpoint. Supported
+providers are Google Analytics, Matomo/Piwik, Open Web Analytics, Fathom,
+Plausible, Umami, Simple Analytics, and Cloudflare Web Analytics. Provider
+scripts render only after the visitor accepts analytics consent and the
+analytics cookie category is enabled. Global Privacy Control, configured
+`DNT: 1`, and Tor or I2P requests suppress tracking. Provider bootstrap code is
+served from `/server/tracking.js`; that endpoint returns `404` without consent
+and uses `Cache-Control: no-cache`. The CSP allows only the configured
+provider's script and connection origins and never enables inline scripts.
+In Cluster Mode, these shared values are stored in `srv_config`; a single
+instance writes them to the effective configuration file.
 
 The Server Admin area is server-rendered. Its mounted pages include the
 dashboard and first-run wizard; administrator invites and account management;
@@ -238,7 +253,7 @@ Mounted page paths use `/server/{admin_path}` as their base: the dashboard,
 `/security/settings`, `/security/ratelimit`, `/security/auth`,
 `/security/auth/{oidc|ldap|saml}` with each kind's `new` and provider detail,
 `/backup`, `/email/templates` and its template editors,
-`/security/tokens`, `/security/reports` and report detail, `/security/firewall`, `/security/blocked-ips`,
+`/security/tokens`, `/security/reports` and report detail, `/security/encryption`, `/security/firewall`, `/security/blocked-ips`,
 `/security/allowlist`, `/security/locked-accounts`, `/security/policy`,
 `/security/keypair`, `/security/thanks`, `/tracking`, `/logs` and log views,
 `/storage`, `/scheduler` and task detail, `/stats`, `/nodes` and its add,
@@ -250,6 +265,18 @@ Per-administrator pages are `/{username}/profile`, `/{username}/profile/security
 pages are mounted only when their features are enabled. During active startup
 database recovery, `/maintenance` provides the read-only recovery view.
 
+The Encryption Key page shows the active key version without exposing key
+material. Rotation requires the administrator's current password, the typed
+confirmation `ROTATE`, and a reason of 10–500 characters. Rotation re-encrypts
+dependent data, retains the previous key during the 30-day grace period, and
+records the reason in the security audit log.
+
+The Security Keypair page can rotate the cluster-wide installation secret.
+The action re-prompts for the administrator password, requires the typed
+confirmation `ROTATE` and a reason of 10–500 characters, and records the reason
+in the security audit log. It re-encrypts the PGP private key and keeps the
+previous secret for seven days so existing security-report links remain valid.
+
 The Network page shows HTTP and HTTPS listener status and lets an administrator
 save the bind address, HTTP port, and trusted proxy policy. Address and port
 changes require a restart. The form is protected by shared CSRF middleware and
@@ -258,7 +285,7 @@ The Firewall page summarizes configured protections and links to blocked IPs,
 the allowlist, and locked accounts. Blocked-IP exports are private CSV or JSON
 attachments and are never cached.
 
-The Footer editor writes the HTML body to `server.branding.content.footer` in
+The Footer editor writes the HTML body to `branding.content.footer` in
 the effective configuration source. Its preview shows the sanitized fragment;
 the public footer displays a nonblank fragment above its built-in rows.
 

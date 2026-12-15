@@ -18,6 +18,9 @@ with `0`. Usage errors print a problem and help hint to standard error and exit
 with `2`. A non-empty `NO_COLOR` disables all color and emoji output and cannot
 be overridden; output redirected from a terminal contains no ANSI colors or
 emojis. `--status` exits only with `0` for healthy or `1` for unhealthy.
+The server's `--status` labels and diagnostics use the selected `--lang`, the
+configured default language, or the process locale. A failed health check
+writes its localized reason to standard error and leaves standard output empty.
 
 | Exit code | Name | Meaning |
 | --- | --- | --- |
@@ -107,11 +110,14 @@ must identify this project before the client uses the URL. The order is
 `server.primary`, configured cluster nodes, and the embedded `OfficialSite`.
 An explicit flag or environment candidate that fails discovery is an error;
 invalid configured or default candidates are skipped. Cluster fallback is
-silent. If no candidate passes, noninteractive commands report the URLs tried;
-the no-argument TUI opens its connection setup flow. `DOMAIN` and `PORT` are
-never written to the profile. An embedded `OfficialSite` is only a candidate
-when its discovery response identifies this project; `--help` shows it as the
-default only when configured.
+silent. If no candidate passes, an interactive command opens the connection
+setup flow; a narrow terminal or `TERM=dumb` uses inline prompts. After inline
+setup, the requested command resumes. Noninteractive commands show the URLs
+tried and setup instructions with usage exit status `2`. The no-argument TUI
+also opens its setup flow when no candidate passes. `DOMAIN` and `PORT` are
+never written to the profile. An
+embedded `OfficialSite` is only a candidate when its discovery response
+identifies this project; `--help` shows it as the default only when configured.
 
 Authentication can use `--token`, a private `--token-file`, an
 environment-provided token, or the token saved by `login` in the user's
@@ -220,7 +226,10 @@ GitHub without installing.
 `yes` verifies the release checksum, replaces an eligible binary, and restarts
 it. A non-root invocation may update only a regular, non-symlink executable
 owned by that user in a writable install directory; system installs require
-the appropriate elevated invocation.
+the appropriate elevated invocation. An update remains pending until the new
+server binds its configured listeners and passes local readiness within 60
+seconds. A failed candidate is rolled back on recovery; an ordinary failure
+after the first successful readiness does not roll back the version.
 
 The daily `update_check` scheduler task checks the configured channel and
 stores the last successful result. With `auto_install: false` (the default),
@@ -230,8 +239,19 @@ platform stages an eligible update and requests a supervised restart; other
 server processes notify administrators and leave installation for an
 operator. Startup verifies and applies the staged binary, then checks
 readiness and rolls back a failed start on a later elevated startup. Windows
-scheduled installation is disabled. If a Windows service update fails its
-readiness check, recovery must run from an elevated administrator prompt
-outside the service. See [Administration](admin.md) for the server update
-controls and [Configuration](configuration.md#server-update-channel) for the
-policy settings.
+scheduled installation is disabled. A Windows service update is performed by
+an elevated `--update yes` process, which waits up to 90 seconds after the SCM
+restart for readiness and finalizes or restores the previous binary itself.
+If a Windows service update fails readiness, recovery must run from an
+elevated administrator prompt outside the service. A per-user install on any
+platform, including Windows without a service, uses the installing user's
+identity and never elevates. Its `--update yes` process supervises a user
+service restart for up to 90 seconds; without a user service manager it writes
+a one-shot attempt marker, and the next start by that user consumes the marker
+and runs the readiness watchdog. If that start fails before readiness, a later
+start restores the previous binary. Windows service rollback records
+`update.rollback_started` followed by `update.rollback_completed` or
+`update.rollback_failed` in `audit.log`; the restarted service sends the
+`update_failed` notification once. See [Administration](admin.md) for the
+server update controls and
+[Configuration](configuration.md#server-update-channel) for policy settings.

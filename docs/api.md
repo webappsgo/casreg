@@ -129,7 +129,7 @@ translated analytics description with the matching sold/not-sold suffix. The
 renders the built-in collection, usage, and security disclosures before any
 operator extension. Consent banner text, policy link, button labels,
 visibility, and offered preference/analytics categories are configured under
-`server.privacy`; the public banner appears on HTML pages until the browser
+`privacy.*`; the public banner appears on HTML pages until the browser
 records a valid choice. `POST /server/consent` accepts the
 CSRF-protected `choice=accept`, `choice=decline`, or `choice=save` form and
 stores the result in the server-readable `cookie_consent` cookie. The guest

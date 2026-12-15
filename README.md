@@ -52,8 +52,9 @@ The official project site is the [casreg GitHub repository](https://github.com/w
 - Global Privacy Control requests disable stored theme and language
   personalization and suppress nonessential cookies. Operators may enable
   `DNT: 1` handling; it disables personalization and nonessential cookies
-  without setting CCPA sale-or-sharing opt-out status. Tracking-provider
-  suppression remains in progress.
+  without setting CCPA sale-or-sharing opt-out status. Analytics providers load
+  only after analytics consent and are suppressed for GPC, opted-in DNT, Tor,
+  and I2P requests.
 - Optional OIDC, LDAP, and SAML sign-in for users and server administrators,
   with mapped identities, browser handoffs, and first-login username
   confirmation.

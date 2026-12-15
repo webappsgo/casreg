@@ -108,7 +108,7 @@ MCP exposes tools only; this project does not expose MCP resources or prompts.
 ### Homepage
 
 - Title: `app_name` (`casreg`)
-- Description: `server.branding.tagline`, falling back to a concise description
+- Description: `branding.tagline`, falling back to a concise description
   of public image browsing and pulling
 - Lead component: Public image search, with query, image type, operating
   system, and architecture filters

@@ -40,8 +40,18 @@ required verification are complete.
   cluster, and embedded-site order and validate each with `/api/autodiscover`;
   the client TUI receives only a validated candidate. Candidate ordering,
   project identity rejection, and cluster fallback have focused tests.
-  Interactive recovery from a failed command invocation, wizard save rules,
-  and exact setup/error UX remain unfinished. The optional PART 33 agent is
+  With no resolved candidate, an interactive command now clears an unusable
+  configured primary and opens the TUI setup flow; headless commands return a
+  setup-guided usage error, while invalid explicit sources still fail. Focused
+  tests cover the noninteractive and explicit-source paths. The inline wizard
+  for narrow or dumb terminals now collects server URL, hidden optional token,
+  both persistence choices, then validates the connection before saving; tests
+  cover terminal-mode selection, discovery, token validation and config
+  permissions. Named-profile setup has regression coverage proving that “Set
+  as default server” writes both the profile and default config, including the
+  token. Full-screen TUI setup now resumes the pending CLI command after
+  connection; exact setup/error UX remains incomplete. The optional PART 33
+  agent is
   not part of this project's product scope. The server
   and client now provide built-in
   bash/zsh/fish/PowerShell completions and init commands; path resolution
@@ -84,9 +94,8 @@ required verification are complete.
   reauthentication; (4) complete writer drain, rollback, and compatibility
   behavior; (5) align docs and server pages; (6) run all required gates. PGP,
   security, secret, and additional token actions remain incomplete),
-  daemon end-to-end verification,
-  full status/output/
-  exit-code rules, and the shared-flag contract remain incomplete. Unix daemon
+  daemon end-to-end verification and the shared-flag contract remain incomplete.
+  Unix daemon
   launch reports its child PID and recognizes systemd, OpenRC, SysV, rc.d,
   launchd, runit and s6 supervisors before detaching; container defaults give
   supervised hosts precedence over application-container markers. Manual
@@ -99,8 +108,18 @@ required verification are complete.
   remains informational and cannot change a healthy endpoint's exit code;
   Windows status includes SCM state or a sanitized failure class. Focused tests
   cover both behaviors, and the Windows app test binary cross-compiles. The
-  early PID peek/order, service-account PID-directory ownership, and full status
-  output/exit-code contract remain incomplete. Unix startup now handles SIGQUIT
+  early `server.pid` peek and startup PID check/write ordering now follow the
+  pre-load startup flow; focused configuration tests cover the merged PID
+  setting. Unix system startup creates and repairs the PID directory at mode
+  `0755` under the service UID/GID; focused coverage checks its owner and mode.
+  Status health failures return exit `1` without stdout diagnostics; a healthy
+  endpoint remains exit `0` when PID inspection fails or Windows SCM reports an
+  unknown state. Focused tests cover these cases. Localized `--status` labels,
+  update results, and health diagnostics now follow `--lang`, configured language,
+  and process locale; regression coverage passes. `--status` now also reports a failed latest
+  `update_check` attempt when no successful result has ever been persisted,
+  while keeping the displayed result `unknown`; focused coverage passes. Unix
+  startup now handles SIGQUIT
   and Linux SIGRTMIN+3 as graceful shutdown signals and ignores SIGHUP for
   automatic config reload; Windows handles os.Interrupt. SIGUSR1 now reopens
   rotated ordinary and audit logs while preserving the audit hash chain, and
@@ -129,7 +148,16 @@ required verification are complete.
   tests cover the protected handoff. Startup now applies step 7b and the Unix
   root phase before loading full configuration, initializes the database after
   the privilege drop, and pre-binds configured privileged sockets from the
-  early settings peek. Per-user startup update recovery remains incomplete.
+  early settings peek. Per-user Windows recovery now finalizes a healthy
+  one-shot start and checks the preserved executable's owner without replacing
+  its original ACL; regression coverage verifies finalization cleanup and the
+  Windows rollback fixture preserves the production ACL shape. Windows service
+  rollback now appends the specified completion/failure audit events, writes a
+  service-owned result before restart, and sends the update failure notification
+  from the restored service. Windows per-user rollback results now persist
+  stable audit and notification IDs, and the lifecycle outbox de-duplicates
+  retries with matching IDs. Full native Windows readiness, restart, ACL, and
+  rollback lifecycle verification remains open.
   Windows service startup now protects config and data private paths with
   service/SYSTEM/Administrators-only ACLs before reading server.yml, and
   repairs existing descendants without following nested symlinks. Descriptor
@@ -357,11 +385,13 @@ required verification are complete.
   and compliance evidence use the current `privacy.*` paths. The generic YAML
   node rewrite still marshals the full document and can drop comments attached
   to removed keys, so it does not yet guarantee byte-for-byte preservation of
-  untouched text. Read-only fallback is incomplete for app-secret and DNS
-  credential migrations. The legacy-key table remains substantially incomplete:
+  untouched text. Read-only app-secret and DNS credential fallbacks now preserve
+  their source files while keeping the database or encrypted in-memory value
+  authoritative. The legacy-key table remains substantially incomplete:
   broad `server.{section}` moves and `log`, `metrics`, and other canonical root
-  mappings are missing; DNS provider migration still targets the old nested
-  `server.ssl.*` path; unresolved scheduler schedules do not back up every
+  mappings are missing; TLS settings and DNS credentials now use the top-level
+  `ssl.*` paths, with startup migration from legacy `server.ssl.*` inputs;
+  unresolved scheduler schedules do not back up every
   drop-in, and unknown schedule normalization can remove keys without warning.
   Read-only symlinked drop-ins are now read without changing target contents or
   permissions; writes to supplied settings and legacy migrations are refused
@@ -422,8 +452,10 @@ required verification are complete.
   max-merged and dual-read/written during the rolling table migration.
   Regression coverage was added for fresh remote schema and legacy coexistence;
   the focused `src/model` and `src/server/metrics` test packages pass through
-  the required gate. Full test, lint, build, and integration verification
-  remains outstanding.
+  the required gate. The full `make test` gate passed on 2026-12-15, including
+  lint, vulnerability scan, coverage tests, binary builds, and health checks;
+  live remote-database and multi-node cluster integration verification remains
+  open.
   `InitDatabases` now opens isolated default
   `server.db` and `users.db` handles for SQLite and returns one shared handle
   for a remote backend; it closes partial opens and refuses custom SQLite URLs
@@ -947,7 +979,10 @@ required verification are complete.
   treatment. Input submit controls retain their submitted `value` while a
   wrapper supplies accessible loading text and a visible spinner without
   changing their width; browser assertions cover both the submitted value and
-  the busy/reset states. Browser and Incus suites now run only through their
+  the busy/reset states. Button width preservation now writes and clears the
+  documented `--btn-hold-width` custom property, which the stylesheet reads;
+  the CSS-variable contract test follows AI.md's generic token categories.
+  Browser and Incus suites now run only through their
   standalone scripts, as PART 29 requires; the current `./tests/e2e.sh` run
   passed all three browser tiers. The no-JavaScript login/logout test waits for
   the login form after redirects
