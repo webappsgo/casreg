@@ -1041,11 +1041,11 @@ timezone is independent of the process `TZ` setting.
 |---|---|---|---|---|
 | `scheduler.timezone` | IANA timezone | `America/New_York` | No | Timezone for cron schedules. |
 | `scheduler.catch_up_window` | Duration | `1h` | No | Maximum missed schedule interval recovered after downtime. |
-| `scheduler.tasks.<id>.enabled` | Boolean | Per task | No | Enables the named scheduled task. |
-| `scheduler.tasks.<id>.schedule` | Cron/duration string | Per task | No | Task run schedule. |
-| `scheduler.tasks.<id>.retry_on_fail` | Boolean | `false` | No | Retries a failed task. |
-| `scheduler.tasks.<id>.retry_delay` | Duration | `5m` | No | Delay between task retries. |
-| `scheduler.tasks.<id>.timeout` | Duration | `1h` | No | Maximum task runtime; lock lease is at least ten minutes and twice this timeout. |
+| `scheduler.<id>.enabled` | Boolean | Per task | No | Enables the named scheduled task. |
+| `scheduler.<id>.schedule` | Cron/duration string | Per task | No | Task run schedule. |
+| `scheduler.<id>.retry_on_fail` | Boolean | `false` | No | Retries a failed task. |
+| `scheduler.<id>.retry_delay` | Duration | `5m` | No | Delay between task retries. |
+| `scheduler.<id>.timeout` | Duration | `1h` | No | Maximum task runtime; lock lease is at least ten minutes and twice this timeout. |
 | `cluster.node_id` | String | Normalized hostname label or generated node ID | No | Stable node identifier; editable only before joining a cluster. |
 | `cluster.display_name` | String | Hostname | No | Operator-visible name for this node. |
 | `cluster.public_url` | HTTPS origin | `https://{fqdn}` | No | Public node origin, validated against DNS and `/server/healthz` before save. |

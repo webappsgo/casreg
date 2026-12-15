@@ -1050,7 +1050,10 @@ required verification are complete.
   now persist atomically, and persistence failures are logged. Startup registers
   transactional cleanup jobs for expired user/admin sessions and tokens; their
   tests pass. Startup now preserves each task's stored enabled state. Cron,
-  timezone, catch-up/retry, shutdown, task locality, history, notification,
+  canonical `scheduler.{id}.*` settings and legacy `server.schedule.{id}`
+  migration now use the PART 5 paths; unknown or malformed legacy schedules
+  are backed up and warned about. Timezone, catch-up/retry, shutdown, task
+  locality, history, notification,
   and security-retention cleanup behavior have implementations, but are not
   yet verified together. Required task callbacks for scheduled backups,
   keyserver retry, CVE refresh, and cluster heartbeat remain incomplete, as do
