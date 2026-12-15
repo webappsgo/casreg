@@ -215,7 +215,7 @@ paired versioned API contract where one exists.
 | `/orgs/{slug}/members` | `POST` | Add an organization member | `/api/{api_version}/orgs/{slug}/members` |
 | `/orgs/{slug}/members/invite` | `GET` | Render the organization member invitation form | `/api/{api_version}/orgs/{slug}/invites` |
 | `/orgs/{slug}/members/invite` | `HEAD` | Organization invitation page metadata | `/api/{api_version}/orgs/{slug}/invites` |
-| `/orgs/{slug}/members/invite` | `POST` | Invite a member to the organization | `/api/{api_version}/orgs/{slug}/invites` |
+| `/orgs/{slug}/invites` | `POST` | Invite a member to the organization | `/api/{api_version}/orgs/{slug}/invites` |
 | `/orgs/{slug}/members/{member_id}/role` | `POST` | Change an organization member's role | `/api/{api_version}/orgs/{slug}/members/{member_id}` |
 | `/orgs/{slug}/members/{member_id}/remove` | `POST` | Remove an organization member | `/api/{api_version}/orgs/{slug}/members/{member_id}` |
 | `/orgs/{slug}/members/leave` | `POST` | Leave the organization | `/api/{api_version}/orgs/{slug}/members/me` |

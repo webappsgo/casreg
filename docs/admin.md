@@ -40,7 +40,12 @@ stored in `secrets.yml`.
 
 Backup administration is available at `/server/{admin_path}/backup`. It
 supports archive creation, verification, restoration, retention and import
-limits, and encrypted scheduled-backup password management. Email templates
+limits, and encrypted scheduled-backup password management. Restoring requires
+the exact `RESTORE` confirmation; encrypted archives also require the archive
+password and a separately entered new scheduled-backup password. The accepted
+restore form returns a server-rendered page that reloads while the server
+enters maintenance and restarts. Remote database restore is not yet available.
+Email templates
 are listed at `/server/{admin_path}/email/templates`; each editor supports
 saving, resetting, previewing unsaved content, and sending a test message.
 External identity providers are managed under
@@ -57,8 +62,11 @@ deletion requests remain cancellable during the 24-hour cooling-off period.
 The Updates page at `/server/{admin_path}/updates` edits the release channel,
 scheduled install preference, release delay, and minimum CLI/agent versions.
 Its JSON mirror supports `GET` and partial `PATCH` at
-`/api/{version}/server/{admin_path}/updates`. Minimum versions must match the
-selected channel's stable, beta, or devel format. Manual release checks and
+`/api/{version}/server/{admin_path}/updates`; PATCH nests settings under
+`update` (for example, `{ "update": { "branch": "beta" } }`). In Cluster
+Mode, update settings are saved to shared database configuration and applied
+by every node. Minimum versions must match the selected channel's stable, beta,
+or devel format. Manual release checks and
 installs are available through `casreg --update check` and `casreg --update`.
 The page can check for releases, stage a confirmed update, dismiss a version
 for the signed-in administrator, and request a confirmed restart. Dismissals
@@ -132,6 +140,12 @@ creation, moderation actions, organization and registry listings, scheduler
 controls, owner-scoped admin token management, system statistics, and cleanup.
 See [API](api.md#server-administration-api) for paths.
 
+The Metrics page at `/server/{admin_path}/metrics` controls endpoint aliases,
+system/runtime collection, and the firewalled unauthenticated escape hatch.
+In Cluster Mode, these shared settings are stored in `srv_config` and
+propagated to each node; a single instance writes them to its effective config
+file. Service tokens remain in `secrets.yml`.
+
 Administrator profile security is available at
 `/server/{admin_path}/{username}/profile/security` and through the matching API.
 The page and API expose only the signed-in
@@ -190,6 +204,14 @@ When links resolve to `http` because neither `server.public_origin` nor a
 trusted proxy's HTTPS observation is available, the page displays the TLS
 termination notice required for operators. URL setting changes create one
 `config.updated` audit event containing the changed key names.
+In Cluster Mode, these shared settings are written to `srv_config` and
+propagated to each node; a single instance writes them to the effective
+configuration file.
+
+The Tracking page at `/server/{admin_path}/tracking` configures the analytics
+provider, site identifier, and optional self-hosted endpoint. In Cluster Mode,
+these shared values are stored in `srv_config`; a single instance writes them
+to the effective configuration file.
 
 The Server Admin area is server-rendered. Its mounted pages include the
 dashboard and first-run wizard; administrator invites and account management;

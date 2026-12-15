@@ -7,9 +7,10 @@ product areas remain in progress; see the
 
 ## Quick Start
 
-No published container image or verified release binary is available yet.
-Build the image locally, then prevent Compose from pulling the unpublished
-application image:
+GitHub publishes a rolling Devel prerelease with checksummed server and CLI
+binaries, and GHCR publishes `ghcr.io/webappsgo/casreg:devel`. There is no
+stable release yet. To run the repository's Compose configuration from a local
+build, build the image first and prevent Compose from pulling the image:
 
 ```bash
 make docker
@@ -72,9 +73,8 @@ JavaScript. Bearer-protected MCP routes are available. GraphiQL is available at
 `/server/docs/graphql`; its anonymous schema includes public image search and
 repository tag metadata. Visitor-personalized preference reads,
 preference-import GETs, the GraphQL transport route itself, and redirect-only
-GETs are not GraphQL fields. Other public JSON reads are represented as
-query fields unless they require authentication, depend on visitor cookies,
-issue one-use values, return binary data, or use a compatibility protocol.
+GETs are not GraphQL fields. The current schema is partial; other public REST
+reads do not yet have GraphQL fields.
 
 ## Links
 

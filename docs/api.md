@@ -112,8 +112,9 @@ route returns the same JSON document as its API pair.
 | Researcher report status | `/server/security/report/{tracking_id}?token=...` | None; the emailed status token is single-use per UTC day |
 
 The contact API `GET` returns the active form fields, CAPTCHA descriptor,
-single-use form token, and available report types. Its `POST` uses a two-step
-review and confirmation flow; only the confirmation sends or stores a report.
+single-use form token, available report types, request-aware `security_url`,
+and public `abuse_email` when configured. Its `POST` uses a two-step review
+and confirmation flow; only the confirmation sends or stores a report.
 Security report status links are token-gated one-shot daily reads and have no
 API mirror.
 
@@ -154,10 +155,8 @@ repositories are omitted. Visitor-personalized preference reads and the GET
 that imports preferences by writing cookies are not GraphQL fields; neither
 are the GraphQL transport route, redirect-only GET routes, or API description
 documents. The typed `apiRoot` field exposes the versioned API root discovery
-document. Other public REST
-public JSON reads that are not authenticated, personalized, stateful, binary,
-or protocol-compatibility responses have query fields. A GET without a
-`query` returns usage text.
+document. The schema is partial: other public REST reads do not yet have
+GraphQL fields. A GET without a `query` returns usage text.
 The GraphiQL page and its pinned React/GraphiQL assets are served locally, and a
 native GET form remains available with JavaScript disabled.
 
@@ -172,6 +171,10 @@ schema-42 dashboard with a Prometheus datasource variable and panels for HTTP,
 database, cache, scheduler, system, and business metrics.
 Loki reports `disabled` until outbound Loki delivery is implemented. The root
 aliases can be disabled with `server.metrics.root.enabled: false`.
+Server administrators can read and update the shared metrics controls at
+`/api/{api_version}/server/{admin_path}/metrics`; changes in Cluster Mode are
+stored in `srv_config` and propagated to each node. Service tokens remain in
+`secrets.yml` and are not returned by this settings endpoint.
 
 Health JSON reports configured application mode, persisted lifetime request
 totals, a rolling 24-hour count, and the number of in-flight requests. Health
@@ -685,7 +688,8 @@ The default server administration prefix is
   `log_changes`, `live_reload`, and `public_origin`. Unknown or read-only keys
   return `400`; invalid values return `422` and identify the setting. A
   successful save applies without restart and records one `config.updated`
-  audit event.
+  audit event. In Cluster Mode, shared settings are written to `srv_config`
+  and propagated to each node.
 - `POST /storage/garbage-collections` queues a cleanup and returns `202` with
   an operation ID and `queued` status. The body requires the fresh
   `current_password` and exact `confirm: "GARBAGE COLLECT"`. When TOTP is
@@ -796,6 +800,10 @@ The default server administration prefix is
 - `GET, POST /webhooks`, `PATCH /webhooks/{id}`, and
   `DELETE /webhooks/{id}` manage webhook configuration. Event delivery and
   retries are not implemented, so saved webhooks do not send events.
+- `GET, PATCH /updates` reads and partially updates server update settings.
+  PATCH accepts the nested form `{ "update": { "branch": "beta" } }` and
+  returns the complete settings object. In Cluster Mode, changes are persisted
+  to shared database configuration and apply to every node.
 - `POST /updates/check` runs a manual release check and stores only successful
   results. `POST /updates/apply` requires `{ "confirm": "UPDATE" }` and stages
   the latest checked release; it returns `409 NOT_ELEVATED` with the manual
@@ -847,6 +855,14 @@ Additional registered routes include:
 | GET, PATCH | `/security/settings`, `/security/ratelimit`, `/security/auth` | Read or update server security, rate-limit, and authentication settings. The authentication-provider routes above support provider creation, updates, deletion, connection tests, SAML metadata, and certificate actions. |
 | GET, POST, PATCH, DELETE | `/moderation/orgs[/{slug}]`, `/moderation/orgs/invites[/{invite_id}]` | Manage organizations and organization-creation invitations when organizations are enabled. |
 | GET, PATCH | `/{username}/preferences` | Read or update the signed-in administrator's display preferences. |
+
+`POST /backup/restore` accepts `backup_file`, `confirm: "RESTORE"`, and
+`password` when the archive is encrypted. Encrypted restores also require a
+separate `scheduled_backup_password` for future backups. Both passwords are
+validated before live files change and are never logged. A verified restore
+returns `202` with `{"ok":true,"data":{"status":"restoring"}}`; the server
+enters maintenance, stops its scheduler, restores the archive, and restarts.
+Remote database restore is not yet available.
 
 Backup, email-template, and external-auth administration APIs are mounted.
 Their matching server-rendered pages are available under

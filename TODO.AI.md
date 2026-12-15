@@ -15,7 +15,9 @@ required verification are complete.
   statuses. It lists each documented exit code above 2; the server parser rejects
   bare positional subcommands and the undocumented `--i2p` flag while preserving
   the config-based `i2p.enabled` setting. Maintenance help lists setup-token and
-  its permission exit status.
+  its permission exit status. The `--mode` flag now accepts `prod`, `dev`, and
+  `devel`, normalizes each to the canonical configuration value, and documents
+  the aliases in server help and the CLI guide.
   Server flag parse and validation failures now return one usage diagnostic
   with a `--help` hint instead of Go flag-parser duplicate output.
   Help/version requests now return before privilege detection or service-path
@@ -39,7 +41,8 @@ required verification are complete.
   the client TUI receives only a validated candidate. Candidate ordering,
   project identity rejection, and cluster fallback have focused tests.
   Interactive recovery from a failed command invocation, wizard save rules,
-  agent parity, and exact setup/error UX remain unfinished. The server
+  and exact setup/error UX remain unfinished. The optional PART 33 agent is
+  not part of this project's product scope. The server
   and client now provide built-in
   bash/zsh/fish/PowerShell completions and init commands; path resolution
   applies config-file directory values, environment values and flags in the
@@ -52,10 +55,36 @@ required verification are complete.
   directory is secured, and plaintext is disclosed once. Startup removes the
   token hash when a primary administrator already exists, recovering the crash
   window between the committed admin row and token deletion. The staged
-  automatic updater, readiness/watchdog and rollback lifecycle, most
-  maintenance commands (including all documented backup, restore, secret,
-  security, PGP, and scheduler actions; config show now reports effective
-  values and source layers with secret masking), daemon end-to-end verification,
+  automatic updater, readiness/watchdog and rollback lifecycle, maintenance CLI
+  coverage (token display, read-only scheduler list/show/history, config show,
+  mode, setup-token, update, and basic backup create/test are dispatched;
+  full-backup collection now captures app secrets and referenced TLS, snapshots
+  local SQLite files even with a remote driver, supports requested SSL/data
+  content, follows app-path and nested-file symlinks, verifies stored archive
+  bytes and SQLite extraction integrity, and uses owner-only project-scoped
+  temporary runs; backup-directory probes include path, owner, mode and user.
+  Backup scheduling, incremental generation, retention, service ownership,
+  setup recovery, PGP, security, secret, and additional token actions remain
+  incomplete. Restore now has configured archive limits, verified full and
+  incremental merging, offline CLI authorization and prompts, transactional
+  file staging/rollback, scheduled-password validation, target operator-token
+  preservation, API and server-rendered restore actions, maintenance entry,
+  scheduler stop, and restart handling. Remaining PART 22 gaps: implement
+  remote database behavior (`app_secrets` import only when absent and SQLite
+  seeding only into an empty remote application database); preserve and disclose
+  a one-time setup token for primary-admin reauthentication on a new server;
+  implement version compatibility warnings and required schema migration;
+  HTTP and startup-listener handlers are now tracked, and restore aborts on a
+  bounded drain timeout; scheduler and tracked startup writers also stop with
+  bounded waits. Make rollback/cleanup failures recoverable; complete restore
+  docs and tests against all supported database
+  and archive cases. Keep these restore tasks ordered: (1) finish the PART 10
+  database ownership split and offline adoption migration; (2) complete remote
+  and local database semantics plus app-secret rules; (3) implement new-server
+  reauthentication; (4) complete writer drain, rollback, and compatibility
+  behavior; (5) align docs and server pages; (6) run all required gates. PGP,
+  security, secret, and additional token actions remain incomplete),
+  daemon end-to-end verification,
   full status/output/
   exit-code rules, and the shared-flag contract remain incomplete. Unix daemon
   launch reports its child PID and recognizes systemd, OpenRC, SysV, rc.d,
@@ -122,7 +151,8 @@ required verification are complete.
   origins independently. Cluster node identity now builds its default from the
   startup URL resolver, requires HTTPS, strips any base path, and never uses
   the reference-only `server.fqdn`; OIDC, LDAP handoff, and SAML callback URLs
-  now use the request-aware builder, with SAML cache entries keyed by origin.
+  now require the request-aware absolute URL builder, with SAML cache entries
+  keyed by origin and OAuth unavailable when no safe origin resolves.
   Email-template preview URLs also use the shared builder. A single `DOMAIN`
   no longer authorizes an inferred
   wildcard before trusted learning. Discovery falls back through `DOMAIN`,
@@ -159,8 +189,11 @@ required verification are complete.
   honors `Front-End-Https` and `X-Real-Port`, with tests for trusted and
   untrusted peers. Configuration docs and focused
   tests cover the production, development, clearnet, overlay, and local cases.
-  URL settings refresh atomically after admin saves; config-reload refresh and
-  cluster propagation remain incomplete. Autodiscovery publishes configured
+  URL settings refresh atomically after admin saves and accepted configuration
+  reloads. The Cluster Mode URL Detection form and API now persist shared keys
+  through revision-checked `srv_config` writes; generated snapshots feed the
+  validated reload path. Multi-node integration coverage remains open.
+  Autodiscovery publishes configured
   and qualified learned origins. Passkey registration/authentication now
   obtain the origin from `PublicPages.BuildOrigin`. Registration verification,
   organization invites, organization email verification, password resets,
@@ -174,8 +207,20 @@ required verification are complete.
   `server.public_origin`, which is reserved for links such as direct-admin
   account activation that must not depend on the request. Dual-port HTTP to
   HTTPS redirects now use the shared host resolver, preserving ACME, loopback,
-  and overlay exceptions. Independent origins
-  in some API helpers also remain.
+  and overlay exceptions. Untrusted request `Host` values now resolve only
+  when they belong to the own-origin set; node self-identity is accepted only
+  while both `DOMAIN` and `server.public_origin` are empty. The PWA manifest
+  applies the trusted forwarded base path. Own-origin checks now include hosts
+  covered by an inferred wildcard from configured and qualified learned
+  domains. Cluster bootstrap defaults its node URL to `https://{fqdn}` from
+  the startup resolver and does not use `server.public_origin` or the
+  reference-only `server.fqdn` as the host. Automated cluster join now uses
+  the shared startup URL resolver for its hostname instead of the reference-only
+  `server.fqdn`; a regression test covers a stale configured FQDN. Contact API
+  `security_url` now uses the request-aware page URL builder. A focused source
+  scan found no remaining independent origin construction in autodiscovery,
+  contact, security, DPO, MCP-help, and invite helpers; broader URL caller
+  review remains open.
   The URL Detection defaults, YAML loading, validation, and effective-source
   writer are implemented. A config-directory keyed atomic URL settings snapshot
   is initialized at application startup, shared by handlers and middleware,
@@ -191,11 +236,13 @@ required verification are complete.
   non-absolute or unsupported-scheme links. Focused tests cover unresolved
   origins, configured-host fallback, and allowed HTTP(S) links. MCP help now
   returns root-relative endpoint and alias URLs when no absolute origin
-  resolves. Independent origins in some API helpers remain. Autodiscovery
+  resolves. Autodiscovery
   lists the request origin, every configured `DOMAIN`, and qualified learned proxy hosts
   in that order with duplicates removed; Tor and I2P requests still omit
   public URLs. Focused response coverage and API/integration documentation
-  describe this contract. Independent API helper origins remain unfinished.
+  describe this contract. URL resolver refresh on accepted configuration
+  reload is implemented; other shared-setting routes and multi-node integration
+  coverage remain unfinished.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -221,8 +268,34 @@ required verification are complete.
   `server.cache.host`, retain separate ACL/password/database settings, and
   ignore the port; focused first-run and resolver tests pass. Database socket
   handling, complete native-string inputs, and broader precedence coverage
-  remain unfinished. Cluster-file writes and full shared-key database routing
-  remain unfinished. Cluster `srv_secrets` storage now encrypts, versions and
+  remain unfinished. Cluster startup now seeds an empty shared-config table,
+  writes database snapshots to `server.d/cluster.yml`, applies the active
+  database snapshot before runtime initialization, polls the shared version
+  every five seconds, and reconciles the generated file every five minutes.
+  If the shared database is unavailable at startup, the node keeps its last
+  generated snapshot and retries initialization in the background instead of
+  aborting startup.
+  Asset snapshots now write validated `assets.*` content privately and apply
+  tombstones. First-node seeding now uses the effective merged runtime
+  configuration, excludes node-local settings and provider credentials, and
+  keeps an existing database snapshot unchanged; focused coverage passes.
+  PostgreSQL, MySQL, and MSSQL first-node initialization now use driver-specific
+  advisory locks; SQLite retains its single-instance path. Live-database lock
+  integration coverage remains unfinished. The cluster config model now
+  accepts atomic multi-key writes with row-revision preconditions, rejects
+  node-local and credential values, and increments the global version for
+  every successful row. Notification policy API and form writes now use that
+  path in Cluster Mode. Canonical `notify.email.*` policy keys now back the
+  notification page/API and SMTP page; SMTP passwords use `secrets.yml` or
+  encrypted `srv_secrets`. URL Detection, Metrics, compliance-standard, and
+  Tracking admin settings now use revision-checked shared-config writes in
+  Cluster Mode. Other admin/CLI/API shared-setting routes,
+  atomic multi-file asset rollback, and multi-node integration coverage
+  remain unfinished. Each node's source reconciler validates a regenerated
+  `server.d/cluster.yml` through the reload candidate and publishes accepted
+  settings through the router generation.
+  Cluster
+  `srv_secrets` storage now encrypts, versions and
   audits rows; startup seeds an empty table, join loads the shared snapshot, and
   a five-second poll plus secrets-file watcher propagates edits with atomic
   comment-preserving writes. Active in-process secret reload and manual key
@@ -242,12 +315,28 @@ required verification are complete.
   prompts now use the shared parser; invalid request values follow each route's
   documented error or preferences exception. This parsing work is implemented,
   while the broader configuration schema, reload, migration, and precedence
-  requirements below remain open. A reload-source preflight now rejects
-  malformed YAML and wrong mapping/list container types in `server.yml`,
-  `server.d/`, or `secrets.yml` without modifying the files; invalid scalar
-  values remain eligible for lower-layer fallback. The preflight is not yet
-  connected to a running-server watcher or runtime apply layer. Before wiring
-  it into the watcher, split reload-safe snapshot loading from `LoadFromDir`'s
+  requirements below remain open. A reload-source preflight now repairs private
+  modes when possible, rejects unsafe read-only drop-in targets, malformed YAML
+  and wrong mapping/list container types in `server.yml`, `server.d/`, or
+  `secrets.yml` without changing configuration contents; invalid scalar values
+  remain eligible for lower-layer fallback. A five-second watcher now reconciles
+  config files, drop-in changes, secrets and data assets. Accepted snapshots
+  switch the HTTP router atomically, refresh the URL resolver and restart only
+  changed Tor/I2P child services; rejected parse/container/permission changes
+  retain the active router and create a value-free `config.reload_rejected`
+  audit event. Reload snapshots retain startup CLI arguments and reapply configuration flags after file
+  and environment layers and before validation; focused coverage checks
+  `--baseurl` and `--port` precedence. Candidate classification now keeps the
+  listener, database, directory, daemon/PID, and audit-file settings pending
+  for restart while retaining reloadable settings such as branding and ACME
+  staging; health output reports pending restart keys. The reload path skips
+  startup-only directory enforcement, legacy migrations, first-run seeding,
+  encryption setup and configuration writes, with regression coverage. Runtime
+  reconfiguration for logging, notifications, scheduler tasks, TLS renewal
+  settings, and cluster-shared configuration/secrets remains unfinished. The
+  watcher does not yet serialize generation changes with settings writes.
+  Before expanding its runtime hooks, retain the split between reload-safe
+  snapshot loading and `LoadFromDir`'s
   startup-only path/security enforcement, legacy migrations, first-run
   seeding, encryption setup, and configuration-file writes; those side effects
   must not recur during a five-second reload poll.
@@ -306,16 +395,73 @@ required verification are complete.
   also found table-name mismatches against PART 10 (`server_admins` vs
   `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, and a
   separate admin-token table instead of the unified `tokens` table).
+  PART 34 also does not define canonical ownership or prefixed remote names for
+  `nodes` and `cluster_join_tokens`; this AI.md ambiguity is recorded in the
+  sibling TODO.SERVER.md and must be resolved before implementing those table
+  routes.
   `PasswordHistory` already uses the canonical `password_history` name. A
   duplicate `ExternalAuthTransaction` migration registration has been removed.
-  Registry and Incus image models mix
-  server-owned built-in catalog rows with user/org-owned rows; `PullStat`
-  placement also needs to distinguish per-resource ownership from global
-  ranking aggregates. `SupportCannedResponse` mixes system and personal rows;
-  `BreachNotification`, `SupportAgentProfile`, `GuestSupportTicket`,
-  `CaptchaChallenge`, and `SAMLServiceProviderKey` also need explicit placement
-  in the owner registry. Resolve these boundaries and names in the
-  data-preserving schema migration. Implementation order: (1) classify every
+  The new ownership inventory assigns `BreachNotification`,
+  `SupportAgentProfile`, `GuestSupportTicket`, and `CaptchaChallenge` to their
+  spec-defined stores, and fails closed for mixed or unresolved models. A
+  canonical local/remote table-name resolver now uses that inventory and
+  rejects remote-only SQLite tables and unresolved ownership;
+  `DatabaseHandles.ForModel` now selects the registered server/user store and
+  applies that canonical table name, with focused tests for local/remote names
+  and mixed-owner rejection. Store-scoped transaction entry points now bind
+  model and partition transactions to their owning handle; regression tests
+  cover local server/user routing, commit, rollback, and the personal/system
+  canned-response partitions. Startup, migrations and existing queries do not
+  generally use these helpers yet, and no cross-store transaction contract is
+  implemented. The production request-statistics collector now resolves its
+  server-owned table through the helper; remote startup creates
+  srv_request_counters, adopts maximum values from the legacy table, and the
+  collector reconciles and dual-writes both names during rolling upgrades.
+  Fresh remote migration and collector paths create/use only
+  `srv_request_counters`; only an existing legacy `request_counters` table is
+  max-merged and dual-read/written during the rolling table migration.
+  Regression coverage was added for fresh remote schema and legacy coexistence;
+  the focused `src/model` and `src/server/metrics` test packages pass through
+  the required gate. Full test, lint, build, and integration verification
+  remains outstanding.
+  `InitDatabases` now opens isolated default
+  `server.db` and `users.db` handles for SQLite and returns one shared handle
+  for a remote backend; it closes partial opens and refuses custom SQLite URLs
+  until their users-file path is specified. A separate SQLite store primitive
+  now opens independent WAL writer and query-only reader pools, verifies WAL,
+  uses immediate transactions with bounded typed busy retries, recovers after
+  callback and commit failures, and checkpoints before closing. The required
+  20-reader/20-writer concurrency test and transaction-recovery tests pass.
+  Startup still uses the legacy single-handle initializer, the SQLite store is
+  not yet wired into production, general runtime table routing and per-store
+  migrations are not implemented, and write-wait metrics are not exported.
+  SAML assertion replay records now follow the server-wide ownership rule;
+  `IncusOperation` is placed in users storage because it is keyed by `user_id`
+  and is registered as user-owned privacy data;
+  external identities remain in server storage with their explicit privacy
+  outbox cleanup, while authored support articles follow their user owner;
+  cluster lock and secret-revocation tables have explicit server placements,
+  and the separate admin and organization token models record their canonical
+  `tokens` adoption destination while remaining unroutable. Current SPEC.md
+  places user/org registries and their repositories, tags, manifests, layers,
+  blobs, uploads, quotas, and attached scan/signature records in `users.db`,
+  while the built-in `library` catalog, global catalog rows, pull-through
+  cache, replication, and global ranking aggregates belong in `server.db`.
+  The `Registry`, `IncusImage`, and `IncusAlias` models therefore need explicit
+  ownership-aware physical routing: Incus image metadata follows its parent
+  registry, and user registries must never share the built-in catalog table.
+  `SupportCannedResponse` has scope-based ownership routes: personal rows map
+  to `users.db`/`usr_support_canned_responses`, and system rows map to
+  `server.db`/`srv_support_canned_responses`. `DatabaseHandles` now resolves
+  those partitions explicitly, but production queries and migrations do not
+  use the helper yet. `PullStat` is classified in `server.db`/`srv_pull_stats`: SPEC.md
+  places global ranking aggregates in the server store and IDEA.md defines
+  daily per-resource statistics as their time-series input. Production query
+  routing and migration placement remain unfinished. These table splits require adoption
+  copies and code/query updates, not only inventory changes. The legacy
+  `SAMLServiceProviderKey` database model must be moved to the
+  secrets/config sources required by AI.md. Resolve these boundaries and names
+  in the data-preserving schema migration. Implementation order: (1) classify every
   model by the AI.md server/user tables and SPEC.md row ownership; (2) define
   separate server/user handles and remote `srv_`/`usr_` naming; (3) route
   migrations, initialization, metrics, secrets, handlers and shutdown through
@@ -392,9 +538,10 @@ required verification are complete.
   accepted only when no MFA factor is enrolled. Passkey challenges bind to the
   admin and the session or Bearer-token fingerprint.
   The admin profile API's safe GET and password-change action are also
-  implemented. Admin profile GET/PATCH and browser actions now support
-  username, account email, notification email, one-use verification, and
-  password changes.
+  implemented; successful API and browser password changes send the configured
+  `password_changed` email to the verified account address. Admin profile
+  GET/PATCH and browser actions now support username, account email,
+  notification email, one-use verification, and password changes.
   Email verification, generic
   password reset, username reminders, reset-token expiry and session/token
   invalidation are implemented. The authenticated password-change page, API
@@ -539,10 +686,57 @@ required verification are complete.
   custom writes, preview without persistence, reset, validation, disabled SMTP,
   and successful test delivery through a local SMTP fixture with audit
   verification. Server notification settings now have a localized page,
-  CSRF-protected form, and Bearer GET/PATCH
-  API; only SSL renewal failure currently consumes its policy toggle. Backup,
-  SSL-expiry, security-alert, update-email delivery, SMTP detection, and
-  reachability checks remain unimplemented.
+  CSRF-protected form, and Bearer GET/PATCH API using the canonical seven
+  `notify.email.*` settings. The direct SMTP send paths now apply the AI.md
+  certificate-verification exception only when the configured relay host is a
+  private IP literal; focused tests cover the listed private and public ranges.
+  All email senders now share one RFC 5322/MIME composer with encoded display
+  names and subjects, Date and unique Message-ID headers, `Auto-Submitted`,
+  multipart plain-text-first bodies, quoted-printable transfer encoding,
+  CRLF header rejection, and folded headers. Focused tests cover header
+  parsing, non-ASCII round trips, unique IDs, line limits, injection rejection,
+  and non-empty plain text. SMTP send and test-delivery paths share TLS mode
+  setup: `auto` uses implicit
+  TLS only on port 465, upgrades other ports when STARTTLS is offered, and
+  refuses authentication unless TLS is active; explicit `starttls` fails when
+  the relay does not advertise the upgrade. Startup and settings changes now
+  handshake-test the configured endpoint or try the ordered local SMTP
+  candidates, keep the first reachable endpoint in memory, and expose runtime
+  availability without persisting detected values. All send paths require that
+  runtime availability, and focused tests cover endpoint order, SMTP handshakes,
+  TLS policy, unavailable transport, and invalid port fallback. Configuration
+  documentation now describes detection and runtime availability. The admin
+  test endpoint retains PART 16's queued response contract; the conflicting
+  PART 18 sentence is recorded in the sibling `TODO.SERVER.md`.
+  The template inventory now includes PART 18's `user_activation`,
+  `password_reset_admin`, and `database_recovered` defaults. Admin-created
+  activation mail renders the live custom/default template with the recipient,
+  FQDN, one-use link, and 24-hour expiry. Focused coverage verifies rendering
+  and SMTP gating. The template validator now enforces global and
+  per-template variable allowlists; embedded defaults use the PART 18 variable
+  names and required breach fields, and tests validate and render every
+  default without unresolved placeholders.
+  Email verification and regular and admin-requested password resets now use
+  their configurable templates with the recipient, FQDN, absolute link, expiry,
+  and reset request IP/timestamp where required. Welcome mail follows the
+  `events_welcome` setting and is sent after registration, invite acceptance,
+  activation, or email verification makes the account usable. Initial server
+  setup now sends the canonical `admin_welcome` template when SMTP and
+  `events_welcome` are enabled. The full test gate passes for these changes.
+  Successful user and server-admin TOTP enable/disable actions in the API and
+  security pages, plus initial admin TOTP setup, now send `2fa_enabled` or
+  `2fa_disabled` to the verified account email when the security-email policy
+  and SMTP are available; tests cover delivery, method, and peer IP for user
+  and admin API flows. Direct admin password changes in both API and browser flows send
+  `password_changed` to the verified account email.
+  Other account email flows still bypass the embedded templates or are not
+  sent; convert them to the shared renderer with AI.md variables and implement
+  configured event email delivery. The username reminder has no defined
+  template contract; see the sibling `TODO.SERVER.md`. Policy-gated email
+  delivery for backup, SSL expiry and renewal, security alerts, and update
+  availability remains unimplemented. The security cleanup task now
+  permanently removes user/admin notification rows older than
+  `notify.retention_days`.
   User account settings now expose only the five AI.md account fields; privacy
   and appearance have separate flat GET/PATCH resources, with focused contract
   tests and API docs. Branding assets now migrate from the legacy config path
@@ -572,21 +766,29 @@ required verification are complete.
   uses the shared public shell, translated content and locale-aware timestamps
   in the account timezone (UTC on Tor). Admin invite/reset
   flows and other admin profile/security actions remain incomplete.
-  Full configurable privacy/terms content remains incomplete. The public About
-  lead/features remain fixed locale copy instead of reflecting branding and
-  IDEA.md; Privacy omits required deployment-derived cookie, collection,
-  retention, sharing, third-party, rights, CCPA, and contact details; Terms do
-  not use the specified US default and `branding.content.terms`; Help links to
-  `/server/docs` and an external API guide instead of Swagger and GraphQL and
-  does not gate Tor/I2P instructions on enabled and running state. The built-in
-  security policy still lacks the required safe-harbor scope, 90-day disclosure
-  window and `/server/security` reporting link, and uses the wrong placeholder;
-  the public security overview omits encryption details and the PGP key link.
+  The About page uses built-in localized project facts, an optional tagline,
+  and the operator's sanitized content extension; `branding.description` is
+  used in page metadata while the AI.md sourcing conflict is tracked in the
+  sibling `TODO.SERVER.md`. The privacy page now renders configured storage,
+  sharing, retention and third-party data, consent controls, CCPA state, and
+  contact details; access/correction rights are explicit, the contact fallback
+  is DPO-only to `/server/security`, and the cookie-preference anchor is unique.
+  Its built-in disclosure now covers casreg account, registry, image, scan,
+  support, and request-log data without unsupported generic storage or periodic
+  audit claims.
+  Terms use the United States default and `branding.content.terms`. Help links
+  directly to Swagger and GraphQL and only displays overlay instructions when
+  the configured overlay is exposed and its runtime reports a healthy address.
+  The built-in
+  public security overview, disclosure policy, acknowledgments and researcher
+  status pages now use dedicated route templates; built-in policy defaults are
+  localized and filled with request-derived `{app_name}` and `{fqdn}` values,
+  and the overview links the configured PGP key when available. The route
+  split and registered-page coverage passed the primary test gate.
   Hardcoded security-contact/disclosure labels and human-facing handler errors
-  remain untranslated, MCP troubleshooting lacks its 404 row, and researcher
-  status notifications persist English instead of the submission locale.
-  Tests still need rendered security-report status coverage and locale switching
-  across all six locales. Admin
+  remain untranslated, and researcher status notifications persist English
+  instead of the submission locale.
+  Locale switching across all six locales remains untested. Admin
   Overview, Email, Info, SSL/TLS, Scheduler, Users, Organizations, Registries,
   Statistics, URL Detection, security disclosure policy, and account preferences
   now use the shared admin layout with breadcrumbs inside the page header;
@@ -594,11 +796,21 @@ required verification are complete.
   six catalogs. Spanish URL Detection and French security-policy render tests
   pass. The public homepage search now sits in the lead component with the
   required no-card markup, and discovery sections use the shared homepage
-  structure. The E2E assertion checks the lead search control instead of the
-  removed heading. Other server page families and their full AI.md contracts
-  remain unfinished.
-  Login and user token management use the shared public layout. The central public
-  template, user profiles, and organization profiles use
+  structure. The homepage, public search results, and image detail pages now
+  use dedicated route templates and the shared public shell; search remains a
+  server-rendered GET form with query-preserving pagination and image details
+  retain their breadcrumb and metadata. The E2E assertion checks the
+  lead search control instead of the removed heading. Focused public-page
+  renders and `TestRegisteredPageTemplatesConformToSharedShell` pass. Other
+  server page families and their full AI.md contracts remain unfinished.
+  Login and user token management use the shared public layout. `/server/about`
+  now has its own route template and project-specific branding, description,
+  feature list and official source/documentation links, including localized
+  OCI/Docker and Incus coverage. Home, search, image details, privacy, terms,
+  help, MCP help, security, security report status, security thanks, the
+  disclosure policy, GraphQL docs and Swagger docs also use dedicated route
+  templates; `public.tmpl` now contains only the shared error-page branch.
+  User profiles and organization profiles use
   `layout/public.tmpl` with the required head, scripts, and public
   header/nav/footer partials. Every page template now references the shared
   public or admin layout. `TestRegisteredPageTemplatesConformToSharedShell`
@@ -662,18 +874,19 @@ required verification are complete.
   mounted; acknowledgments and keypair admin pages/actions remain incomplete.
   Administrator appearance
   preferences now have a PageRegistry entry and IDEA.md route rows. The GraphQL API is now
-  mounted at its versioned and unversioned aliases, and the GraphiQL page uses
-  the shared public shell with local licensed assets and a no-JavaScript query
-  form. The public schema now includes filtered image search and safe repository
+  mounted at its versioned and unversioned aliases. GraphiQL and Swagger now
+  use dedicated route templates, retain their interactive views and text
+  fallbacks, and use the shared public shell with locally vendored assets. The
+  public
+  schema now includes filtered image search and safe repository
   metadata/tag reads. A code-generated SDL snapshot is compared by build/test
   targets, oversized POST bodies return 413, GraphiQL maps its palette for
   dark, light, and automatic themes, and REST-backed GraphQL failures preserve
   the REST error code and HTTP status in `extensions`. Translated descriptions,
   every REST read's resolver and typed result remain incomplete. Snapshot checks
   run from Make, Docker image builds, and Go jobs across GitHub, Gitea, Forgejo,
-  GitLab, and Jenkins; real provider CI still needs a post-push run. The
-  MCP help page and JSON route are now mounted. Server-admin token first-issue
-  browser flow and passkeys remain incomplete; user token and active-session
+  GitLab, and Jenkins; real provider CI still needs a post-push run. Server-admin
+  token first-issue browser flow and passkeys remain incomplete; user token and active-session
   management are available. The admin logs page and Bearer API now list
   supported logs, render bounded newest-first filtered entries with opaque
   cursors, redact sensitive values, download logs, and protect file-log
@@ -742,11 +955,15 @@ required verification are complete.
   submit controls now have translated loading text: shared actions use
   `common.loading_submit`, while announcement dismissal has a context-specific
   translation in all six locales; an embedded-asset test enforces the control
-  contract. No-JavaScript retry feedback remains unfinished.
+  contract. The Tor and I2P admin settings forms re-render invalid boolean
+  submissions with HTTP 400 and accessible field-linked inline errors; an
+  authenticated server-rendered regression test covers both Tor and I2P paths.
+  No-JavaScript retry feedback remains unfinished.
 
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,
-  install/update controls, translated offline fallback text, public-page
+  a base-path-aware manifest with PWA/shortcut launch sources, orientation,
+  and categories, install/update controls, translated offline fallback text, public-page
   variant checks, and operator docs. The Help page now owns the only install
   card, with translated static browser-family steps and one initially hidden
   `beforeinstallprompt`-gated action; browser detection, iOS dialogs, and global
@@ -924,6 +1141,29 @@ required verification are complete.
 ## Medium (P2)
 
 - [ ] Complete the PART 16/17 frontend conformance contract across all pages.
+  The shared public error renderer now executes `error.tmpl`, falls back to a
+  negotiated hardcoded response when rendering fails, and uses a root canonical
+  URL so error pages cannot disclose route tokens. Organization, logs,
+  keypair, web-settings, security, server-role, IP-security, compliance,
+  cluster-node, privacy/consent, email-template, network security,
+  external-auth, backup, public page/resource, scheduler, admin-token,
+  server-settings, notification-preference, user-profile/settings, and
+  branding/privacy/update settings handlers now route failures through themed
+  rendering or its negotiated fallback.
+  Regression coverage exercises invalid log filters, missing compliance,
+  node, provider, and scheduler records, invalid one-time capabilities,
+  unavailable templates, and unsupported methods. The remaining browser
+  error paths still need conversion and coverage. The shared themed error path
+  now also covers admin overlay, email, profile, blocked-IP, security-settings,
+  storage, update, token, compliance, organization moderation, debug gallery,
+  public key/export errors, and external-username, LDAP, OIDC, SAML login and
+  logout browser flows. Regression tests now cover unsupported admin page
+  methods and existing external-auth flows. Focused failure-path and
+  HTML-versus-JSON negotiation coverage remains incomplete, along with
+  additional browser page families. The server passkey flow now verifies
+  through the documented JSON fetch contract, returns a redirect payload, and
+  uses the generic localized login error for failures; negotiation regression
+  coverage is present.
   The authored CSS is now limited to the shared, public, and admin files;
   layout tokens and page-grid/form-grid primitives are present, and the
   button base follows the canonical five-variant rules. A parser-backed test
@@ -932,16 +1172,36 @@ required verification are complete.
   specificity, and CSS variable names checked against the current `AI.md`; the
   PWA offline status styling now uses a class hook. The documented utility
   catalog, icon sizing, code backgrounds, active tiles, cluster alignment, and
-  unused CSS variable checks now have implementations. Remaining work includes
-  the latest header contract: signed-in theme switching now sits after the
-  profile menu, nav links use `nav-link` and `aria-current`, label elements
-  omit forbidden ARIA labels, guest Preferences is icon-only, and the profile
-  avatar resolves to an upload, Gravatar, or the Tor-safe built-in image.
-  Focused SSR tests cover these states. Remaining work includes
-  the full CSS/template/JavaScript/translation lint gate, class inventory
-  cleanup, page-kind sizing and container alignment, filter
+  unused CSS variable checks now have implementations. The PART 16 server-
+  rendered header contract now places theme switching after the profile menu,
+  uses `nav-link` and `aria-current`, omits forbidden label ARIA, renders guest
+  Preferences as an icon, resolves avatars to uploads, Gravatar, or the Tor-safe
+  built-in image, and keeps the notification live region in the closed bell
+  summary. SSR conformance tests cover these states. Public page templates now
+  render with the operator header fragment both absent and present, asserting
+  that it is the final header child and changes nothing else. Remaining work
+  includes the full CSS/template/JavaScript/translation lint gate, class
+  inventory cleanup, page-kind sizing and container alignment, filter
   toolbars, panel and toggle adoption, text/accessibility checks, and the
-  1280/1440/1920 layout matrix.
+  1280/1440/1920 layout matrix. The admin logs page now resolves its page
+  headings, filters, actions, notices, errors, and log type labels through the
+  required translations in all six supported locales. Browser conformance
+  now crawls guest and signed-in public pages with the required preference,
+  theme, language,
+  consent, CCPA, and owner-token cookies; every rendered public header is
+  measured at 320, 768, and 1280 px. The managed E2E suite passes these checks.
+  Public HTML routes that render the shared shell now apply optional session
+  authentication so signed-in visitors retain the profile header across pages,
+  including LDAP login, SAML ACS completion, and external username selection.
+  The operator component gallery's headings, controls, demo values, state
+  labels, and accessibility text now use translations in all six supported
+  locales; a Spanish server-rendered regression test covers the gallery.
+  Maintenance health and database-unavailable admin pages still bypass the
+  normal chrome to preserve their database-independent, read-only behavior; the
+  maintenance layouts now omit the navigation skip link when its target is not
+  rendered. AI.md has a conflicting shell/control contract logged in the
+  sibling TODO.SERVER.md; align the maintenance shells after that spec issue is
+  resolved.
 - [ ] Align the notification-center JavaScript with the finalized PART 16
   contract. The current client uses a WebSocket and polls server-rendered
   notification HTML; the project IDEA also lacks the required inventory for
@@ -980,7 +1240,12 @@ required verification are complete.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered
   admin pages; user token management lives on `/users/tokens`, and shared
   browser login sessions are implemented. Server-admin token controls and
-  remaining preference conformance are incomplete.
+  remaining preference conformance are incomplete. Operator-token regeneration
+  specifically remains blocked by the missing POST action contract in AI.md:
+  PART 11 requires a Security-page action, while the admin action registry
+  prohibits unlisted forms. The contradiction is recorded in the sibling
+  TODO.SERVER.md; add the route and exact authentication, disclosure, audit,
+  persistence and session-revocation contract to AI.md before implementing it.
 
 ## Low (P3)
 

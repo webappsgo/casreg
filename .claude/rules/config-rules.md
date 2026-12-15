@@ -11,8 +11,14 @@
 
 ## CRITICAL - ALWAYS DO
 
-- Use `server.yml`, `yaml.d/`, and `secrets.yml` with CLI > environment > file
-  > defaults precedence and the exact documented environment names.
+- Use `server.yml`, ordered `server.d/` drop-ins, and `secrets.yml` with the
+  exact precedence in AI.md PART 5: defaults, base file, ordered drop-ins,
+  generated cluster settings, secrets, every-start environment, then flags.
+- In Cluster Mode, keep node-local settings in `server.yml` or hand-written
+  drop-ins; shared settings belong in `srv_config` and the generated
+  `server.d/cluster.yml`, while credentials sync through encrypted `srv_secrets`.
+- Treat hand edits to `server.d/cluster.yml` as temporary; the database is the
+  source of truth and periodic reconciliation regenerates the file.
 - Validate configuration and paths, apply sane defaults, and warn once for an
   unknown key.
 - Separate production, development, and explicit debug behavior.

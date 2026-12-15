@@ -4,6 +4,34 @@ The `casreg-cli` binary provides registry queries, OCI and Incus image transfer,
 management, and an interactive terminal interface. Run `casreg-cli --help` for
 the complete syntax supported by the built binary.
 
+## Output and exit codes
+
+Commands write requested data, help, version information, healthy status, and
+normal progress to standard output. Errors, warnings, usage diagnostics, and
+reasons for skipped or unavailable operations go to standard error. When a
+command returns an error, it prints one diagnostic explaining the failure.
+Machine-readable output contains only its requested document on standard
+output, so it can be piped directly to another program.
+
+Explicit `--help` and `--version` requests write to standard output and exit
+with `0`. Usage errors print a problem and help hint to standard error and exit
+with `2`. A non-empty `NO_COLOR` disables all color and emoji output and cannot
+be overridden; output redirected from a terminal contains no ANSI colors or
+emojis. `--status` exits only with `0` for healthy or `1` for unhealthy.
+
+| Exit code | Name | Meaning |
+| --- | --- | --- |
+| `0` | Success | The command did what was asked, including help, version, no update available, healthy status, and graceful shutdown. |
+| `1` | General error | A runtime failure not covered by a more specific code, a failed check, unhealthy status, or a recovered panic. |
+| `2` | Usage | Invalid flags, missing arguments, or an unknown child command after a recognized parent command. |
+| `65` | `EX_DATAERR` | Input data is malformed or fails validation. |
+| `66` | `EX_NOINPUT` | A requested input or resource does not exist or cannot be read. |
+| `69` | `EX_UNAVAILABLE` | A required service or capability is unavailable. |
+| `74` | `EX_IOERR` | A file or device I/O error occurred. |
+| `75` | `EX_TEMPFAIL` | A temporary failure may succeed after a retry or restart. |
+| `77` | `EX_NOPERM` | Permission was denied or authentication failed. |
+| `78` | `EX_CONFIG` | Configuration is invalid or missing. |
+
 ## Commands
 
 | Command | Behavior |
@@ -45,6 +73,23 @@ returns a usage error. The current client is a TUI and command-line program;
 it does not provide the native GUI described as a required client mode in
 `AI.md` PART 33. The built client's help output is the authoritative list of
 commands currently available.
+
+## Client auto-update
+
+The CLI checks the connected server's `/api/autodiscover` response at startup.
+An available release prompts on an interactive terminal. In a non-interactive
+run, `update.auto` in the private `cli.yml` profile defaults to `false`; set it
+to `true` to install available releases silently. `casreg-cli --update check`
+reports the discovered release without issuing a server command, and
+`casreg-cli --update yes` installs for that run without prompting. The client
+follows the channel published by the server and honors `cli_min_version`; a
+client below that minimum must update before it can run normal requests.
+
+Downloads require HTTPS and are checked against the SHA-256 digest published
+by autodiscovery before the installed binary is replaced and restarted. If the
+install path is not writable by the current user, move the binary to a writable
+location or ask an administrator to update it. Client update events are stored
+in the private `cli.log`; no update telemetry is sent to the server.
 
 When the TUI starts, the client prints its shared responsive startup banner
 with the actual executable name, version, selected server, and signed-in user
@@ -137,8 +182,10 @@ configuration.
 The `casreg` server binary supports `--help`, `--version`, and `--status`,
 plus `--mode`, `--config`, `--data`, `--cache`, `--log`, `--backup`, `--pid`,
 `--address`, `--port`, and `--baseurl`. Shared output options are `--color`,
-`--lang`, and `--debug`; `--daemon` modifies server startup. I2P is configured
-through `i2p.enabled`. Use
+`--lang`, and `--debug`; `--daemon` modifies server startup. `--mode` accepts
+`production`, `prod`, `development`, `dev`, `devel`, or `debug`; the shortcuts
+normalize to `production` or `development`. I2P is configured through
+`i2p.enabled`. Use
 `casreg --help` for defaults and `casreg --service --help` for the supported
 service manager actions.
 
@@ -149,11 +196,21 @@ retains the fact that the caller was originally elevated for authorization.
 `--maintenance update yes` retains root so it can replace a system-installed
 binary.
 
-The server parser accepts the documented `--maintenance` actions. The
-implemented commands include `setup-token`, `mode`, and `config show`. The
-config command prints effective settings with their source layer and masks
-secret values. Backup, restore, secret rotation, security export, PGP, and
-scheduler actions are not yet implemented.
+The server parser accepts the documented `--maintenance` actions. Implemented
+commands include `setup-token`, `mode`, `config show`, masked `token` display,
+and read-only `scheduler list`, `scheduler show <id>`, and
+`scheduler history <id>`. The config command prints effective settings with
+their source layer and masks secret values. Backup create/test and restore are
+available through `--maintenance backup [filename]`,
+`--maintenance backup test [file]`, and `--maintenance restore [file]`.
+Restore selects the newest dated full archive when no file is named and asks
+for the exact `RESTORE` confirmation. A service-user restore requires admin
+credentials unless the database is empty; root restore is permitted. Encrypted
+archives use `CASREG_BACKUP_PASSWORD` or a hidden interactive prompt, and
+require a separately entered new scheduled-backup password through
+`CASREG_BACKUP_PASSWORD_NEW` or a hidden prompt with confirmation. Remote
+database restore is not yet available. Setup recovery, secret rotation,
+security export, PGP, and additional token actions are not yet implemented.
 The `--maintenance update` alias is implemented as described below. The
 server update command supports `--update check`, `--update yes`, and
 `--update branch {stable|beta|devel}`. The no-argument form performs `yes`,

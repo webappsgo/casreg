@@ -66,7 +66,7 @@ project-specific empty-value behavior is:
 | `server.seo.canonical` | Canonical URLs use the request origin. |
 | `server.seo.opengraph.site_name` | The branding title is used. |
 | `user.registration.allowed_domains` | All email domains are allowed. |
-| `server.notifications.email.smtp.host` | SMTP autodetection is enabled. |
+| `notify.email.smtp_host` | An empty host triggers ordered startup detection; the first relay that passes the SMTP handshake is kept in memory for this process. Detected values are never persisted. Email delivery is available only after the configured or detected relay passes its handshake. |
 | `server.tor.binary` | The Tor executable is discovered automatically. |
 | `server.tor.contact_email` | No clearnet contact email is shown on Tor responses. |
 
@@ -154,9 +154,9 @@ updater for its candidate binary. None is written to configuration files.
 | `DATABASE_URL` | `server.database.url` |
 | `CACHE_URL` | `server.cache.url` |
 | `I2P_ENABLED` | `server.i2p.enabled` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `server.notifications.email.smtp.*` |
-| `SMTP_PASSWORD` | `server.notifications.email.smtp.password` in `secrets.yml` |
-| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | `server.notifications.email.from.*` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `notify.email.smtp_host`, `.smtp_port`, `.smtp_username`, `.smtp_tls` |
+| `SMTP_PASSWORD` | `notify.email.smtp_password` in `secrets.yml` |
+| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | `notify.email.from_name`, `.from_email` |
 | `CLUSTER_API_KEY` | Cluster bootstrap key; read on each start until the node joins, then ignored. |
 | `CLUSTER_API_SERVER` | Primary URL for automated join; read on each start until the node joins, then ignored. |
 
@@ -173,11 +173,18 @@ every load, separately from the listed configuration variables.
 `server.yml` and hand-written `server.d/` drop-ins remain node-local. Shared
 settings live in the database and are copied to each node's generated
 `server.d/cluster.yml`, which overrides local values. A local edit of a shared
-configuration key has no effect. Secrets are also shared: `srv_secrets` stores
-encrypted values, and each node writes its local `secrets.yml` from those
-values. A hand edit to one node's `secrets.yml` is synchronized to the cluster.
-When the database is unavailable, the last generated configuration file
-supplies shared settings in read-only/degraded mode.
+configuration key has no effect. On first initialization, the first node seeds
+an empty `srv_config` table from its merged effective shared settings and local
+branding assets; subsequent starts treat the database as authoritative. Nodes
+poll the shared version every five seconds and reconcile the generated file at
+startup and every five minutes. Shared branding assets are mirrored beneath
+`{data_dir}/assets/`, with database tombstones removing deleted copies.
+
+Secrets are also shared: `srv_secrets` stores encrypted values, and each node
+writes its local `secrets.yml` from those values. A hand edit to one node's
+`secrets.yml` is synchronized to the cluster. When the database is unavailable,
+the last generated configuration file supplies shared settings in
+read-only/degraded mode.
 
 ## Upgrading
 
@@ -623,23 +630,23 @@ granular choices alongside local theme and language settings.
 
 ## In-App Notifications
 
-Toast placement and dismissal times are configured under
-`server.notifications.webui` in `server.yml`:
+Toast placement and dismissal times are configured under `notify.webui` in
+`server.yml`:
 
 ```yaml
-server:
-  notifications:
-    webui:
-      position: top-right
-      duration: 3
-      warning_duration: 5
+notify:
+  webui:
+    position: top-right
+    duration: 3
+    warning_duration: 5
 ```
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
-| `server.notifications.webui.position` | Enum string | `top-right` | No | Toast position: top/bottom and left/right. |
-| `server.notifications.webui.duration` | Integer seconds | `3` | No | Success/info toast lifetime; zero requires manual dismissal. |
-| `server.notifications.webui.warning_duration` | Integer seconds | `5` | No | Warning toast lifetime; zero requires manual dismissal. |
+| `notify.webui.position` | Enum string | `top-right` | No | Toast position: top/bottom and left/right. |
+| `notify.webui.duration` | Integer seconds | `3` | No | Success/info toast lifetime; zero requires manual dismissal. |
+| `notify.webui.warning_duration` | Integer seconds | `5` | No | Warning toast lifetime; zero requires manual dismissal. |
+| `notify.retention_days` | Integer days | `30` | No | How long notifications remain in the center (`1`–`3650` days). |
 
 Positions are `top-right`, `top-left`, `bottom-right`, or `bottom-left`.
 Success and info toasts use `duration`; warnings use `warning_duration`. Set a
@@ -647,8 +654,8 @@ duration to `0` for manual dismissal. Errors are always dismissed manually.
 
 ## SMTP and Redis
 
-SMTP settings use `server.notifications.email.smtp.*` and sender settings use
-`server.notifications.email.from.*`. `SMTP_TLS` accepts `auto`, `starttls`,
+SMTP settings use `notify.email.smtp_*` and sender settings use
+`notify.email.from_*`. `SMTP_TLS` accepts `auto`, `starttls`,
 `tls`, or `none`; `auto` uses implicit TLS on port 465 and STARTTLS on other
 ports. The SMTP password belongs in `secrets.yml`.
 
@@ -664,13 +671,23 @@ ports. The SMTP password belongs in `secrets.yml`.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
-| `server.notifications.email.smtp.host` | Host string | Empty | No | SMTP server; empty enables autodetection. |
-| `server.notifications.email.smtp.port` | Integer | `587` | No | SMTP server port. |
-| `server.notifications.email.smtp.username` | String | Empty | No | SMTP authentication username. |
-| `server.notifications.email.smtp.password` | Secret string | Empty | No | SMTP password in `secrets.yml`. |
-| `server.notifications.email.smtp.tls` | Enum string | `auto` | No | TLS mode: `auto`, `starttls`, `tls`, or `none`. |
-| `server.notifications.email.from.name` | String | Application title | No | Sender display name. |
-| `server.notifications.email.from.email` | Email address | `no-reply@{fqdn}` | No | Sender address. |
+| `notify.email.smtp_host` | Host string | Empty | No | SMTP server; empty triggers startup autodetection. A detected endpoint remains in memory and is not written to configuration. |
+| `notify.email.smtp_port` | Integer | `587` | No | SMTP server port. |
+| `notify.email.smtp_username` | String | Empty | No | SMTP authentication username. |
+| `notify.email.smtp_password` | Secret string | Empty | No | SMTP password in `secrets.yml`. |
+| `notify.email.smtp_tls` | Enum string | `auto` | No | TLS mode: `auto`, `starttls`, `tls`, or `none`. |
+| `notify.email.from_name` | String | Application title | No | Sender display name. |
+| `notify.email.from_email` | Email address | `no-reply@{fqdn}` | No | Sender address. |
+
+Server Admins can edit the embedded email templates at
+`/server/{admin_path}/email/templates`. The catalog includes separate
+`user_activation` and `password_reset_admin` templates, plus the
+`database_recovered` notification template. User activation, email verification,
+regular and administrator-requested password resets, and welcome messages use
+their configurable templates. Welcome email is sent after the account becomes
+usable when SMTP works and `notify.email.events_welcome` is enabled. Overrides live under
+`{config_dir}/template/email/` and take effect when the next message is sent;
+resetting a template removes its override and restores the embedded default.
 
 Cache settings are under `server.cache`. The default `memory` cache supports a
 single instance; Cluster and Mixed Mode require Valkey or Redis. Set `url` to
@@ -793,6 +810,10 @@ server:
 | `server.update.defer_days` | Integer days | `0` | No | Delays scheduled stable/beta releases by 0–365 days. |
 | `server.update.cli_min_version` | Version string | Empty | No | Minimum supported CLI version; empty sets no minimum. |
 | `server.update.agent_min_version` | Version string | Empty | No | Minimum supported agent version; empty sets no minimum. |
+
+In Cluster Mode, these shared settings are written to the cluster configuration
+database and propagated to every node; they are not saved to a node-local
+drop-in.
 
 The channel is `stable`, `beta`, or `devel` (`daily`, `rolling`, `dev`, and
 `development` are accepted by `--update branch` and stored as `devel`). Use
@@ -1027,13 +1048,13 @@ timezone is independent of the process `TZ` setting.
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
-| `server.notifications.backup_success` | Boolean | `false` | No | Sends a notification after a successful backup. |
-| `server.notifications.backup_failure` | Boolean | `true` | No | Sends a notification after a failed backup. |
-| `server.notifications.ssl_expiring` | Boolean | `true` | No | Sends a warning before a certificate expires. |
-| `server.notifications.ssl_expiring_days` | Integer days | `7` | No | Certificate warning threshold. |
-| `server.notifications.ssl_renewal_failed` | Boolean | `true` | No | Sends a warning after renewal failure. |
-| `server.notifications.security_alerts` | Boolean | `true` | No | Enables administrator security notifications. |
-| `server.notifications.update_available` | Boolean | `false` | No | Enables update-availability notifications. |
+| `notify.email.events_backup_complete` | Boolean | `false` | No | Sends email after a successful backup. |
+| `notify.email.events_backup_failed` | Boolean | `true` | No | Sends email after a failed backup. |
+| `notify.email.events_ssl_expiring` | Boolean | `true` | No | Global switch for certificate-expiry email; personal admin preferences still apply. |
+| `notify.email.ssl_expiring_days` | Integer days | `7` | No | Largest urgent expiry reminder rung to email: `7`, `3` or `1`; the 30- and 14-day rungs are never emailed. |
+| `notify.email.events_ssl_renewal_failed` | Boolean | `true` | No | Sends email after certificate renewal failure. |
+| `notify.email.events_security_alert` | Boolean | `true` | No | Sends email for security alerts. |
+| `notify.email.events_update_available` | Boolean | `false` | No | Sends update availability email only; the admin banner and notification center remain enabled. |
 | `server.compliance.gdpr` | Boolean | `false` | No | Enables GDPR compliance profile settings. |
 | `server.compliance.ccpa` | Boolean | `false` | No | Enables CCPA compliance profile settings. |
 | `server.compliance.hipaa` | Boolean | `false` | No | Enables HIPAA password-policy requirements. |

@@ -16,8 +16,11 @@ remain available without JavaScript. One install button in the card is hidden
 by default and appears only when the browser fires `beforeinstallprompt`;
 browsers without that event use the static steps. There is no install dialog or
 browser detection. An installed app hides the card through CSS. The manifest
-includes regular and maskable icons, a standalone display mode, and a
-Preferences shortcut.
+uses the configured base path for its scope, start URL, icons, and Preferences
+shortcut. App launches include `?source=pwa`, and the shortcut includes
+`?source=shortcut` so clients can distinguish those entry points. It includes
+regular and maskable icons, a standalone display mode, and the `utilities`
+category.
 
 ## Offline access
 

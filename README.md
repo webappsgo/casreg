@@ -77,10 +77,11 @@ scope.
 
 ## Production
 
-No GitHub release or published deployment image is available yet. Until the
-release workflow publishes verified artifacts, build and run casreg from the
-repository using the Docker instructions below. The configured binary matrix
-covers Linux, macOS, Windows, and FreeBSD on `amd64` and `arm64`.
+GitHub currently publishes a rolling Devel prerelease with server and CLI
+binaries for Linux, macOS, Windows, and FreeBSD on `amd64` and `arm64`, plus
+SHA-256 and SHA-512 manifests. The matching `ghcr.io/webappsgo/casreg:devel`
+container image is also available. There is no stable release yet. For a local
+build, use the Docker instructions below.
 
 See [Installation](docs/installation.md) for configuration and deployment
 details. After building a binary, install it as an operating-system service
@@ -155,10 +156,12 @@ casreg-cli --shell init [SHELL]
 
 `health` checks `/server/healthz`; `list` and `search` query server resources;
 `push` and `pull` exchange OCI image layouts; `copy`, `tag`, and `rm` operate on
-remote image references; and `get` sends an authenticated GET request to an
-absolute `/api/` path. `login` saves an API token in the private client config
-and `logout` removes it. Configure the server with `--server` or the client
-profile; there is no built-in server origin. Tokens can come from `--token`, a
+remote image references; and `get` sends a GET request to an absolute `/api/`
+path, using a token when one is configured. `login` saves an API token in the
+private client config and `logout` removes it. Configure the server with
+`--server` or the client profile. The embedded `OfficialSite` is tried last
+only when its `/api/autodiscover` response identifies casreg; the repository
+URL does not serve that endpoint. Tokens can come from `--token`, a
 private `--token-file`, or the user's config directory. The server and client
 provide shell completion generators. The CLI checks configured and embedded
 server candidates through `/api/autodiscover`; pass `--server` when none

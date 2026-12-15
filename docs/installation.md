@@ -1,7 +1,9 @@
 # Installation
 
-casreg is not yet published with a verified release artifact or deployment
-image. The repository includes build and Compose definitions; inspect their
+GitHub publishes a rolling Devel prerelease with server and CLI binaries for
+the supported platforms, alongside SHA-256 and SHA-512 manifests. GHCR
+publishes `ghcr.io/webappsgo/casreg:devel`. There is no stable release yet.
+The repository also includes build and Compose definitions; inspect their
 defaults and review them before exposing an instance to a network.
 
 ## Build from source
@@ -9,11 +11,13 @@ defaults and review them before exposing an instance to a network.
 The repository contains a Go module and a Makefile. Use the project Makefile
 targets from the repository root; the supported build and test environment is
 the project's Docker toolchain, as described in [Development](development.md).
-No prebuilt binary download is documented because a release artifact has not
-been verified. `make build` produces the server and CLI binaries under the
-project-scoped temporary build directory described by the Makefile. Copy the
-server binary from that directory to the target host; do not treat an
-unpublished release URL as an available download.
+To use the Devel prerelease, download the binary and checksum manifests from
+the [Devel release](https://github.com/webappsgo/casreg/releases/tag/devel),
+then verify the binary against `sha256.txt` or `sha512.txt` before running it.
+The prerelease is not a stable release. For a local build, `make build`
+produces the server and CLI binaries under the project-scoped temporary build
+directory described by the Makefile. Copy the server binary from that
+directory to the target host.
 
 ## Docker
 
@@ -21,11 +25,11 @@ Build the host-platform image from the checkout with `make docker`. Start the
 repository Compose configuration with
 `docker compose -f docker/docker-compose.yml up -d --pull never`. The
 configuration declares `pull_policy: always`, so `--pull never` makes Compose
-use the locally built application image instead of pulling the unpublished
-image. The configuration uses
+use the locally built application image instead of pulling from GHCR. The
+configuration uses
 port 80 in the application container and persistent mounts for configuration
-and data. Review the actual Compose file before exposing the service; no
-published image is available yet.
+and data. Review the actual Compose file before exposing the service. The
+published Devel image is available as `ghcr.io/webappsgo/casreg:devel`.
 
 ## Binary and system service
 
