@@ -387,12 +387,14 @@ required verification are complete.
   to removed keys, so it does not yet guarantee byte-for-byte preservation of
   untouched text. Read-only app-secret and DNS credential fallbacks now preserve
   their source files while keeping the database or encrypted in-memory value
-  authoritative. The legacy-key table remains substantially incomplete:
-  broad `server.{section}` moves and `log`, `metrics`, and other canonical root
-  mappings are missing; TLS settings and DNS credentials now use the top-level
-  `ssl.*` paths, with startup migration from legacy `server.ssl.*` inputs;
-  unresolved scheduler schedules do not back up every
-  drop-in, and unknown schedule normalization can remove keys without warning.
+  authoritative. Common `server.{section}` migrations and canonical root
+  mappings for `log`, `metrics`, `notify`, `page`, `proxy`, `tor`, and `i2p` are
+  implemented, and generated metrics tokens now use canonical `mtr_` values and
+  `secrets.yml` paths. The full legacy-key table is still incomplete: several
+  specialized transforms, alias conflict cases, secret moves, and canonical
+  runtime schema paths need coverage; TLS settings and DNS credentials use the
+  top-level `ssl.*` paths with startup migration from legacy `server.ssl.*`
+  inputs. Unknown scheduler keys must remain in place and produce one warning.
   Read-only symlinked drop-ins are now read without changing target contents or
   permissions; writes to supplied settings and legacy migrations are refused
   or kept in memory. Remaining config gaps include required section ordering,
@@ -856,10 +858,13 @@ required verification are complete.
   public guest-preferences, second-factor, activation-link, and consent-banner
   templates have also moved into the embedded `.tmpl` bundle; external username
   and LDAP login now use the public shell, translated messages, and CSRF forms;
-  the second-factor page now renders language and RTL metadata. Page-family translation coverage
-  remains open. A shared `src/common/i18n`
+  the second-factor page now renders language and RTL metadata. Page-family
+  translation coverage remains open. A shared `src/common/i18n`
   registry, six embedded locale catalogs, placeholder/plural/key validation,
   request language resolution, and template translation helpers now exist.
+  Tests now check literal translation keys used by templates and server
+  handlers against English; missing lookups fall back to English, log once
+  when English also lacks the key, and return no key-shaped text.
   Browser strings are rendered into HTML or the corresponding `data-*`
   attributes; locale catalogs are not exposed over HTTP. Locale-specific date,
   time, datetime, AM/PM, and
@@ -869,10 +874,10 @@ required verification are complete.
   translate their navigation and accessibility labels, display the active language link, and
   use catalog-backed error messages in JSON responses. The preference and
   second-factor/activation/consent templates use the catalog, and the guest
-  language selector can return to automatic detection. The English catalog is
-  not complete, and application-wide translation, CLI/agent integration, all
-  page/API/email/OpenAPI/GraphQL strings, detailed error messages, and locale
-  rendering coverage remain unfinished. Public user and organization profiles
+  language selector can return to automatic detection. Application-wide
+  translation, CLI/agent integration, all page/API/email/OpenAPI/GraphQL
+  strings, detailed error messages, and locale rendering coverage remain
+  unfinished. Public user and organization profiles
   now render through the shared public layout and translate their navigation,
   profile labels, member counts, and language metadata; other standalone page
   families remain open.
@@ -1231,12 +1236,11 @@ required verification are complete.
   The operator component gallery's headings, controls, demo values, state
   labels, and accessibility text now use translations in all six supported
   locales; a Spanish server-rendered regression test covers the gallery.
-  Maintenance health and database-unavailable admin pages still bypass the
-  normal chrome to preserve their database-independent, read-only behavior; the
-  maintenance layouts now omit the navigation skip link when its target is not
-  rendered. AI.md has a conflicting shell/control contract logged in the
-  sibling TODO.SERVER.md; align the maintenance shells after that spec issue is
-  resolved.
+  Maintenance health and database-unavailable admin pages now render the
+  shared page shells, both skip links, and their navigation targets. Mutating
+  header actions are suppressed on maintenance views; PART 5 and PART 16 have
+  conflicting requirements for those actions, recorded in the sibling
+  TODO.SERVER.md, so their final behavior needs the template clarification.
 - [ ] Align the notification-center JavaScript with the finalized PART 16
   contract. The current client uses a WebSocket and polls server-rendered
   notification HTML; the project IDEA also lacks the required inventory for

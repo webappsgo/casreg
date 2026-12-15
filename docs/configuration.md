@@ -194,11 +194,19 @@ If both exist, `server.d/` is used and `yaml.d/` is ignored with one warning.
 If a read-only configuration mount prevents the directory rename, `yaml.d/` is
 read as `server.d/` with one warning. Legacy keys are renamed in place in the
 file where they are found, after a byte-for-byte `.bak` copy is made beside it;
-keys the migration table does not list are not silently deleted.
+the source file's comments and key order are retained. Process identity stays
+under `server.*`; older section settings move to their canonical root in that
+same file. For example, `server.database.*` becomes `db.*`,
+`server.logging.*` becomes `log.*`, `server.notifications.*` becomes
+`notify.*`, and `server.tor.*` becomes `tor.*`. The migration table also
+defines section aliases and specific field renames. A canonical value wins over
+its legacy form, and keys the table does not list are not silently deleted.
 Legacy application-secret values are imported into `app_secrets` after the
-database migration. Existing database rows win; source keys are removed only
-after the import commits. If a source file is read-only, it is left unchanged
-with one warning and the imported database value remains authoritative.
+database schema is ready and before any listener starts. Missing rows are
+inserted in one transaction; existing database rows win. Source keys are
+removed only after the import commits. If a source file is read-only, it is
+left unchanged with one warning and the imported database value remains
+authoritative.
 Encrypted legacy DNS credentials are moved into `secrets.yml` without exposing
 plaintext. If either the legacy source or `secrets.yml` is read-only, the
 source remains unchanged, the decrypted credential is kept encrypted in memory
