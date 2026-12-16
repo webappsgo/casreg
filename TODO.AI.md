@@ -427,10 +427,10 @@ required verification are complete.
   also found table-name mismatches against PART 10 (`server_admins` vs
   `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, and a
   separate admin-token table instead of the unified `tokens` table).
-  PART 34 also does not define canonical ownership or prefixed remote names for
-  `nodes` and `cluster_join_tokens`; this AI.md ambiguity is recorded in the
-  sibling TODO.SERVER.md and must be resolved before implementing those table
-  routes.
+  AI.md now defines `nodes`, `cluster_join_tokens`, and `cluster_state` as
+  shared remote-only tables named `srv_nodes`, `srv_cluster_join_tokens`, and
+  `srv_cluster_state`. Implement and verify those ownership routes in the
+  migration and runtime database split.
   `PasswordHistory` already uses the canonical `password_history` name. A
   duplicate `ExternalAuthTransaction` migration registration has been removed.
   The new ownership inventory assigns `BreachNotification`,
