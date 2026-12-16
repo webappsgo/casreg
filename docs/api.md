@@ -35,7 +35,7 @@ JSON error messages follow the request language resolved from `?lang=`, the
 | GET, HEAD | `/support/verify?token={token}` | Read-only guest ticket verification page; confirmation requires POST |
 | POST | `/support/verify?token={token}` | CSRF-protected guest email confirmation or ticket reply |
 | GET, HEAD | `/support/tickets` | Authenticated ticket list and submission form |
-| POST | `/support/tickets` | Create a ticket from the server-rendered form |
+| POST | `/support/tickets` | Create a ticket from the server-rendered form; signed-in users need the `write` permission |
 | GET, HEAD | `/support/tickets/{id}` | Owner or support staff ticket conversation |
 | POST | `/support/tickets/{id}/comments` | Add a public reply or staff-only internal note |
 | POST | `/support/tickets/{id}/resolve` | Support staff resolution form |
@@ -525,9 +525,11 @@ events are always enabled and are not stored as user overrides. WebSocket
 browser routes use the same-origin session; API routes use Bearer tokens. Both
 channels send an initial unread count and owner-scoped changes, accept `read`,
 `read_all`, and `pong` messages, and enforce the documented connection and
-frame limits. The browser client reconnects with backoff and polls its
-server-rendered history page. Audit events remain available after clearing
-notification history.
+frame limits. The browser client reconnects with backoff, refreshes recent
+server-rendered history once after each WebSocket connection or reconnection,
+and refreshes after notification events; it never polls while disconnected.
+The server-rendered center remains the fallback when a socket is unavailable.
+Audit events remain available after clearing notification history.
 
 The browser forms work without JavaScript and require the normal CSRF token:
 `GET, HEAD, POST /users`, `/users/settings`, and
@@ -647,11 +649,14 @@ A scan request currently records/queues a scan job; it does not run a scanner.
 
 Authenticated ticket listing accepts `page` and `per_page` query parameters
 (default 1 and 20, maximum 100) and returns total/page metadata with an RFC 8288
-`Link` header. Authenticated ticket routes include creation, owner-scoped editing
-before assignment, reading, and comments. Support agents can assign and resolve
-tickets; owners can reopen resolved or closed tickets. Comment authors can edit
-their comments for five minutes, and administrators can delete tickets and
-comments. Closed tickets remain readable and reject new comments. Ticket
+`Link` header. Users with the built-in `user` role can read their own tickets;
+ticket creation and owner mutations require `write`. The `support` role is a
+custom regular-user role named `support` with `read`, `write`, and `moderate`
+permissions and no `delete`. Support actions on another account's ticket need
+`moderate` as well as the method permission. Support agents can assign and
+resolve tickets; owners can reopen resolved or closed tickets. Comment authors
+can edit their comments for five minutes, and administrators can delete tickets
+and comments. Closed tickets remain readable and reject new comments. Ticket
 comments transition between awaiting-user and awaiting-agent states. See the
 IDEA.md API route inventory for the complete support contract.
 

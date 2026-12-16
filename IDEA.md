@@ -56,6 +56,7 @@ resource_label_plural: images
 - Webhook delivery with HMAC-SHA256 payload signing
 - Immutable append-only audit log with JSON/CSV export
 - Integrated support ticket system:
+  - Guests may submit through the email-verified guest flow. Signed-in accounts may create and mutate their own tickets only when their regular-user role grants `write`; the built-in `user` role grants `read` only and may read its own tickets. Cross-account support actions require `moderate` in addition to the method permission.
   - Users open tickets with a title, description, priority (low/medium/high/critical), and category (technical-issue, feature-request, account-management, billing-inquiry, security-concern, verification-request, general-question, or abuse-report)
   - Before submission the UI suggests relevant knowledge base articles to reduce duplicate tickets
   - Statuses: open → in-progress → awaiting-user → awaiting-agent → resolved → closed; resolved and closed tickets may be reopened by their owner
@@ -126,6 +127,12 @@ MCP exposes tools only; this project does not expose MCP resources or prompts.
 | Name | Block and elements | Variants | States |
 |------|-------------------|----------|--------|
 | Public image search | `.search-form`, `.search-form--lead`, `.search-form-row`, `.form-group`, `.search-form-input`, `.filter-bar`, `.filter-bar-field`, `.input`, `.input-sm`, `.input-lg`, `.btn`, `.btn-primary`, `.btn-lg` | Query, image type, operating system, and architecture filters | Empty query, filtered results, no results, invalid input |
+
+### JavaScript features
+
+| Feature | User action | Why HTML and CSS cannot do it |
+|---------|-------------|--------------------------------|
+| Notification center live updates | Receive notification and unread-count changes while an authenticated admin or user views a page; reconnect and refresh recent history once | A persistent, authenticated WebSocket connection is needed to receive server-pushed events without polling a page the server can render |
 
 ### Page routes
 
@@ -239,12 +246,12 @@ paired versioned API contract where one exists.
 | `/orgs/{slug}/security/audit/export/{export_id}` | `HEAD` | Audit export download metadata | `/api/{api_version}/orgs/{slug}/security/audit/export/{export_id}` |
 | `/support/tickets` | `GET` | List the signed-in user's tickets or the support queue | `/api/{api_version}/support/tickets` |
 | `/support/tickets` | `HEAD` | Support ticket list metadata | `/api/{api_version}/support/tickets` |
-| `/support/tickets` | `POST` | Submit a ticket using the no-JavaScript form | `/api/{api_version}/support/tickets` |
+| `/support/tickets` | `POST` | Submit a ticket using the no-JavaScript form; signed-in accounts need `write` | `/api/{api_version}/support/tickets` |
 | `/support/tickets/{id}` | `GET` | View an authorized ticket conversation and lifecycle actions | `/api/{api_version}/support/tickets/{id}` |
 | `/support/tickets/{id}` | `HEAD` | Ticket conversation metadata | `/api/{api_version}/support/tickets/{id}` |
-| `/support/tickets/{id}/comments` | `POST` | Add a no-JavaScript ticket reply | `/api/{api_version}/support/tickets/{id}/comments` |
-| `/support/tickets/{id}/reopen` | `POST` | Reopen an owned resolved or closed ticket | `/api/{api_version}/support/tickets/{id}/reopen` |
-| `/support/tickets/{id}/resolve` | `POST` | Resolve a ticket with a support response | `/api/{api_version}/support/tickets/{id}/resolve` |
+| `/support/tickets/{id}/comments` | `POST` | Add a no-JavaScript reply; owners need `write`, support staff need `moderate` for another account's ticket | `/api/{api_version}/support/tickets/{id}/comments` |
+| `/support/tickets/{id}/reopen` | `POST` | Reopen an owned resolved or closed ticket; owner needs `write` | `/api/{api_version}/support/tickets/{id}/reopen` |
+| `/support/tickets/{id}/resolve` | `POST` | Resolve a ticket with a support response; support staff need `write` and need `moderate` for another account's ticket | `/api/{api_version}/support/tickets/{id}/resolve` |
 | `/support/mode` | `POST` | Enter or exit support-agent mode | `/api/{api_version}/support/agents/me/mode` |
 | `/support/verify` | `GET` | Validate and display guest ticket verification state without changing it | `/api/{api_version}/support/verify` |
 | `/support/verify` | `POST` | Confirm guest email or post a guest ticket reply using the one-time email token and CSRF token | `/api/{api_version}/support/verify` |
@@ -270,7 +277,7 @@ paired versioned API contract where one exists.
 
 **System roles (global):**
 - `admin` — full system control: user management, global config, audit logs, system-wide scan policies, push/promote to the global `library` registry, set the `is_pinned` editorial override on any public image (OCI or Incus), grant and revoke Verified Publisher status on any org or user, configure OIDC org → verified namespace mappings
-- `support` — can view, assign, comment on, and resolve all support tickets including verification-request and abuse-report categories; can see reporter identity on anonymous abuse reports; cannot access system config, user management, or scan policies
+- `support` — a custom regular-user role named `support` with `read`, `write`, and `moderate` permissions and no `delete`; can view, assign, comment on, and resolve all support tickets including verification-request and abuse-report categories; can see reporter identity on anonymous abuse reports; cannot access system config, user management, or scan policies
 - `user` — default for all accounts after the first; manages their own registries and orgs
 
 **Organization roles:**
@@ -519,22 +526,22 @@ surfaces and retain their externally specified paths and wire formats.
 | `PATCH` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | - | Update webhook settings | - | Accepts validated URL/events/enabled fields; returns metadata |
 | `DELETE` | `/api/{api_version}/server/{admin_path}/webhooks/{id}` | Server admin | - | Delete a webhook | - | Deletes the webhook and returns success |
 | `GET` | `/api/{api_version}/support/tickets` | User/support/admin | - | List support tickets | Authenticated | Users see their own; support/admin see queues; returns paginated tickets |
-| `POST` | `/api/{api_version}/support/tickets` | User/support/admin | - | Create a support ticket | - | Accepts title, description, priority, and category |
+| `POST` | `/api/{api_version}/support/tickets` | User with write/support/admin | - | Create a support ticket | - | Accepts title, description, priority, and category |
 | `GET` | `/api/{api_version}/support/tickets/{id}` | Ticket owner/support/admin | - | Read a ticket thread | Authenticated | Returns ticket fields and visible comments |
-| `PUT` | `/api/{api_version}/support/tickets/{id}` | Ticket owner before assignment or admin | - | Update ticket fields | - | Accepts title, description, and category; returns updated ticket state |
+| `PUT` | `/api/{api_version}/support/tickets/{id}` | Ticket owner with write before assignment or admin | - | Update ticket fields | - | Accepts title, description, and category; returns updated ticket state |
 | `DELETE` | `/api/{api_version}/support/tickets/{id}` | Admin | - | Delete a ticket | - | Deletes the selected ticket and returns success |
-| `POST` | `/api/{api_version}/support/tickets/{id}/comments` | Ticket owner/support/admin | - | Add a comment or internal note | - | Accepts body and internal flag; returns created comment |
+| `POST` | `/api/{api_version}/support/tickets/{id}/comments` | Ticket owner with write/support/admin | moderate | Add a comment or internal note | - | Owner replies require `write`; support replies on another account's ticket also require `moderate`; accepts body and internal flag |
 | `PUT` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Comment author within five minutes | - | Edit a comment | - | Accepts replacement body; returns the edited comment |
 | `DELETE` | `/api/{api_version}/support/tickets/{id}/comments/{comment_id}` | Admin | - | Delete a comment | - | Deletes the selected comment and returns success |
-| `POST` | `/api/{api_version}/support/tickets/{id}/assign` | Support/admin | - | Assign a ticket | - | Accepts an agent ID; returns the updated assignment |
-| `POST` | `/api/{api_version}/support/tickets/{id}/resolve` | Support/admin | - | Resolve a ticket | - | Accepts resolution text; returns the resolved ticket |
-| `POST` | `/api/{api_version}/support/tickets/{id}/close` | Support/admin | - | Close a ticket | - | Returns the closed ticket state |
-| `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | Ticket owner/admin | - | Reopen a ticket | - | Returns the reopened ticket state |
-| `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | Ticket owner/support/admin | - | Upload an attachment | - | Accepts bounded multipart content; returns attachment metadata |
+| `POST` | `/api/{api_version}/support/tickets/{id}/assign` | Support/admin | moderate | Assign a ticket | - | Support staff need `write` and need `moderate` when the ticket belongs to another account; accepts an agent ID and returns the updated assignment |
+| `POST` | `/api/{api_version}/support/tickets/{id}/resolve` | Support/admin | moderate | Resolve a ticket | - | Support staff need `write` and need `moderate` when the ticket belongs to another account; accepts resolution text and returns the resolved ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/close` | Support/admin | moderate | Close a ticket | - | Support staff need `write` and need `moderate` when the ticket belongs to another account; returns the closed ticket state |
+| `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | Ticket owner with write/admin | - | Reopen a ticket | - | Returns the reopened ticket state |
+| `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | Ticket owner with write/support/admin | moderate | Upload an attachment | - | Support staff uploading to another account's ticket need `moderate`; accepts bounded multipart content and returns attachment metadata |
 | `GET` | `/api/{api_version}/support/tickets/{id}/attachments/{attachment_id}` | Ticket owner/support/admin | - | Download an attachment | Authenticated | Streams the authorized attachment with private cache headers |
-| `POST` | `/api/{api_version}/support/tickets/drafts` | Authenticated user | - | Create a ticket draft | - | Accepts partial ticket fields; drafts remain private to their owner |
+| `POST` | `/api/{api_version}/support/tickets/drafts` | Authenticated user with write | - | Create a ticket draft | - | Accepts partial ticket fields; drafts remain private to their owner |
 | `PUT` | `/api/{api_version}/support/tickets/drafts/{id}` | Draft owner | - | Save a ticket draft | - | Replaces the draft fields while it remains unsubmitted |
-| `POST` | `/api/{api_version}/support/tickets/{id}/submit` | Draft owner | - | Submit a ticket draft | - | Publishes a complete draft to the support queue |
+| `POST` | `/api/{api_version}/support/tickets/{id}/submit` | Draft owner with write | - | Submit a ticket draft | - | Publishes a complete draft to the support queue |
 | `POST` | `/api/{api_version}/support/guest-tickets` | Public | - | Create a guest ticket | - | Creates a pending draft and emails an address-verification link |
 | `GET` | `/api/{api_version}/support/verify` | Public bearer link | - | Read guest email verification and ticket status without changing it | Authenticated | A one-time capability token is required in the Authorization bearer header or query parameter; GraphQL does not accept token-gated reads |
 | `POST` | `/api/{api_version}/support/verify` | Public bearer link | Confirm guest email or post a ticket reply | - | Accepts `action=verify\|reply`; uses the one-time token from the Authorization bearer header or query parameter |
@@ -545,10 +552,10 @@ surfaces and retain their externally specified paths and wire formats.
 | `PUT` | `/api/{api_version}/support/docs/{id}` | Support/admin | - | Update a knowledge-base article | - | Accepts article fields and Markdown body; returns updated article metadata |
 | `DELETE` | `/api/{api_version}/support/docs/{id}` | Admin | - | Archive an article | - | Archives the selected article and returns success |
 | `GET` | `/api/{api_version}/support/chat/status` | Public | - | Check live-chat availability | apiV1SupportChatStatus | Returns availability and wait-time estimate |
-| `POST` | `/api/{api_version}/support/chat/sessions` | User/support/admin | - | Start a chat session | - | Accepts the pre-chat fields; returns session metadata |
+| `POST` | `/api/{api_version}/support/chat/sessions` | User with write/support/admin | - | Start a chat session | - | Accepts the pre-chat fields; returns session metadata |
 | `GET` | `/api/{api_version}/support/chat/sessions/{id}` | Session owner or support agent | - | Upgrade the authorized connection to a WebSocket for live chat | Authenticated | WebSocket messages carry validated chat events and acknowledgments |
-| `POST` | `/api/{api_version}/support/chat/sessions/{id}/end` | Session owner or support agent | - | End a chat session | - | Returns the ended session state |
-| `POST` | `/api/{api_version}/support/chat/sessions/{id}/transfer` | Support/admin | - | Transfer a chat session | - | Accepts a target agent ID; returns updated assignment |
+| `POST` | `/api/{api_version}/support/chat/sessions/{id}/end` | Session owner or support agent | moderate | End a chat session | - | Session owners need `write`; support staff ending another account's session also need `moderate` |
+| `POST` | `/api/{api_version}/support/chat/sessions/{id}/transfer` | Support/admin | moderate | Transfer a chat session | - | Support staff need `write` and need `moderate` when the session belongs to another account; accepts a target agent ID and returns updated assignment |
 | `GET` | `/api/{api_version}/support/canned` | Support/admin | - | List canned responses | Authenticated | Returns system and caller-owned responses |
 | `POST` | `/api/{api_version}/support/canned` | Support/admin | - | Create a canned response | - | Accepts title, content, category, and availability; returns response metadata |
 | `PUT` | `/api/{api_version}/support/canned/{id}` | Admin for system responses; author for personal responses | - | Update a canned response | - | Accepts editable fields; returns updated response metadata |

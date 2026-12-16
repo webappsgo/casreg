@@ -93,11 +93,15 @@ service from an elevated prompt outside the service.
 The Logs page at `/server/{admin_path}/logs` lists configured access, server,
 error, security, debug, and audit logs. A selected log view supports bounded
 newest-first search and UTC RFC 3339 time filters, downloads the log, and
-allows typed `CLEAR` truncation for file logs. Audit entries are read-only.
-The audit viewer also filters by category, severity, result, actor, and IP;
-GET exports provide JSONL or CSV for the current page, matching filters, or
-the full file. Audit timestamps display in the server's local timezone while
-date filters remain UTC.
+allows typed `CLEAR` truncation for file logs. Its GET filter toolbar keeps
+search and Apply visible on phones, places optional fields behind a native
+disclosure below 768 px, and lays the fields out directly from 768 px upward.
+Submitted filters appear as individual removable links; removing one preserves
+the others and resets the paging cursor. Page size is selected in the results
+header. Audit entries are read-only and additionally filter by category,
+severity, result, actor, and IP. GET exports provide JSONL or CSV for the
+current page, matching filters, or the full file. Audit timestamps display in
+the server's local timezone while date filters remain UTC.
 Bearer-authenticated API routes under `/api/{version}/server/{admin_path}/logs`
 provide log metadata, filtered entries with opaque cursors, downloads, and
 truncation for file logs. The runtime currently writes configured server,

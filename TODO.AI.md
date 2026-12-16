@@ -364,7 +364,7 @@ required verification are complete.
   audit event. Reload snapshots retain startup CLI arguments and reapply configuration flags after file
   and environment layers and before validation; focused coverage checks
   `--baseurl` and `--port` precedence. Candidate classification now keeps the
-  listener, database, directory, daemon/PID, and audit-file settings pending
+  listener, `server.mode`, database, directory, daemon/PID, and audit-file settings pending
   for restart while retaining reloadable settings such as branding and ACME
   staging; health output reports pending restart keys. The reload path skips
   startup-only directory enforcement, legacy migrations, first-run seeding,
@@ -413,7 +413,9 @@ required verification are complete.
   Logging configuration validation now rejects path-bearing filenames,
   unsupported per-kind formats or levels, missing custom format strings, and
   malformed rotation/retention policies before startup; documented policies
-  and unsafe-input cases are covered by focused tests. Sensitive-field log
+  and unsafe-input cases are covered by focused tests. Custom access logging
+  now prefers `log.access.custom`, falls back to `log.custom`, and resolves an
+  empty pair to Apache with one configuration warning. Sensitive-field log
   redaction now uses explicit replacement groups so recovery keys and other
   configured secret assignments are actually masked, verified with direct
   regression tests for recovery keys, private-key blocks, and payment cards.
@@ -521,6 +523,16 @@ required verification are complete.
   moderation transactions spanning user records and server audit logs, and
   mixed-owner registry reads for user registries versus the server-owned
   `library` catalog; these flows need explicit cross-store designs.
+  Concrete production boundaries include `src/handler/identity.go` (identity
+  lookup and admin-session creation), `src/handler/admin_tokens.go` (token
+  rotation with session-state updates), `src/handler/public_organization_profile.go`
+  (organization membership joined to user profiles),
+  `src/handler/registry_handlers.go` (registry and organization membership
+  reads), and `src/app/app.go` (single-handle startup and handler registration).
+  Startup and recovery both pass through `src/app/startup_maintenance.go`, while
+  `src/model/migrations.go` still applies the broad migration inventory to one
+  handle. These are required integration points for the listed ownership and
+  cross-store phases, not evidence that the split is complete.
 - [ ] Complete PART 34 cluster node operations. The node list/detail/settings/
   add/remove pages and one-time token disclosure are mounted. Token-bound
   joins now validate release and hostname, encrypt bootstrap fields with
@@ -561,7 +573,11 @@ required verification are complete.
   inactive state until verification. When verification remains required but no
   origin resolves, registration now returns `503` before creating an account
   and emits the required warning; a focused regression test checks both
-  outcomes. Activation, verification, and password-reset pages
+  outcomes. Server-admin user 2FA disable now requires fresh password and any
+  enrolled second factor, typed username, reason, out-of-band channel and
+  support reference, and records the complete reason in its audit event;
+  focused coverage exercises denied authentication and successful revocation.
+  Activation, verification, and password-reset pages
   return generic no-store 404 responses for invalid one-shot links, set
   no-referrer, and do not echo reset or activation tokens. Shared web login now
   supports user/admin credentials,
@@ -592,7 +608,10 @@ required verification are complete.
   Email verification, generic
   password reset, username reminders, reset-token expiry and session/token
   invalidation are implemented. The authenticated password-change page, API
-  route, and `/.well-known/change-password` redirect are implemented. User
+  route, and `/.well-known/change-password` redirect are implemented. Password
+  changes and reset responses now honor
+  `web.headers.clear_site_data_on_logout` while preserving password changes
+  and session/token revocation when the header is disabled. User
   profile GET/PATCH APIs, account settings pages, and separate privacy,
   appearance, and notification pages now persist profile, privacy, appearance,
   and declared notification-event preferences. Profile and account settings
@@ -698,16 +717,24 @@ required verification are complete.
   setting is enabled, and both HTML copy controls are covered by tests. Health
   HTML now presents the documented feature/check sections and stable core-row
   order; JSON emits ordered core fields, checks, and features. GeoIP reports the
-  required `active` value. Organization configuration now has an independent
-  `org.enabled` flag and creation mode; health reports organizations
+  required `active` value. Cluster mode now reads its primary and public node
+  URLs from the shared cluster tables, reports the local role and node count,
+  and adds the cached cluster check between scheduler and overlay checks; the
+  check and all six localized labels have focused coverage. Single-instance
+  responses omit the cluster check, and frontend text now renders the localized
+  cluster state, node count, and role. Health HTML and frontend text use the
+  signed-in user's validated timezone preference, with server timezone fallback
+  and Tor UTC behavior; a focused request test covers it. Organization
+  configuration now has an independent `org.enabled` flag and creation mode; health reports organizations
   enabled only when both organization and multi-user settings are enabled.
   Disabling either setting now omits organization pages, API routes, OpenAPI
   operations, and GraphQL fields; the shared vanity route also stops resolving
   organizations.
   Remaining gaps include observing whether local rate
-  limit counters actually serve during an external cache outage, cluster and
-  config-restart/maintenance managers, and the dynamic dataset/dependency-check
-  registry. Request counts persist in the database with 30-second and shutdown
+  limit counters actually serve during an external cache outage, complete
+  cluster-manager health state, config-restart/maintenance managers, and the
+  dynamic dataset/dependency-check registry. Request counts persist in the
+  database with 30-second and shutdown
   flushes, restore on startup, retain rolling hourly buckets, exclude health/
   metrics scrapes, count in-flight requests, and report configured mode. The
   health statistics collector now provides ordered, validated project-counter
@@ -820,7 +847,10 @@ required verification are complete.
   The About page uses built-in localized project facts, an optional tagline,
   and the operator's sanitized content extension; `branding.description` is
   used in page metadata while the AI.md sourcing conflict is tracked in the
-  sibling `TODO.SERVER.md`. The privacy page now renders configured storage,
+  sibling `TODO.SERVER.md`. Its default description now names the replacement
+  products, Incus alternative, API implementations, and single-binary SSR/TUI
+  delivery model in all six locales, with a rendered-page regression test.
+  The privacy page now renders configured storage,
   sharing, retention and third-party data, consent controls, CCPA state, and
   contact details; access/correction rights are explicit, the contact fallback
   is DPO-only to `/server/security`, and the cookie-preference anchor is unique.
@@ -1181,7 +1211,10 @@ required verification are complete.
   The public PGP-key handler reads the key file on every request, so its
   observable GET and HEAD availability follows keypair creation and deletion
   without restarting the server. Lifecycle tests cover missing, created, and
-  deleted keys; literal route-registry mount-state behavior remains to verify.
+  deleted keys. `security.txt` and `llms.txt` now bypass operator overrides on
+  Tor and I2P requests; focused tests verify generated overlay variants and
+  clearnet override behavior. Literal route-registry mount-state behavior
+  remains to verify.
   The debug-only,
   operator-authenticated `/debug/components` route is mounted behind the debug
   flag and operator token. Its server-rendered gallery includes the shared
@@ -1243,13 +1276,18 @@ required verification are complete.
   built-in image, and keeps the notification live region in the closed bell
   summary. SSR conformance tests cover these states. Public page templates now
   render with the operator header fragment both absent and present, asserting
-  that it is the final header child and changes nothing else. Remaining work
-  includes the full CSS/template/JavaScript/translation lint gate, class
-  inventory cleanup, page-kind sizing and container alignment, filter
-  toolbars, panel and toggle adoption, text/accessibility checks, and the
-  1280/1440/1920 layout matrix. The admin logs page now resolves its page
-  headings, filters, actions, notices, errors, and log type labels through the
-  required translations in all six supported locales. Browser conformance
+  that it is the final header child and changes nothing else. The public search
+  results page now uses the required responsive GET filter toolbar and
+  localized removable active-filter links. The admin logs page now has the
+  same responsive GET filter toolbar, translated removable active-filter
+  links, and page-size control in the results header. Focused handler tests and
+  the browser layout/filter-removal checks pass. Remaining work includes the
+  full CSS/template/JavaScript/translation lint gate, class inventory cleanup,
+  page-kind sizing and container alignment, filter toolbars on remaining list
+  pages, panel and toggle adoption, text/accessibility checks, and the
+  1280/1440/1920 layout matrix across all page kinds. The admin logs page also
+  resolves its headings, filters, actions, notices, errors, and log type labels
+  through the required translations in all six supported locales. Browser conformance
   now crawls guest and signed-in public pages with the required preference,
   theme, language,
   consent, CCPA, and owner-token cookies; every rendered public header is
@@ -1262,20 +1300,21 @@ required verification are complete.
   locales; a Spanish server-rendered regression test covers the gallery.
   Maintenance health and database-unavailable admin pages now render the
   shared page shells, both skip links, and their navigation targets. Mutating
-  header actions are suppressed on maintenance views; PART 5 and PART 16 have
-  conflicting requirements for those actions, recorded in the sibling
-  TODO.SERVER.md, so their final behavior needs the template clarification.
+  header actions are suppressed on maintenance views as required by the
+  matching PART 5 and PART 16 maintenance-shell contracts.
 - [ ] Align the notification-center JavaScript with the finalized PART 16
-  contract. The current client uses a WebSocket and polls server-rendered
-  notification HTML; the project IDEA also lacks the required inventory for
-  nonstandard `app.js` features. The template's polling requirements conflict,
-  so the interaction remains unresolved pending template clarification.
+  contract. The IDEA now declares the project-specific WebSocket feature, and
+  the client refreshes rendered history once when a socket connects or
+  reconnects and on notification events; it no longer polls while disconnected.
+  Add browser coverage for live updates and the no-polling reconnect behavior.
 - [ ] Complete remaining MkDocs pages, installation and operator guidance,
   translation guidance, and docs coverage for implemented APIs and pages. The
   Configuration page now has its required heading, and both MkDocs theme
-  stylesheets include the PART 30 dark/light declarations; comprehensive
-  route-to-doc coverage and the remaining operator/translation guidance are
-  still unfinished.
+  stylesheets include the PART 30 dark/light declarations. The admin guide now
+  describes the responsive logs toolbar, removable filters, and cursor reset;
+  the API guide now documents event-driven notification history refresh and no
+  polling while disconnected. Comprehensive route-to-doc coverage and the
+  remaining operator/translation guidance are still unfinished.
 - [ ] Keep README, SPEC, API/page inventories, examples, support content, and
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB
@@ -1306,12 +1345,12 @@ required verification are complete.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered
   admin pages; user token management lives on `/users/tokens`, and shared
   browser login sessions are implemented. Server-admin token controls and
-  remaining preference conformance are incomplete. Operator-token regeneration
-  specifically remains blocked by the missing POST action contract in AI.md:
-  PART 11 requires a Security-page action, while the admin action registry
-  prohibits unlisted forms. The contradiction is recorded in the sibling
-  TODO.SERVER.md; add the route and exact authentication, disclosure, audit,
-  persistence and session-revocation contract to AI.md before implementing it.
+  remaining preference conformance are incomplete. Operator-token
+  regeneration is implemented at the contracted route with one-time disclosure,
+  persistence, audit logging and operator-session revocation. Its second-factor
+  handling still needs alignment for passkey-only admins: PART 11 requires a
+  second factor when the account has one, while the web-action registry names
+  only `totp_code`.
 
 ## Low (P3)
 

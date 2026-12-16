@@ -2,9 +2,11 @@
 
 ## Open a request
 
-Sign in and open [Support tickets](/support/tickets). Choose a category and
-priority, then describe the expected result, what happened, and steps that
-reproduce the problem. Do not include passwords, recovery codes, or API tokens.
+Sign in and open [Support tickets](/support/tickets). Creating a ticket requires
+the `write` permission on your regular-user role; the built-in `user` role is
+read-only for tickets. Choose a category and priority, then describe the
+expected result, what happened, and steps that reproduce the problem. Do not
+include passwords, recovery codes, or API tokens.
 Guests can submit a request at `POST /api/v1/support/guest-tickets`. Opening
 the one-time email link only displays the verification form; it does not
 change ticket state. Confirm with a CSRF-protected `POST /support/verify`
@@ -34,8 +36,9 @@ Closed tickets are read-only until reopened.
 
 ## API access
 
-Authenticated clients can list tickets with `GET /api/v1/support/tickets` and
-create one with `POST /api/v1/support/tickets`. List requests accept `page`
+Authenticated clients can list tickets with `GET /api/v1/support/tickets`.
+Creating one with `POST /api/v1/support/tickets` requires the `write` permission.
+List requests accept `page`
 and `per_page` (default 1 and 20; maximum page size 100). Ticket details and
 conversation actions are available under `/api/v1/support/tickets/{id}`.
 See the [HTTP API reference](/server/docs/swagger) for request fields, pagination

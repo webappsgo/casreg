@@ -136,10 +136,10 @@ casreg has three stored roles: `user`, `support`, and `admin`. Guest (unauthenti
 
 #### 2. User (`user` role)
 **Capabilities**:
-- All Guest capabilities
-- Create tickets without email verification
+- View public knowledge-base articles and use bot suggestions
+- Read their own tickets. Creating or mutating a signed-in account's tickets requires the account's regular-user role to grant `write`; the built-in `user` role grants `read` only. Guests may submit through the separate email-verified guest flow.
 - Access live chat when agents available
-- View all their historical tickets
+- View their historical tickets
 - Update their profile and notification preferences
 - Rate and provide feedback on resolved tickets
 
@@ -150,6 +150,8 @@ casreg has three stored roles: `user`, `support`, and `admin`. Guest (unauthenti
 - Subject to configured rate limits
 
 #### 3. Support Agent (`support` role)
+The `support` role is a custom regular-user role named `support`, not a fourth built-in role. Configure it with `read`, `write`, and `moderate` permissions and without `delete`. Support actions on another account's ticket or chat session require `moderate` in addition to the method permission. The role name also enables the support-mode features below.
+
 **Capabilities**:
 - Toggle between user mode and support mode
 - View and respond to all tickets (when in support mode)
@@ -1249,6 +1251,12 @@ Support functionality is exposed under casreg's `/api/{api_version}/support/` ro
 ### Required Routes
 
 #### Tickets
+
+The `Auth` column names the support feature identity gate. PART 34 regular-user
+method permissions also apply: ticket creation and owner mutations require
+`write`, and support actions on another account's resource require `moderate`
+as well. The built-in `user` role can read its own tickets but cannot create or
+mutate them without a different regular-user role that grants `write`.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|

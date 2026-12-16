@@ -1204,7 +1204,7 @@ Support rate limits use integer counts in the applicable scope:
 | `support.rate_limit.guest_ticket_create` | Integer requests | `3` | No | Guest ticket creation allowance. |
 | `support.rate_limit.guest_kb_search` | Integer requests | `30` | No | Guest knowledge-base search allowance. |
 | `support.rate_limit.guest_file_upload_mb` | Integer MB | `10` | No | Guest upload allowance. |
-| `support.rate_limit.user_ticket_create` | Integer requests | `10` | No | Signed-in ticket creation allowance. |
+| `support.rate_limit.user_ticket_create` | Integer requests | `10` | No | Ticket creation allowance for signed-in accounts whose regular-user role grants `write`. |
 | `support.rate_limit.user_chat_messages` | Integer messages | `60` | No | Signed-in chat message allowance. |
 | `support.rate_limit.user_file_upload_mb` | Integer MB | `25` | No | Signed-in upload allowance. |
 

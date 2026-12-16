@@ -61,6 +61,11 @@ findings are fixed and committed.
 
 ## Pass 5: Spec Compliance
 
+- [x] HTML permission refusal: PART 16 lines 31740–31758 requires themed
+  error pages for 403 responses, but regular-user permission middleware returned
+  plain text on browser routes. The router now passes its themed 403 page to the
+  middleware; API requests retain the canonical JSON envelope, with a focused
+  regression test. Keep this completed entry until committed.
 - [x] Permission inventory: IDEA.md's API route inventory lacked the required
   `Permission` column. Added the column to every inventory row, using `-` for
   method-mapped routes and explicit self-service overrides for the three
