@@ -80,8 +80,10 @@ required verification are complete.
   file staging/rollback, scheduled-password validation, target operator-token
   preservation, API and server-rendered restore actions, maintenance entry,
   scheduler stop, and restart handling. Remaining PART 22 gaps: implement
-  remote database behavior (`app_secrets` import only when absent and SQLite
-  seeding only into an empty remote application database); preserve and disclose
+  remote database behavior: keep `app_secrets` on the configured remote
+  primary with its encrypted, read-only SQLite mirror refreshed by sync, import
+  archive secrets only when the remote table is empty, and seed SQLite data
+  only into an empty remote application database; preserve and disclose
   a one-time setup token for primary-admin reauthentication on a new server;
   implement version compatibility warnings and required schema migration;
   HTTP and startup-listener handlers are now tracked, and restore aborts on a
