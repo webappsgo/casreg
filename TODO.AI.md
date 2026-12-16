@@ -987,8 +987,31 @@ required verification are complete.
   fsynced appends, hash-chain verification, a rotation anchor, and file-based
   viewer/download. The database remains a mirror. Remaining logging gaps
   include broad event coverage, best-effort database-mirror failure handling,
-  production lifecycle and rotation edge-case verification, remote Loki/syslog
-  delivery, and the other pages and actions listed above.
+  production lifecycle and rotation edge-case verification, and remote
+  Loki/syslog delivery. The `GET`/`PATCH
+  /api/{api_version}/server/{admin_path}/logs/settings` API and its
+  `POST /server/{admin_path}/logs/settings` page form now share validation,
+  persistence, configuration updates, and changed-key audit handling. The
+  `POST /api/{api_version}/server/{admin_path}/logs/test-format`, the generated
+  Fail2ban API/page/download handlers and page metadata now exist, and focused
+  handler tests pass. Full route-drift and browser verification remain open.
+  The filtered log export now supports UTC bounds, case-sensitive substring
+  matching, a 100,000-entry limit, text/CEF/NDJSON output, a 100 MiB cap, and
+  `log.exported` audit records; focused tests pass. Its full route-drift and
+  browser coverage remains open. The format-test API and no-JavaScript page form
+  now render fixed samples through the runtime formatters and validate all
+  documented access variables; focused tests cover both paths and no-write
+  behavior. Full route-drift, page, and browser coverage for logs settings,
+  exports, Fail2ban and format preview remains incomplete.
+- [ ] Implement the documented admin database settings page and its actions:
+  `GET /server/{admin_path}/database`, `POST /server/{admin_path}/database`,
+  and `POST /server/{admin_path}/database/test`; implement the paired
+  `PUT /api/{api_version}/server/{admin_path}/settings/database` and
+  `POST /api/{api_version}/server/{admin_path}/settings/database/test` contracts.
+  Keep secret fields write-only, test connections without saving, persist
+  validated settings and audit only changed key names, then require restart
+  before switching the active database. Add route-drift, API, page, and browser
+  coverage and update operator documentation.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
   push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
   analytics, webhooks, and supply-chain behavior. OCI manifest deletion now

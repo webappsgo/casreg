@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+Current source baseline: AI.md SHA-256 `bf142831edcb038ce79cd46925a6764c964b8f46750a98f3dc066bd1b5adadb2`.
 
 ## CRITICAL - NEVER DO
 
@@ -22,5 +22,7 @@ Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332
 - Implement TLS, certificate renewal, and HSTS as specified.
 - Keep health and discovery contracts consistent with the mounted route set;
   do not publish stale or private operational data.
+- Health and `--version` report timestamp-form or SemVer
+  `MAJOR.MINOR.PATCH-beta` beta versions consistently.
 
 For complete details, see AI.md PART 13, 14, 15.

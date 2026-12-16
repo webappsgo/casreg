@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+Current source baseline: AI.md SHA-256 `bf142831edcb038ce79cd46925a6764c964b8f46750a98f3dc066bd1b5adadb2`.
 
 ## CRITICAL - NEVER DO
 
@@ -20,5 +20,8 @@ Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332
 - Check the real triggered provider CI run after every push and fix failures.
 - Keep every third-party action and container reference pinned to its required
   immutable SHA or digest, with only the provider-approved version annotation.
+- Stable tags are `MAJOR.MINOR.PATCH` with optional leading `v` or `V`; beta
+  tags are timestamp form or `MAJOR.MINOR.PATCH-beta` with optional `v`/`V`.
+  Validate tags against the current AI.md rules on every provider.
 
 For complete details, see AI.md PART 28.

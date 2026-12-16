@@ -121,6 +121,37 @@ the audit file and anchor remain private. Remote log delivery and cross-host
 tamper protection are not implemented. File-backed log views show unavailable
 when the configured log file does not exist.
 
+The Logs page also provides a no-JavaScript settings form. `GET` and `PATCH`
+`/api/{version}/server/{admin_path}/logs/settings` read and partially update
+the local log formats, custom access format, compression setting, and syslog
+configuration. The form posts to `/server/{admin_path}/logs/settings` and uses
+the same validation, configuration persistence, and changed-key audit event.
+Settings are returned without secret file paths; syslog TLS file values are
+file names resolved inside the configuration SSL directory. Remote syslog
+delivery is not yet active, even when its configuration is enabled.
+
+`GET /api/{version}/server/{admin_path}/logs/{type}/export` exports stored
+entries with optional UTC `since` and `until` bounds, a case-sensitive `q`
+substring, and a `limit` of up to 100,000 entries. Choose `format=text` to
+preserve stored lines or `format=json` for NDJSON; `format=cef` is available
+only for a security log configured as CEF. Exports are private, streamed as
+attachments, limited to 100 MiB, and recorded as `log.exported` audit events.
+`POST /api/{version}/server/{admin_path}/logs/test-format` accepts a log kind,
+format, and optional access custom format. It validates the choice and returns
+one sample containing the documentation address `192.0.2.1`; it does not write
+to a log or contact a remote sink. The Logs page provides the matching
+CSRF-protected form and renders the result on the same page without JavaScript.
+
+When `log.security.type` is `fail2ban`, `/logs/security/fail2ban` renders the
+generated filter and jail rules. The page and the Bearer API route
+`GET /api/{version}/server/{admin_path}/logs/security/fail2ban` only generate
+text; they never install or change Fail2ban rules or the host firewall. Copy
+the rules into the displayed Fail2ban directories and configure the service
+yourself. The page links to `/logs/security/fail2ban/download?part=filter` and
+`?part=jail`; the API accepts the same `part` values for a plain-text
+attachment. These routes return `409` when the security log is not in the
+Fail2ban format.
+
 ## First-run setup
 
 On server startup, casreg initializes a first-run setup token if one is needed.

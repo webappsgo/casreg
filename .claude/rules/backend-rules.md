@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+Current source baseline: AI.md SHA-256 `bf142831edcb038ce79cd46925a6764c964b8f46750a98f3dc066bd1b5adadb2`.
 
 ## CRITICAL - NEVER DO
 
@@ -22,5 +22,8 @@ Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332
 - Treat non-critical dependency and dataset failures as degraded/unavailable;
   preserve last-known-good state and keep the server serving when possible.
 - Auto-enable Tor when available; keep I2P activation per its runtime rules.
+- Configured log compression is global; only `log.audit.compress` overrides it.
+- Legacy log-rotation compression remains global; canonical `log.compress` or
+  `log.audit.compress` wins during migration.
 
 For complete details, see AI.md PART 9, 10, 11, 32.

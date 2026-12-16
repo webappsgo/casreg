@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+Current source baseline: AI.md SHA-256 `bf142831edcb038ce79cd46925a6764c964b8f46750a98f3dc066bd1b5adadb2`.
 
 ## CRITICAL - NEVER DO
 
@@ -21,5 +21,9 @@ Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332
 - Keep operator settings configurable and auditable.
 - Keep backup/restore atomic and verified; never replace the last good dataset
   before the downloaded or restored content passes validation.
+- Implement the current PART 19 log settings, filtered export, format-test,
+  and Fail2ban API contracts with matching no-JavaScript admin forms/pages.
+- Fail2ban routes generate text attachments and rendered instructions only;
+  the application never edits or controls Fail2ban or the firewall.
 
 For complete details, see AI.md PART 18, 19, 20, 21, 22, 23.

@@ -72,6 +72,11 @@ forwarded headers from arbitrary clients. The server binds to `[::]` by
 default, accepting IPv4 through dual-stack where supported; it falls back to
 `0.0.0.0` when IPv6 is unavailable. Firewall or proxy it as appropriate.
 
+The security log can use the Fail2ban-compatible format. The administrator's
+Fail2ban page and API generate a filter and jail file for manual installation;
+casreg never edits Fail2ban configuration or changes firewall state. The
+generated routes are available only while `log.security.type` is `fail2ban`.
+
 Browser state-changing requests use CSRF tokens and same-site cookies. When a
 request supplies an `Origin`, the server checks it against its own configured
 or trusted learned origins; it never treats the request `Host` alone as proof

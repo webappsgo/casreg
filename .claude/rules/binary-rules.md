@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+Current source baseline: AI.md SHA-256 `bf142831edcb038ce79cd46925a6764c964b8f46750a98f3dc066bd1b5adadb2`.
 
 ## CRITICAL - NEVER DO
 
@@ -20,5 +20,7 @@ Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332
 - Send every outbound request with the correct binary-specific User-Agent and
   the running build version; display the actual executable name to operators.
 - Make the client a native API client with the required CLI/TUI behavior.
+- The CLI client prints no startup banner. The server and optional agent share
+  the banner renderer, with the agent's specified lines.
 
 For complete details, see AI.md PART 7, 8, 33.
