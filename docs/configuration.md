@@ -1131,6 +1131,26 @@ timezone is independent of the process `TZ` setting.
 | `metrics.loki.username` | String | Empty | No | Loki basic-auth username. |
 | `metrics.loki.password` | Secret string | Empty | No | Loki basic-auth password in `secrets.yml`. |
 
+## Debug settings
+
+Debug endpoints are mounted only when the explicit debug flag is enabled. Every
+`/debug/*` route requires the operator token from `secrets.yml`. The pprof
+command-line and expvar values redact process arguments to the executable name.
+Debug request logs redact credential headers and body values, token-bearing
+route parameters, and sensitive query parameters such as `session`, `code`,
+`key`, `auth`, and `api_key`; malformed queries are omitted.
+
+| Dotted path | Type | Default | Restart | Meaning |
+|---|---|---|---|---|
+| `debug.pprof` | Boolean | `true` | Yes | Enables authenticated pprof endpoints while debug is enabled. |
+| `debug.log_queries` | Boolean | `true` | No | Logs SQL and timing while debug is enabled; bound values are not logged. |
+| `debug.log_cache` | Boolean | `true` | No | Logs cache hits, misses, and evictions while debug is enabled. |
+| `debug.log_bodies` | Boolean | `false` | No | Includes sanitized request and response body previews in debug logs. |
+| `debug.max_body_log_size` | Size | `10KB` | No | Maximum request or response body preview size. |
+| `debug.block_profile_rate` | Integer | `1` | Yes | Runtime block profiling rate; `0` disables it. |
+| `debug.mutex_profile_fraction` | Integer | `1` | Yes | Runtime mutex profiling fraction; `0` disables it. |
+| `debug.runtime_endpoints` | Boolean | `true` | Yes | Enables authenticated expvar and runtime diagnostic endpoints. |
+
 ## Logging, contact, and support settings
 
 | Dotted path | Type | Default | Restart | Meaning |

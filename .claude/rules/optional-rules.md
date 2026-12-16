@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never implement an optional PART unless `SPEC.md` declares it enabled.
@@ -16,5 +18,7 @@
 - Keep PART 36 Custom Domains disabled unless `SPEC.md` activates it.
 - Follow exact token scopes, role permissions, privacy, and organization
   membership rules from `AI.md`.
+- PART 36 Custom Domains is inactive in this project; do not implement it
+  unless project activation changes.
 
 For complete details, see AI.md PART 34, 35, 36.

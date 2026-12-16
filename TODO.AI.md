@@ -709,9 +709,16 @@ required verification are complete.
   cached live probes, disk must check free space, optional feature/check states
   must come from their managers. `src/app` now wires a cached provider, primes
   it before serving, and refreshes it every 30 seconds. It probes the database,
-  configured Redis, disk write/free space, and scheduler heartbeat; database
-  and disk failures are unhealthy, while cache and scheduler failures are
-  degraded. Tor and I2P status now comes from their runtime managers; I2P uses
+  configured Redis, disk write/free space, and scheduler heartbeat; rate
+  limiting is always mounted and has no `enabled` setting, as required by
+  PART 15. Database and disk failures are unhealthy, while cache and scheduler
+  failures are degraded. Cache fallback is reported only while an external
+  cache is configured and the rate limiter confirms local counters are serving; a
+  successful cache probe ends fallback mode and resets its one-warning-per-
+  outage marker. The fallback still starts with empty in-memory counters and
+  does not load or flush the required `rate_limits` rows in `server.db`, so it
+  does not preserve the prior budget or survive restart. Tor and
+  I2P status now comes from their runtime managers; I2P uses
   a separate cached SAM probe and restarts after repeated probe failures. Public
   Tor and I2P hostnames are each suppressed unless their respective `expose`
   setting is enabled, and both HTML copy controls are covered by tests. Health
@@ -730,11 +737,9 @@ required verification are complete.
   Disabling either setting now omits organization pages, API routes, OpenAPI
   operations, and GraphQL fields; the shared vanity route also stops resolving
   organizations.
-  Remaining gaps include observing whether local rate
-  limit counters actually serve during an external cache outage, complete
-  cluster-manager health state, config-restart/maintenance managers, and the
-  dynamic dataset/dependency-check registry. Request counts persist in the
-  database with 30-second and shutdown
+  Remaining gaps include complete cluster-manager health state,
+  config-restart/maintenance managers, and the dynamic dataset/dependency-check
+  registry. Request counts persist in the database with 30-second and shutdown
   flushes, restore on startup, retain rolling hourly buckets, exclude health/
   metrics scrapes, count in-flight requests, and report configured mode. The
   health statistics collector now provides ordered, validated project-counter
@@ -1172,6 +1177,9 @@ required verification are complete.
   only a subset of the required contracts.
   The browser E2E suite now passes its SSR/setup, no-JavaScript search and
   login, full-browser crawl, theme, responsive layout, and asset checks. The
+  browser tier also verifies notification history refresh on WebSocket open,
+  once per notification, no polling during disconnect, and one refresh after
+  reconnect; the `EvalAwaitPromise` option is required for its async result.
   isolated browser gate passes; its startup assertion now checks the console
   banner separately from structured application logs, and startup-complete
   log calls follow the banner. The standalone `./tests/e2e.sh` suite passes;
@@ -1226,9 +1234,11 @@ required verification are complete.
   all eight server and eight CLI platform binaries; both checksum manifests
   validate. The full standalone Incus suite passed for systemd and OpenRC.
   The strict MkDocs build and standalone SSR, no-JavaScript, and browser E2E
-  suite pass. The aggregate 60% coverage threshold, server and CLI binary
-  checks, health content negotiation, API snapshot, static analyzers,
-  vulnerability scan, ShellCheck, and `shfmt` pass in `make test`. Final
+  suite pass. The latest `make test` passed after audit-export tests were
+  updated to request `date_range=all` for historical fixtures. Aggregate
+  coverage passes the 60% gate; handler package coverage is 59.1%. The gate
+  also passed API snapshot, static analyzers, vulnerability scan, ShellCheck,
+  `shfmt`, binary checks, and health content negotiation. Final
   verification after all remaining implementation, provider CI, and the
   remaining route/endpoint coverage work still require completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
@@ -1281,8 +1291,12 @@ required verification are complete.
   localized removable active-filter links. The admin logs page now has the
   same responsive GET filter toolbar, translated removable active-filter
   links, and page-size control in the results header. Focused handler tests and
-  the browser layout/filter-removal checks pass. Remaining work includes the
-  full CSS/template/JavaScript/translation lint gate, class inventory cleanup,
+  the browser layout/filter-removal checks pass. The audit date-range filter
+  exposes the four PART 19 choices and selects Today by default; file-log views
+  remain unbounded, and handler tests cover both behaviors. Every authored
+  server page now uses the canonical table classes, and copy controls read the
+  adjacent visible value. Remaining work includes the full
+  CSS/template/JavaScript/translation lint gate,
   page-kind sizing and container alignment, filter toolbars on remaining list
   pages, panel and toggle adoption, text/accessibility checks, and the
   1280/1440/1920 layout matrix across all page kinds. The admin logs page also
@@ -1313,8 +1327,11 @@ required verification are complete.
   stylesheets include the PART 30 dark/light declarations. The admin guide now
   describes the responsive logs toolbar, removable filters, and cursor reset;
   the API guide now documents event-driven notification history refresh and no
-  polling while disconnected. Comprehensive route-to-doc coverage and the
-  remaining operator/translation guidance are still unfinished.
+  polling while disconnected. The installation guide now documents Windows
+  administrator service installation, its Virtual Service Account, ProgramData
+  paths, management permissions, and uninstall behavior. Comprehensive
+  route-to-doc coverage and the remaining operator/translation guidance are
+  still unfinished.
 - [ ] Keep README, SPEC, API/page inventories, examples, support content, and
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB
@@ -1347,13 +1364,18 @@ required verification are complete.
   browser login sessions are implemented. Server-admin token controls and
   remaining preference conformance are incomplete. Operator-token
   regeneration is implemented at the contracted route with one-time disclosure,
-  persistence, audit logging and operator-session revocation. Its second-factor
-  handling still needs alignment for passkey-only admins: PART 11 requires a
-  second factor when the account has one, while the web-action registry names
-  only `totp_code`.
+  persistence, audit logging and operator-session revocation. Reauthentication
+  accepts TOTP or a passkey assertion when either is enrolled; regression tests
+  reject rotation when a passkey-only admin omits the assertion. The separate
+  server-admin profile-token browser flow and broader passkey coverage remain
+  incomplete.
 
 ## Low (P3)
 
 - [ ] Reconcile `AUDIT.AI.md` with implementation, run the complete local and
   container verification matrix, commit using the required gitcommit workflow,
   push from `main`, and resolve every provider CI failure.
+  The most recent full `make test` passed, including package tests, the 60%
+  aggregate coverage gate, static analyzers, vulnerability scan, ShellCheck,
+  `shfmt`, binary checks, and health endpoint checks. Final verification after
+  remaining implementation and provider CI still requires completion.

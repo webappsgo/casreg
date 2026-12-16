@@ -37,7 +37,7 @@ This software includes the following third-party Go modules listed in
 | `github.com/glebarez/go-sqlite` | v1.21.2 | BSD-3-Clause | The Sqlite Authors, 2017 |
 | `github.com/glebarez/sqlite` | v1.11.0 | MIT | Jinzhu, 2013–present |
 | `github.com/go-chi/chi/v5` | v5.0.11 | MIT | Peter Kieltyka and Google Inc., 2015–present |
-| `github.com/go-redis/redis/v8` | v8.11.5 | BSD-2-Clause | go-redis Authors, 2013 |
+| `github.com/redis/go-redis/v9` | v9.24.1 | BSD-2-Clause | 2012-2024 The go-redis Authors |
 | `github.com/go-sql-driver/mysql` | v1.7.1 | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | See module license and source headers |
 | `github.com/golang-jwt/jwt/v5` | v5.3.0 | MIT | Dave Grijalva, 2012; golang-jwt maintainers, 2021 |
 | `github.com/golang-sql/civil` | v0.0.0-20220223132316-b832511892a9 | Apache-2.0 | Google LLC, 2016 |

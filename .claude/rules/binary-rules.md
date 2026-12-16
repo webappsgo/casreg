@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never use CGO or require external runtime tools beyond the specified optional
@@ -15,6 +17,8 @@
 - Build static binaries for Linux, Darwin, Windows, and FreeBSD on amd64/arm64.
 - Implement standardized help, version, status, flags, output streams, exit
   codes, NO_COLOR, and language selection.
+- Send every outbound request with the correct binary-specific User-Agent and
+  the running build version; display the actual executable name to operators.
 - Make the client a native API client with the required CLI/TUI behavior.
 
 For complete details, see AI.md PART 7, 8, 33.

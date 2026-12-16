@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never assume root privileges or alter host services during development.
@@ -14,5 +16,7 @@
 - Validate permissions, paths, service state, and command arguments before
   changing the host.
 - Keep installation and lifecycle checks in isolated test containers.
+- Resolve system versus user paths before any privilege drop; never derive
+  user paths from the service account's post-drop home directory.
 
 For complete details, see AI.md PART 24, 25.

@@ -99,9 +99,11 @@ disclosure below 768 px, and lays the fields out directly from 768 px upward.
 Submitted filters appear as individual removable links; removing one preserves
 the others and resets the paging cursor. Page size is selected in the results
 header. Audit entries are read-only and additionally filter by category,
-severity, result, actor, and IP. GET exports provide JSONL or CSV for the
-current page, matching filters, or the full file. Audit timestamps display in
-the server's local timezone while date filters remain UTC.
+severity, result, actor, IP, and date range. The date range defaults to Today
+and offers Last 7 days, Last 30 days, and Custom; custom bounds use UTC.
+GET exports provide JSONL or CSV for the current page, matching filters, or
+the full file. Audit timestamps display in the server's local timezone while
+date filters remain UTC.
 Bearer-authenticated API routes under `/api/{version}/server/{admin_path}/logs`
 provide log metadata, filtered entries with opaque cursors, downloads, and
 truncation for file logs. The runtime currently writes configured server,
@@ -156,6 +158,16 @@ system/runtime collection, and the firewalled unauthenticated escape hatch.
 In Cluster Mode, these shared settings are stored in `srv_config` and
 propagated to each node; a single instance writes them to its effective config
 file. Service tokens remain in `secrets.yml`.
+
+The global operator token can be regenerated from the Configuration page at
+`POST /server/{admin_path}/security/token/regenerate`. A password-authenticated
+session confirms the current password; an operator-token-authenticated session
+confirms the current token. If the administrator has TOTP or passkeys enrolled,
+the form also requires one matching second factor. A passkey-only administrator
+completes a session-bound WebAuthn reauthentication challenge. The new token is
+shown once, saved to `secrets.yml`, and replaces sessions authenticated with
+the old operator token; password-authenticated administrator sessions remain
+valid.
 
 Administrator profile security is available at
 `/server/{admin_path}/{username}/profile/security` and through the matching API.

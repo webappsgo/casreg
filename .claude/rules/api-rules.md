@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never add an undocumented unversioned native API route or keep obsolete
@@ -18,5 +20,7 @@
 - Pair every user-facing API with a server-rendered page and test content
   negotiation and `HEAD` behavior.
 - Implement TLS, certificate renewal, and HSTS as specified.
+- Keep health and discovery contracts consistent with the mounted route set;
+  do not publish stale or private operational data.
 
 For complete details, see AI.md PART 13, 14, 15.

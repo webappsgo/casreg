@@ -90,12 +90,14 @@ findings are fixed and committed.
   active GET `/server/` page route now requires a metadata declaration, but
   the registry still cannot identify unregistered non-server-rendered routes.
   The AI.md/IDEA.md drift checker now compares API, page, HTML-action, and
-  PageRegistry inventories, but the full test gate currently fails on missing
-  user, organization, and admin pages/actions plus legacy methodless inventory
-  mismatches. Optional well-known route detection was narrowed so SSO client
+  PageRegistry inventories. The latest primary `make test` gate passes; the
+  full route-by-route inventory and mounted-route reconciliation remains open.
+  Optional well-known route detection was narrowed so SSO client
   federation does not imply server-side federation or OIDC-provider support.
-  The debug-only `/debug/components` route and its state/size/theme/direction
-  gallery are also not implemented.
+  The `/debug/components` state/size/theme/direction gallery is implemented
+  server-side and protected by the operator token. PART 6 requires it only
+  while debug is enabled; both custom debug routes are now mounted conditionally
+  on the resolved debug setting. Browser visual review remains to be completed.
 - [ ] Password lifecycle: PART 11 lines 19158-19184 requires configurable
   policy/history, expiry, temporary passwords, and restricted forced-change
   sessions. Configured policy and history checks, expiry handling, restricted
@@ -155,8 +157,10 @@ findings are fixed and committed.
   direction. User and admin notification history pages, owner-scoped actions,
   separate notification storage, header summaries, admin online-session
   usernames, per-account preference APIs/pages, and owner-scoped notification
-  WebSockets are implemented; their tests are unverified. Notification event
-  producer policy integration and broad translation coverage remain open.
+  WebSockets are implemented; the latest full Go test gate and standalone
+  browser suite passed, including notification refresh and reconnect behavior.
+  Notification event producer policy integration and broad translation
+  coverage remain open.
   The shared i18n package now embeds six locale catalogs, validates
   key/placeholder/plural parity and non-empty strings, resolves request
   language and supplies template helpers; translated browser strings are

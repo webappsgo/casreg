@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never use client-side rendering frameworks or require JavaScript for core
@@ -21,5 +23,7 @@
 - Make every user-facing API action available in a matching page/form.
 - Protect form mutations with CSRF and preserve no-JavaScript operation.
 - Implement the complete isolated Server Admin area and first-run wizard.
+- Render every documented component/size/state in the required theme and
+  direction matrix and keep the debug gallery restricted to debug mode.
 
 For complete details, see AI.md PART 16, 17.

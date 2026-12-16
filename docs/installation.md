@@ -42,6 +42,24 @@ service command also supports `start`, `stop`, `restart`, `reload`,
 Service installation is a host operation and is not needed inside the
 application container.
 
+### Windows service
+
+Open PowerShell as an administrator, then run the server executable's service
+installer:
+
+```powershell
+.\casreg.exe --service --install
+```
+
+The installer copies the executable into Program Files, creates an automatic
+Windows service, and runs it as the Virtual Service Account
+`NT SERVICE\casreg`. Configuration, data, cache, logs, and backups are stored
+under their ProgramData directories. Service management commands, including
+`start`, `stop`, `restart`, `--disable`, and `--uninstall`, also require an
+elevated administrator prompt. Uninstall asks for confirmation and removes the
+service data while leaving the executable in Program Files; the command prints
+its path if you also want to remove it.
+
 ## Run the server
 
 Outside an application container, the server binds to `[::]` for dual-stack

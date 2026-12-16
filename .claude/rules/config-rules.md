@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never commit generated `server.yml`, secrets, credentials, or machine values.
@@ -21,6 +23,10 @@
   source of truth and periodic reconciliation regenerates the file.
 - Validate configuration and paths, apply sane defaults, and warn once for an
   unknown key.
+- Reject identifier/path traversal before normalization; use `SafePath` for
+  configured identifiers and `SafeResourcePath` for file/resource names.
+- Keep `debug` as an explicit run-time flag; development mode alone never
+  enables debug endpoints.
 - Separate production, development, and explicit debug behavior.
 - Keep runtime-reloadable settings and restart-required settings distinct.
 

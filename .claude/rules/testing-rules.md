@@ -2,6 +2,8 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
+Current source baseline: AI.md SHA-256 `4532d504df7700b6097209a1f398b01d373e8332f0b6a0233302526ee9e77446`.
+
 ## CRITICAL - NEVER DO
 
 - Never run Go tools or binaries directly on the host.
@@ -16,5 +18,7 @@
 - Keep basic binary tests in the required basic tier; run other tiers only when
   requested or explicitly triggered.
 - Provide MkDocs/ReadTheDocs docs and complete translation/accessibility parity.
+- Run project toolchains only in the prescribed Docker environment and keep
+  coverage, logs and runtime state outside the checkout.
 
 For complete details, see AI.md PART 29, 30, 31.

@@ -184,8 +184,11 @@ cover the database, configured Redis, disk write/free space, and scheduler
 heartbeat. During startup database failures, health reports maintenance mode,
 recovery attempts and the retry schedule while initialization is retried.
 Blocklist and GeoIP manager checks are published when those datasets are
-active. Live cluster heartbeat, overlay, restart and cache-fallback manager
-states remain unfinished.
+active. Live cluster heartbeat, overlay, and restart manager states remain
+unfinished. `features.cache.fallback` is true only when an
+external Redis backend is configured, its counter operations fail, and the
+local rate-limit counters successfully serve requests; a failed health probe by
+itself does not report an active fallback.
 The direct `/healthz` alias is disabled by default and can be enabled with
 `server.healthz.root.enabled: true`; it maps to the same handler without a
 redirect.
@@ -937,9 +940,12 @@ newest-first entries and opaque pagination cursors, and
 audit records are append-only. These paths are relative to the server
 administration API prefix. The matching session-authenticated pages are
 `/server/{admin_path}/logs` and `/server/{admin_path}/logs/{type}`.
-Audit entries also accept `category`, `severity`, `result`, `actor`, and `ip`
-filters. Audit downloads support `format=json|csv` and `range=current|matching|
-full`; JSON is newline-delimited, and exports apply the audit masking rules.
+Audit entries also accept `category`, `severity`, `result`, `actor`, `ip`, and
+`date_range=today|last7|last30|custom` filters. Audit views default to `today`;
+file log views remain unbounded unless time bounds are supplied. Custom audit
+ranges use UTC RFC 3339 `since` and `until` values. Audit downloads support
+`format=json|csv` and `range=current|matching|full`; JSON is newline-delimited,
+and exports apply the audit masking rules.
 The browser dashboard remains a limited server-rendered surface; see
 [Administration](admin.md) for the available pages and controls.
 
