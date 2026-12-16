@@ -894,7 +894,7 @@ authenticates with its one-use join token.
 | DELETE | `/security/blocked-ips/expired` | Purge only expired blocks |
 | GET, HEAD | `/security/allowlist` | List normalized allowlist entries |
 | POST | `/security/allowlist` | Add an IP/CIDR and optional note; duplicate normalized entries return `409` |
-| GET, HEAD | `/security/allowlist/check/{ip}` | Check whether an address is allowlisted |
+| GET, HEAD | `/security/allowlist/check/{ip}` | Check an IP address; returns `allowlisted` and, on a match, its `cidr` and `description` |
 | DELETE | `/security/allowlist/{id}` | Remove an entry by its unpadded base64url normalized-CIDR ID |
 | GET, HEAD | `/security/locked-accounts` | List locked account kind, ID and lock expiry |
 | DELETE | `/security/locked-accounts/{kind}/{id}` | Unlock one `user` or `admin` account |
