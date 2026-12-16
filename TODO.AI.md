@@ -195,6 +195,13 @@ required verification are complete.
   the existing handlers. CSRF, contact, MCP, and WebSocket own-origin checks no
   longer trust request `Host`; they use configured, learned, overlay, or local
   node identities, and wildcard CORS never establishes own-origin trust.
+  Contact-form link and Reported URL host validation now uses the shared
+  request-aware origin resolver plus configured DOMAIN and served overlay hosts;
+  attacker-controlled Host headers cannot authorize links. Focused regression
+  tests cover the allow-list and untrusted-host cases. Abuse and DMCA Reported
+  URLs now also require a matching active GET route; public image routes check
+  that the referenced registry and repository exist and are public before
+  accepting the report location.
   Learned-origin storage now persists trusted-proxy schemes for reuse by
   startup URL resolution after restart; learned hosts remain request-time only.
   Startup URL resolution now uses `DOMAIN` or the machine hostname/address
@@ -429,10 +436,12 @@ required verification are complete.
   also found table-name mismatches against PART 10 (`server_admins` vs
   `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, and a
   separate admin-token table instead of the unified `tokens` table).
-  AI.md now defines `nodes`, `cluster_join_tokens`, and `cluster_state` as
-  shared remote-only tables named `srv_nodes`, `srv_cluster_join_tokens`, and
-  `srv_cluster_state`. Implement and verify those ownership routes in the
-  migration and runtime database split.
+  AI.md defines `nodes`, `cluster_join_tokens`, and `cluster_state` as shared
+  remote-only tables named `srv_nodes`, `srv_cluster_join_tokens`, and
+  `srv_cluster_state`. The ownership registry now routes them as remote-only,
+  their GORM names use the canonical remote names, and standalone startup skips
+  their migrations. Production routing through separate SQLite stores, remote
+  table prefixes for all models, and database-mode integration remain open.
   `PasswordHistory` already uses the canonical `password_history` name. A
   duplicate `ExternalAuthTransaction` migration registration has been removed.
   The new ownership inventory assigns `BreachNotification`,
@@ -526,8 +535,10 @@ required verification are complete.
   and fresh local databases are not implemented. Existing-node token
   consumption currently occurs after bootstrap payload construction, and
   complete handling of consumed-token retries, join-failure recovery,
-  first-node remote migration, automated-join prerequisites, and the full
-  cluster contract verification remain unfinished.
+  first-node remote migration, and the full cluster contract verification
+  remain unfinished. Automated join detection and membership checks now avoid
+  querying remote-only cluster tables on an unjoined SQLite node; self-
+  initialization still requires a shared cluster database.
 - [ ] Complete user, organization, registry, repository, and OCI authorization:
   ownership, role permissions, additive grants, IDOR protection, lifecycle,
   invitations, quotas, moderation, and route-level contracts. User,
@@ -801,7 +812,11 @@ required verification are complete.
   issuance/reveal/rotation/revocation now has a page and API; the token page
   uses the shared public shell, translated content and locale-aware timestamps
   in the account timezone (UTC on Tor). Admin invite/reset
-  flows and other admin profile/security actions remain incomplete.
+  flows and other admin profile/security actions remain incomplete. Encrypted
+  invite view cookies now identify the creator, invite, and kind; missing
+  in-memory reveal state revokes and audits the undelivered invite. Persist a
+  consumed marker so a stale cookie after restart cannot revoke an invite that
+  was already disclosed.
   The About page uses built-in localized project facts, an optional tagline,
   and the operator's sanitized content extension; `branding.description` is
   used in page metadata while the AI.md sourcing conflict is tracked in the
@@ -1163,6 +1178,10 @@ required verification are complete.
   unverified. `/nodes/remove` is present in AI.md's PART 34 Web Routes and in
   the rendered admin node page. Optional well-known detection no longer treats
   SSO client federation as server-side federation or OIDC-provider support.
+  The public PGP-key handler reads the key file on every request, so its
+  observable GET and HEAD availability follows keypair creation and deletion
+  without restarting the server. Lifecycle tests cover missing, created, and
+  deleted keys; literal route-registry mount-state behavior remains to verify.
   The debug-only,
   operator-authenticated `/debug/components` route is mounted behind the debug
   flag and operator token. Its server-rendered gallery includes the shared
