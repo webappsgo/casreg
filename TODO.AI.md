@@ -1280,7 +1280,10 @@ required verification are complete.
   distinct audit event with explicit signal metadata, and displays its own
   preferences notice without affecting CCPA status. GPC and opted-in DNT
   requests now use the configured default language and dark theme instead of
-  stored personalization. Tracking scripts and providers remain unfinished.
+  stored personalization. `web.headers.honor_sec_gpc` now defaults to true;
+  explicit false disables privacy-signal handling, cookie suppression, tracking
+  suppression, and the optional GPC well-known route and preview metadata.
+  Tracking scripts and providers remain unfinished.
   Admin theme, font-size, and reduced-motion settings now affect server-rendered
   admin pages; user token management lives on `/users/tokens`, and shared
   browser login sessions are implemented. Server-admin token controls and
