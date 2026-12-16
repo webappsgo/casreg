@@ -358,7 +358,7 @@ ssl:
 
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
-| `branding.title` | String | `casreg` | No | Display name used by page titles, headers, email, footer, and API documentation. |
+| `branding.title` | String | `app_name` from IDEA.md (`casreg`) | No | Display name used by page titles, headers, email, footer, and API documentation; falls back to `project_name` when `app_name` is absent. |
 | `branding.tagline` | String | Empty | No | Short slogan used on the homepage and in metadata. |
 | `branding.description` | String | Empty | No | Longer SEO and About page description. |
 | `branding.logo` | String/file reference | Empty | No | Logo asset used by branded server pages. |

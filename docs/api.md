@@ -908,6 +908,11 @@ authenticates with its one-use join token.
 | GET, HEAD | `/network/blocklists/stats` | Read rule and blocked-request counts |
 | GET, HEAD | `/network/blocklists/check/{ip}` | Check an IP against active blocklists |
 | GET, HEAD | `/network/geoip` | Read GeoIP policy and database status |
+
+The server-rendered allowlist page also accepts
+`POST /server/{admin_path}/security/allowlist/check` with an `ip` address. It
+renders the matching network and description when present, does not change
+data, and does not write an audit event. Invalid addresses return `422`.
 | PATCH | `/network/geoip` | Update country, Tor, content restriction and preset settings |
 | POST | `/network/geoip/update` | Queue the GeoIP update task |
 | GET, HEAD | `/nodes` | List nodes without private IP addresses |
