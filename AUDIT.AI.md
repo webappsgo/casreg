@@ -60,8 +60,11 @@ findings are fixed and committed.
   mounted with type-specific forms, CAPTCHA, and a two-step review, but the
   security-report storage/encryption/operator workflow and required antispam
   layers remain incomplete. Admin API/page documentation covers only a subset
-  of the required surfaces. Keep unavailable behavior explicit and sync docs
-  as each route is implemented.
+  of the required surfaces. `docs/api.md` also incorrectly says live cluster
+  heartbeat, Tor/I2P overlay, and pending-restart health state are unfinished;
+  current health code reads cluster state, publishes overlay state, and reports
+  pending restart reasons. Keep unavailable behavior explicit and sync docs as
+  each route is implemented.
 
 ## Pass 5: Spec Compliance
 

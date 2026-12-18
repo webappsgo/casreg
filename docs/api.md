@@ -184,8 +184,10 @@ cover the database, configured Redis, disk write/free space, and scheduler
 heartbeat. During startup database failures, health reports maintenance mode,
 recovery attempts and the retry schedule while initialization is retried.
 Blocklist and GeoIP manager checks are published when those datasets are
-active. Live cluster heartbeat, overlay, and restart manager states remain
-unfinished. `features.cache.fallback` is true only when an
+active. The cached health response also reports cluster connectivity and
+primary state, Tor and I2P feature state, and pending-restart reasons. Tor and
+I2P hostnames are included only when their respective exposure settings are
+enabled. `features.cache.fallback` is true only when an
 external Redis backend is configured, its counter operations fail, and the
 local rate-limit counters successfully serve requests; a failed health probe by
 itself does not report an active fallback.
