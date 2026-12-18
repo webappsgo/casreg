@@ -437,9 +437,10 @@ Command-line flags override environment values, which override platform defaults
 | `BACKUP_DIR` | `--backup` | Platform backup directory or `{DATA_DIR}/backup` |
 | `PID_FILE` | `--pid` | Platform PID file |
 
-The current SQLite initializer stores its single database at
-`{DATABASE_DIR}/server.db`. The required separate `users.db` and server/user
-table ownership split remain unfinished.
+With SQLite, the server database is `{DATABASE_DIR}/server.db` and the user
+database is its sibling `{DATABASE_DIR}/users.db`. A configured `db.url`
+selects the server database file; the user database remains beside it. Remote
+drivers use one shared database with separate server and user table prefixes.
 
 ## Database
 
@@ -448,7 +449,7 @@ table ownership split remain unfinished.
 | `db.driver` | String | `sqlite` | Yes | Database driver selected for the server. |
 | `db.url` | URL string | Empty | Yes | Full connection URL; saved in `secrets.yml` when credential-bearing. |
 | `db.host` | String | Empty | Yes | Database host when no URL is configured. |
-| `db.port` | Integer | `5432` | Yes | Database port when no URL is configured. |
+| `db.port` | Integer | Driver default | Yes | Database port when no URL is configured: PostgreSQL `5432`, MySQL/MariaDB `3306`, or MSSQL `1433`. |
 | `db.name` | String | `casreg` | Yes | Database name. |
 | `db.username` | String | Empty | Yes | Database username. |
 | `db.password` | Secret string | Empty | Yes | Database password, stored in `secrets.yml`. |
@@ -458,6 +459,13 @@ table ownership split remain unfinished.
 | `db.ssl_cert` | File path | Empty | Yes | Database client certificate. |
 | `db.ssl_key` | File path | Empty | Yes | Database client private key. |
 | `db.pool.max_open` | Integer | `25` | Yes | Maximum database connection pool size. |
+
+The administrator Database page at `/server/{admin_path}/database` saves
+validated connection settings for the next start. Test Connection never saves
+settings. Empty password and token inputs preserve the existing secrets;
+credentials are never returned by the API or page. A save does not migrate or
+switch the running database. See [Administrator database settings](admin.md#database-settings)
+for the page and API routes.
 
 For SQLite, `db.url` accepts a filesystem path or a `file:` URL.
 The path is resolved to one absolute filename before the driver opens it;

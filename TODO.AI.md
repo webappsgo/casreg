@@ -1003,15 +1003,15 @@ required verification are complete.
   documented access variables; focused tests cover both paths and no-write
   behavior. Full route-drift, page, and browser coverage for logs settings,
   exports, Fail2ban and format preview remains incomplete.
-- [ ] Implement the documented admin database settings page and its actions:
-  `GET /server/{admin_path}/database`, `POST /server/{admin_path}/database`,
-  and `POST /server/{admin_path}/database/test`; implement the paired
-  `PUT /api/{api_version}/server/{admin_path}/settings/database` and
-  `POST /api/{api_version}/server/{admin_path}/settings/database/test` contracts.
-  Keep secret fields write-only, test connections without saving, persist
-  validated settings and audit only changed key names, then require restart
-  before switching the active database. Add route-drift, API, page, and browser
-  coverage and update operator documentation.
+- [ ] Complete browser verification for the implemented database settings
+  page and actions: `GET /server/{admin_path}/database`, `POST
+  /server/{admin_path}/database`, `POST /server/{admin_path}/database/test`,
+  `PUT /api/{api_version}/server/{admin_path}/settings/database`, and
+  `POST /api/{api_version}/server/{admin_path}/settings/database/test`. These
+  routes validate settings, keep password and token write-only, test without
+  saving, persist credentials to `secrets.yml`, audit changed key names, and
+  require restart before the connection changes. Unit tests, route inventory,
+  PageRegistry metadata, and operator documentation are present.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
   push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
   analytics, webhooks, and supply-chain behavior. OCI manifest deletion now
@@ -1198,16 +1198,21 @@ required verification are complete.
   with mode `0755`, fixing Tor and I2P startup after privilege drop. The remaining
   container integration scripts still cover
   only a subset of the required contracts.
-  The browser E2E suite now passes its SSR/setup, no-JavaScript search and
-  login, full-browser crawl, theme, responsive layout, and asset checks. The
-  browser tier also verifies notification history refresh on WebSocket open,
-  once per notification, no polling during disconnect, and one refresh after
-  reconnect; the `EvalAwaitPromise` option is required for its async result.
-  isolated browser gate passes; its startup assertion now checks the console
-  banner separately from structured application logs, and startup-complete
-  log calls follow the banner. The standalone `./tests/e2e.sh` suite passes;
-  Makefile switches that tried to run E2E from `make test` have been removed to
-  match PART 29. Remaining container integration scripts and broader Incus
+  The browser E2E suite has focused passing checks for SSR/setup,
+  no-JavaScript search and login, and PWA offline navigation. Its previous
+  full-browser route crawl stopped at the one-use status link; the crawl now
+  skips that link after first use and handles expected guest login redirects.
+  A bounded 10-minute route-crawl run timed out after about 110 requests with
+  Chromium still active, so complete browser coverage remains unverified and
+  needs efficient phase-sized runs. The browser tier also verifies
+  notification history refresh on WebSocket open, once per notification, no
+  polling during disconnect, and one refresh after reconnect; the
+  `EvalAwaitPromise` option is required for its async result. The isolated
+  browser gate passes; its startup assertion now checks the console banner
+  separately from structured application logs, and startup-complete log calls
+  follow the banner. The standalone `./tests/e2e.sh` suite has not been verified
+  in this current alignment pass; Makefile switches that tried to run E2E from
+  `make test` have been removed to match PART 29. Remaining container integration scripts and broader Incus
   lifecycle coverage are incomplete. A registration link shown while
   registration was disabled was fixed. The full Incus suite runs with
   `./tests/incus.sh`; systemd and OpenRC both pass the full standalone lifecycle
@@ -1256,14 +1261,16 @@ required verification are complete.
   `make test`, `make build`, and `make release` passed. Release output contains
   all eight server and eight CLI platform binaries; both checksum manifests
   validate. The full standalone Incus suite passed for systemd and OpenRC.
-  The strict MkDocs build and standalone SSR, no-JavaScript, and browser E2E
-  suite pass. The latest `make test` passed after audit-export tests were
-  updated to request `date_range=all` for historical fixtures. Aggregate
-  coverage passes the 60% gate; handler package coverage is 59.1%. The gate
-  also passed API snapshot, static analyzers, vulnerability scan, ShellCheck,
-  `shfmt`, binary checks, and health content negotiation. Final
-  verification after all remaining implementation, provider CI, and the
-  remaining route/endpoint coverage work still require completion.
+  The strict MkDocs build and earlier standalone SSR, no-JavaScript, and
+  browser E2E suite passed. In the current alignment pass,
+  `make test DOCKER_TIMEOUT=600 DOCKER_CPUS=4` passed API snapshot, vet,
+  staticcheck, golangci-lint, ShellCheck, `shfmt`, govulncheck (zero
+  vulnerabilities reachable from this code), the full Go package test suite,
+  the aggregate 60% coverage gate, both binary builds, and server/CLI checks.
+  Handler package coverage is 59.4%. The current full browser route crawl is
+  still unverified because its bounded run timed out while Chromium was active.
+  Final verification after remaining implementation, provider CI, and
+  remaining route/endpoint coverage work still requires completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
   need configuration before their workflows can pass.

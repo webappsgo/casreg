@@ -21,10 +21,12 @@ findings are fixed and committed.
   source on Linux; non-Linux verification and real S3/NFS integration coverage
   remain incomplete.
 - [ ] Scheduler: the runtime registers health refresh and transactional
-  expired-session/token cleanup tasks. The required application tasks such as
-  Spotlight recalculation, image garbage collection, GeoIP/scanner data
-  updates, replication, and simplestreams index rebuild are not wired; task
-  configuration and controls also remain incomplete.
+  expired-session/token cleanup tasks, storage garbage collection, GeoIP and
+  blocklist updates, and other maintenance work. Required scheduled behavior
+  is still incomplete: daily Spotlight recalculation, CVE/Trivy data update,
+  cookie-key rotation, configured backup jobs, replication, and simplestreams
+  index rebuild are not wired. Task schedule/enable controls also remain
+  incomplete.
 
 ## Pass 3: Logic
 
@@ -34,10 +36,12 @@ findings are fixed and committed.
   from their runtime managers, I2P has a separate SAM probe, and public overlay
   hostnames are gated by their respective `expose` settings. HTML feature/check
   rows and JSON core fields/checks/features now use the PART 13 order. Cluster
-  remains hard-coded disabled;
-  dynamic dataset checks and config-restart/maintenance managers are not wired;
-  Redis fallback state does not observe whether the in-process limiter actually
-  serves requests. Organization health and route availability now use the
+  status is derived from the cluster configuration and live node state;
+  registered GeoIP/blocklist datasets, pending restart reasons, and maintenance
+  state are connected. Scanner/CVE dataset health is not registered. Redis
+  fallback reporting and HTML/text/JSON status precedence still need
+  reconciliation against the active limiter path and PART 13. Organization
+  health and route availability now use the
   independent `server.orgs.enabled` setting together with multi-user state.
   Disabled organizations are omitted from page/API routes, OpenAPI, and
   GraphQL. JSON/text/HTML status
@@ -106,10 +110,12 @@ findings are fixed and committed.
   event, but password-change notifications, audit coverage for the remaining
   password paths, admin invite/reset flows, and complete auth-activity coverage
   remain incomplete.
-- [ ] Database ownership: initialization still places every model in one
-  `server.db`; AI.md requires separate server and user databases with
-  ownership-specific table placement. Configuration and container paths are
-  documented, but do not implement the required split.
+- [ ] Database ownership: `InitDatabases` and the model ownership registry
+  now describe separate SQLite `server.db`/`users.db` stores and remote table
+  prefixes, but production startup still calls `InitDatabase` directly. The
+  split routing and ownership-specific migrations are therefore not active in
+  runtime. The project database layout is documented but not yet implemented
+  end to end.
 - [ ] Admin panel: dashboard, setup, general settings, profile/security,
   scheduler, user management/moderation, organization and registry listings,
   statistics, appearance preferences, admin security, and server-admin token
@@ -221,9 +227,8 @@ findings are fixed and committed.
 
 ## Pass 6: Code Flow Trace
 
-- [ ] Health reports cached database, Redis, disk, scheduler, Tor, and I2P
-  probes, but cluster, dynamic data-set, config-restart, and maintenance
-  managers are not fully connected. Redis fallback state does not observe
-  whether the in-process limiter actually serves requests. Verify the emitted
-  health contract and status precedence across HTML, text, and JSON against
-  PART 13.
+- [ ] Health now uses cached database, Redis, disk, scheduler, cluster,
+  GeoIP/blocklist, Tor, and I2P runtime checks; it also carries pending-restart
+  and maintenance state. Reconcile the emitted HTML, text, and JSON contract
+  and status precedence against PART 13, and verify Redis fallback reporting
+  against the actual limiter path.

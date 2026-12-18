@@ -39,8 +39,35 @@ standalone, developer-initiated tiers:
 ./tests/incus.sh
 ```
 
-`make test` never starts either suite. ReadTheDocs builds the MkDocs site from
-the repository's `mkdocs.yml` configuration.
+To narrow browser E2E runs while investigating a failure, set
+`E2E_RUN` to a Go test-name regular expression, for example:
+
+```bash
+E2E_RUN='TestE2ESuite/tier3_full-browser_crawl' ./tests/e2e.sh
+```
+
+Leave it unset to run the full browser suite. `make test` never starts either
+suite. ReadTheDocs builds the MkDocs site from the repository's `mkdocs.yml`
+configuration.
+
+The full browser suite has a two-hour Go test timeout and a three-hour outer
+container timeout to allow the registered-page accessibility and responsive
+matrices to finish. Set `E2E_GO_TIMEOUT` or `E2E_TIMEOUT` to override either
+limit when investigating a focused run.
+
+Set `E2E_VERBOSE=1` to stream Go test names and diagnostic checkpoints while a
+focused run is in progress. Each run writes Go test output to
+`artifacts/e2e.stdout.log` and `artifacts/e2e.stderr.log`, with both streams
+combined in `artifacts/e2e.log` under its project-scoped temporary run
+directory. The script removes that directory after success and retains it
+after failure.
+
+The full-browser crawl can be split into `page-crawl`, `auth-review`,
+`signed-in-crawl`, `security-review`, `settings-review`, `owner-pages`,
+`admin-pages`, `forced-password`, and `remaining` phases by setting
+`E2E_BROWSER_PHASE`. Each phase runs the same
+browser test setup while limiting tier-three checks to the selected group;
+leave it unset for the complete tier-three browser run.
 
 The model migration suite always checks SQLite year-2038 timestamp round trips.
 To run the remote migration cases, provide dedicated disposable database

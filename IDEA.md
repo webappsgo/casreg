@@ -171,6 +171,10 @@ paired versioned API contract where one exists.
 | `/server/{admin_path}/url` | `POST` | Save URL detection settings and the public origin | — |
 | `/server/{admin_path}/storage` | `GET` | Review storage use and eligible garbage-collection candidates | `/api/{api_version}/server/{admin_path}/storage` |
 | `/server/{admin_path}/storage` | `HEAD` | Storage administration page metadata | `/api/{api_version}/server/{admin_path}/storage` |
+| `/server/{admin_path}/database` | `GET` | Configure the database connection for the next server start | — |
+| `/server/{admin_path}/database` | `HEAD` | Database settings page metadata | — |
+| `/server/{admin_path}/database` | `POST` | Save validated database settings and require restart | `/api/{api_version}/server/{admin_path}/settings/database` |
+| `/server/{admin_path}/database/test` | `POST` | Test a submitted database connection without saving | `/api/{api_version}/server/{admin_path}/settings/database/test` |
 | `/server/{admin_path}/scheduler/{id}` | `POST` | Save scheduled-task settings | `/api/{api_version}/server/{admin_path}/scheduler/{id}` |
 | `/server/docs` | `GET` | Browse project documentation | — |
 | `/server/docs` | `HEAD` | Documentation index metadata | — |

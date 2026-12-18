@@ -152,6 +152,20 @@ yourself. The page links to `/logs/security/fail2ban/download?part=filter` and
 attachment. These routes return `409` when the security log is not in the
 Fail2ban format.
 
+### Database settings
+
+The Database page at `/server/{admin_path}/database` shows the active driver
+and lets an administrator select SQLite, libSQL, PostgreSQL, MySQL/MariaDB, or
+MSSQL for the next start. URL, token, host, port, name, username, password,
+and SSL mode are validated before saving. Password and token inputs are
+write-only; leaving them empty preserves the stored value. The Test Connection
+button checks the submitted values without saving them. Saving persists
+passwords and tokens in `secrets.yml`, records only changed `db.*` key names
+in `config.updated`, and requires a restart. Saving never migrates data or
+switches the running database. The matching admin API routes are
+`PUT /api/{version}/server/{admin_path}/settings/database` and
+`POST /api/{version}/server/{admin_path}/settings/database/test`.
+
 ## First-run setup
 
 On server startup, casreg initializes a first-run setup token if one is needed.
