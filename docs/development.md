@@ -69,6 +69,12 @@ The full-browser crawl can be split into `page-crawl`, `auth-review`,
 browser test setup while limiting tier-three checks to the selected group;
 leave it unset for the complete tier-three browser run.
 
+To inspect one registered administrator route, set `E2E_BROWSER_PAGE` to its
+exact path while using `E2E_BROWSER_PHASE=admin-pages`, for example
+`/server/administration/security/thanks`. The path must match exactly one
+registered route. This diagnostic filter does not replace the complete
+administrator page matrix.
+
 The model migration suite always checks SQLite year-2038 timestamp round trips.
 To run the remote migration cases, provide dedicated disposable database
 services through `CASREG_TEST_POSTGRES_DSN`, `CASREG_TEST_MYSQL_DSN`, and

@@ -58,7 +58,10 @@ protocol compatibility. Some product capabilities described in IDEA.md remain
 unavailable. Metrics routes serve authenticated Prometheus, Grafana, and Loki
 status responses. Rate-limit cache metrics and category-level Grafana panels
 are available; SQLite busy/write-wait metrics, metrics for any other
-application cache, and Loki delivery are not implemented.
+application cache, and Loki delivery are not implemented. When Redis is
+unavailable, rate limiting falls back to in-memory counters; they start empty
+and reset on restart, and the fallback does not load or flush the
+`rate_limits` table in `server.db`.
 
 The administration UI includes GeoIP, blocklist, allowlist, blocked-IP, and
 cluster-node management pages. Startup database failures expose maintenance

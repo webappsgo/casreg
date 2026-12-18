@@ -74,8 +74,14 @@ required verification are complete.
   bytes and SQLite extraction integrity, and uses owner-only project-scoped
   temporary runs; backup-directory probes include path, owner, mode and user.
   Backup scheduling, incremental generation, retention, service ownership,
-  setup recovery, PGP, security, secret, and additional token actions remain
-  incomplete. Restore now has configured archive limits, verified full and
+  root-operated setup recovery and additional token actions remain incomplete.
+  Recovery markers now retain restore/credentials scope across startup and token
+  rotation; restore verification and credentials-scope web/API recovery are
+  mounted, and focused coverage exercises password policy, session revocation,
+  audit events, and one-time profile-token disclosure. The router still passes
+  the legacy single database handle to both stores, and the command does not yet
+  create or replace recovery markers with the required root/TTY confirmation.
+  Restore now has configured archive limits, verified full and
   incremental merging, offline CLI authorization and prompts, transactional
   file staging/rollback, scheduled-password validation, target operator-token
   preservation, API and server-rendered restore actions, maintenance entry,
@@ -467,8 +473,9 @@ required verification are complete.
   max-merged and dual-read/written during the rolling table migration.
   Regression coverage was added for fresh remote schema and legacy coexistence;
   the focused `src/model` and `src/server/metrics` test packages pass through
-  the required gate. The full `make test` gate passed on 2026-12-15, including
-  lint, vulnerability scan, coverage tests, binary builds, and health checks;
+  the required gate. The full `make test` gate passed on 2026-12-18, including
+  API snapshot and drift checks, lint, vulnerability scan, coverage tests,
+  binary builds, and health checks;
   live remote-database and multi-node cluster integration verification remains
   open.
   `InitDatabases` now opens isolated default
@@ -494,9 +501,12 @@ required verification are complete.
   blobs, uploads, quotas, and attached scan/signature records in `users.db`,
   while the built-in `library` catalog, global catalog rows, pull-through
   cache, replication, and global ranking aggregates belong in `server.db`.
-  The `Registry`, `IncusImage`, and `IncusAlias` models therefore need explicit
-  ownership-aware physical routing: Incus image metadata follows its parent
-  registry, and user registries must never share the built-in catalog table.
+  `Registry`, `IncusImage`, and `IncusAlias` now have explicit `global` and
+  `owned` partitions; `DatabaseHandles.ForRegistryModel` resolves each to the
+  server or users handle and the matching `srv_`/`usr_` remote table.
+  Production migrations and queries still do not use this helper, other
+  registry child models still need ownership-aware placement, and adoption
+  copies are not implemented.
   `SupportCannedResponse` has scope-based ownership routes: personal rows map
   to `users.db`/`usr_support_canned_responses`, and system rows map to
   `server.db`/`srv_support_canned_responses`. `DatabaseHandles` now resolves
@@ -940,8 +950,8 @@ required verification are complete.
   feature-gated page route assertions still remain open.
   The browser crawl now
   applies shared HTML structure, skip-link, inline-code,
-  image-alt, form-label/CSRF, table, same-origin link response, install-wording,
-  and 320px overflow checks to linked public and authenticated admin pages with
+  image-alt, form-label/CSRF (with the explicit setup-token-entry exception),
+  table, same-origin link response, install-wording, and 320px overflow checks to linked public and authenticated admin pages with
   JavaScript disabled; it also checks breadcrumb destinations. Handler tests
   verify CSS class selectors, chrome selectors, and ordered Help/Preferences
   hub links with help JSON parity. Every registered page route still needs a
@@ -955,8 +965,10 @@ required verification are complete.
   status pages enforce one read per UTC day, and the public acknowledgments
   page/API are implemented. Authenticated HTML and Bearer API report triage,
   detail decryption, monotonic status updates, non-content access/update audit entries, and
-  researcher-visible status notification are implemented. PGP-backed encryption
-  and notifications, report thanks management, retention, complete status lifecycle,
+  researcher-visible status notification are implemented. Thanks management now
+  edits the single public credit string and visibility, matching `security_thanks`;
+  the redundant handle column is no longer used. PGP-backed encryption
+  and notifications, retention, complete status lifecycle,
   full antispam content/link/strike behavior, and contact API error descriptor
   parity remain incomplete. The shared admin disclosure policy editor, public
   Markdown rendering, config persistence, audit event, and admin API are now

@@ -190,7 +190,9 @@ I2P hostnames are included only when their respective exposure settings are
 enabled. `features.cache.fallback` is true only when an
 external Redis backend is configured, its counter operations fail, and the
 local rate-limit counters successfully serve requests; a failed health probe by
-itself does not report an active fallback.
+itself does not report an active fallback. Those fallback counters are
+in-memory only: they start empty and reset when the process restarts; the
+fallback does not load or flush the `rate_limits` table in `server.db`.
 The direct `/healthz` alias is disabled by default and can be enabled with
 `server.healthz.root.enabled: true`; it maps to the same handler without a
 redirect.
@@ -716,6 +718,11 @@ The default server administration prefix is
   generated setup password. When email verification and SMTP are enabled, it
   sends a hashed one-use verification link; otherwise the email is verified
   immediately.
+- Credential recovery uses `POST /setup/recovery` with the setup Bearer token
+  and a password. It is available only while the setup marker has the
+  `credentials` recovery scope, and returns the replacement profile token once.
+  The browser recovery form posts the setup token, password, and confirmation
+  with CSRF protection; it displays the replacement token once after success.
 - Setup TOTP enrollment uses `POST /setup/totp/setup`, `/setup/totp/verify`,
   and `/setup/totp/recovery-keys/ack`. Recovery keys are returned once and
   TOTP remains inactive until acknowledgment succeeds. These setup routes use
