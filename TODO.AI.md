@@ -967,12 +967,18 @@ required verification are complete.
   detail decryption, monotonic status updates, non-content access/update audit entries, and
   researcher-visible status notification are implemented. Thanks management now
   edits the single public credit string and visibility, matching `security_thanks`;
-  the redundant handle column is no longer used. PGP-backed encryption
-  and notifications, retention, complete status lifecycle,
-  full antispam content/link/strike behavior, and contact API error descriptor
-  parity remain incomplete. The shared admin disclosure policy editor, public
-  Markdown rendering, config persistence, audit event, and admin API are now
-  mounted; acknowledgments and keypair admin pages/actions remain incomplete.
+  the redundant handle column is no longer used. PGP-backed encryption and
+  notifications, retention, complete status lifecycle, full antispam
+  content/link/strike behavior, and contact API error descriptor parity remain
+  incomplete. The shared admin disclosure policy editor, public Markdown
+  rendering, config persistence, audit event, and admin API are now mounted;
+  acknowledgments and keypair pages/actions are present. Key metadata now uses
+  AI.md's singleton `security_pgp_key_metadata` schema, replaces the row on
+  generate/import/rotation, retains it as revoked on deletion, and adopts
+  metadata from an existing public key at startup. The key lifecycle still
+  needs the full sensitive-action authorization, durable per-actor attempt
+  limits, crash-safe file staging and recovery, cluster synchronization, and
+  backup/restore integration required by AI.md.
   Administrator appearance
   preferences now have a PageRegistry entry and IDEA.md route rows. The GraphQL API is now
   mounted at its versioned and unversioned aliases. GraphiQL and Swagger now
@@ -1060,6 +1066,18 @@ required verification are complete.
   weekly activity digest, add security notices that cannot be disabled, and
   verify all event paths and recipient/preference cases. Billing notices remain
   disabled because IDEA.md does not define organization billing.
+
+- [ ] Enforce the current external identity uniqueness and trusted proxy
+  contracts. Admin and user models still use non-null string external IDs and
+  generated partial indexes named `idx_admin_external_identity` and
+  `idx_user_external_identity`; AI.md requires nullable IDs and unique
+  `(source, external_id)` pairs, including a MySQL/MariaDB-compatible index,
+  plus an idempotent upgrade that preserves and safely handles duplicate
+  legacy pairs. `proxy.trusted` config, settings form, and API now share IP/CIDR
+  parsing that rejects DNS names, and `security.allowlist` is a separate
+  normalized client bypass list. Keep this item open for the identity schema
+  and migration, then verify the full proxy and allowlist behavior across every
+  config source and runtime path.
 
 - [ ] Complete PART 16 submit behavior across rendered forms. The shared
   server middleware now coalesces identical in-flight POST requests, waits for

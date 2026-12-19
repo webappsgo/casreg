@@ -66,9 +66,9 @@ authentication back to the client. See [Integrations](integrations.md) and
 
 ## Network settings
 
-Configure `web.cors` with the intended browser origins and
-`server.trusted_proxies` only for trusted proxy addresses. Do not trust
-forwarded headers from arbitrary clients. The server binds to `[::]` by
+Configure `web.cors` with the intended browser origins and `proxy.trusted` with
+only the IP addresses and CIDRs of trusted proxies. DNS names are rejected.
+Do not trust forwarded headers from arbitrary clients. The server binds to `[::]` by
 default, accepting IPv4 through dual-stack where supported; it falls back to
 `0.0.0.0` when IPv6 is unavailable. Firewall or proxy it as appropriate.
 

@@ -532,7 +532,8 @@ Store S3 access credentials in the private `secrets.yml` file.
 | Dotted path | Type | Default | Restart | Meaning |
 |---|---|---|---|---|
 | `security.jwt_expiration` | Duration | `24h` | No | Expiry for signed API tokens. |
-| `security.trusted_ips` | IP/CIDR list | Empty | No | Trusted source ranges; also populated from trusted proxies. |
+| `proxy.trusted` | IP/CIDR list | Empty | No | Additional reverse-proxy peers allowed to supply forwarded headers. DNS names are rejected. |
+| `security.allowlist` | IP/CIDR list | Empty | No | Addresses that bypass blocklists and country blocking. |
 | `web.cors` | String | `*` | No | CORS policy: `*` allows all without credentials; empty disables CORS; otherwise the allow-list adds configured origins, `DOMAIN` entries and learned trusted-proxy origins. `fqdn` and `remote` are optional list keywords. |
 | `security.passkeys_enabled` | Boolean | `true` | No | Enables WebAuthn passkey authentication. |
 
