@@ -1074,10 +1074,12 @@ required verification are complete.
   `(source, external_id)` pairs, including a MySQL/MariaDB-compatible index,
   plus an idempotent upgrade that preserves and safely handles duplicate
   legacy pairs. `proxy.trusted` config, settings form, and API now share IP/CIDR
-  parsing that rejects DNS names, and `security.allowlist` is a separate
-  normalized client bypass list. Keep this item open for the identity schema
-  and migration, then verify the full proxy and allowlist behavior across every
-  config source and runtime path.
+  parsing that rejects DNS names; the form submits the required
+  `proxy.trusted` and `proxy.ip_header` fields, while the API retains its
+  documented `trusted_proxies.additional` and `client_ip_header` shape.
+  `security.allowlist` is a separate normalized client bypass list. Keep this
+  item open for the identity schema and migration, then verify the full proxy
+  and allowlist behavior across every config source and runtime path.
 
 - [ ] Complete PART 16 submit behavior across rendered forms. The shared
   server middleware now coalesces identical in-flight POST requests, waits for
