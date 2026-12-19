@@ -50,7 +50,7 @@ writes its localized reason to standard error and leaves standard output empty.
 | `tag SOURCE DESTINATION` | Add a remote tag for an image. |
 | `rm IMAGE` | Delete an OCI manifest or Incus image after confirmation. |
 | `get /api/v1/path` | Send an authenticated GET to an absolute API path. |
-| `login [--token TOKEN]` | Save a token to the private client configuration. Without a token, an interactive terminal prompts securely; otherwise the client reads standard input. |
+| `login [--token TOKEN]` | Validate a token with the selected server and save it to the private client configuration when replacement rules allow. Without a token, an interactive terminal prompts securely; otherwise the client reads standard input. |
 | `logout` | Remove the saved token. |
 
 An unrecognized first argument is treated as a public image search. Use `--`
@@ -124,9 +124,21 @@ environment-provided token, or the token saved by `login` in the user's
 configuration directory (`webappsgo/casreg/token`). Token lookup order is
 `--token`, `--token-file`, `CASREG_TOKEN`, generic `TOKEN`, the profile's
 `auth.token`, the profile's `auth.token_file`, then the default private token
-file. Environment-provided tokens are not saved; use `login` to store a token.
+file. Accepted bearer tokens have exactly the `adm_`, `usr_`, or `org_` prefix
+followed by 32 base62 characters (`0-9`, `A-Z`, or `a-z`). `--token-file` and
+environment tokens are one-run credentials and are never saved, including
+during setup and login.
+
+A supplied `--token` is saved only after the selected server's
+`GET /api/{api_version}/server/auth/check` returns exactly `200`. A configured
+token may be replaced only when its syntax is invalid or its own check returns
+`401`. A valid (`200`) or indeterminate existing-token check preserves the
+configured value. Indeterminate checks include timeouts, network failures,
+`5xx`, and every other response; the supplied token may still be used for the
+current command, but it is not saved. The CLI applies the same syntax and
+server check before saving a token through `login` or the interactive setup.
 The command-line value can be visible to local process inspection; prefer a
-protected token file for automation.
+protected token file for one-run automation.
 
 `--config FILE` selects a YAML client profile. Relative profile names resolve
 under the client configuration directory. Output can be selected with

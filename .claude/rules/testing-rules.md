@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e80ad9a11a8d082a701b7dc940`.
+Current source baseline: AI.md SHA-256 `93c872e43e1c2ea603c9784d0d75bdc1f49ac756ba2b3f3f6f906340bedff0c5`.
 
 ## CRITICAL - NEVER DO
 
@@ -18,6 +18,9 @@ Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e8
 - Keep basic binary tests in the required basic tier; run other tiers only when
   requested or explicitly triggered.
 - Provide MkDocs/ReadTheDocs docs and complete translation/accessibility parity.
+- Never put a Read the Docs token in project files, workflows, logs, reports,
+  or commit messages. Its optional API validity check is read-only, never a
+  gate, and reports no token value.
 - Run project toolchains only in the prescribed Docker environment and keep
   coverage, logs and runtime state outside the checkout.
 

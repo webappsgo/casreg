@@ -263,7 +263,9 @@ required verification are complete.
   `security_url` now uses the request-aware page URL builder. A focused source
   scan found no remaining independent origin construction in autodiscovery,
   contact, security, DPO, MCP-help, and invite helpers; broader URL caller
-  review remains open.
+  review remains open. Security report acknowledgment URLs now require an
+  absolute resolved origin; SMTP acknowledgments are skipped and one warning
+  is logged when no safe origin is available.
   The URL Detection defaults, YAML loading, validation, and effective-source
   writer are implemented. A config-directory keyed atomic URL settings snapshot
   is initialized at application startup, shared by handlers and middleware,
@@ -309,9 +311,22 @@ required verification are complete.
   and `CACHE_*` inputs now seed separate connection fields and keep passwords
   in `secrets.yml`. Unix `CACHE_HOST` sockets now persist as
   `server.cache.host`, retain separate ACL/password/database settings, and
-  ignore the port; focused first-run and resolver tests pass. Database socket
-  handling, complete native-string inputs, and broader precedence coverage
-  remain unfinished. Cluster startup now seeds an empty shared-config table,
+  ignore the port; focused first-run and resolver tests pass. PostgreSQL and
+  MySQL/MariaDB database-field sockets now use driver-specific Unix transports,
+  with focused DSN and malformed-path tests. Complete native-string inputs and
+  broader precedence coverage remain unfinished. Password-bearing PostgreSQL
+  libpq and SQL Server ADO.NET strings are now recognized as credentials and
+  redacted with quoted, spaced, or braced values; focused tests pass. Native
+  PostgreSQL and SQL Server strings now parse into their database fields while
+  preserving the source string; SQL Server braced values use the driver's ODBC
+  parser and its Server host/port form is normalized only for the driver.
+  Focused parser, driver, malformed-input, first-load, and secret-persistence
+  tests pass, and the configuration guide documents these forms. Broader
+  precedence coverage remains unfinished.
+  Recognized credential paths, including `server.token`, now bypass the generic
+  config-key warning walk without changing the secret loader's values;
+  regression coverage passes.
+  Cluster startup now seeds an empty shared-config table,
   writes database snapshots to `server.d/cluster.yml`, applies the active
   database snapshot before runtime initialization, polls the shared version
   every five seconds, and reconciles the generated file every five minutes.
@@ -442,8 +457,10 @@ required verification are complete.
   2040 and year-9999 epoch/timestamp values on SQLite, PostgreSQL, MySQL, and
   SQL Server; libSQL migration verification remains open. The ownership audit
   also found table-name mismatches against PART 10 (`server_admins` vs
-  `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, and a
-  separate admin-token table instead of the unified `tokens` table).
+  `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, a
+  separate admin-token table instead of the unified `tokens` table, and
+  `ip_allowlist` instead of `security_allowlist`). The allowlist table must
+  move during the data-preserving offline adoption.
   AI.md defines `nodes`, `cluster_join_tokens`, and `cluster_state` as shared
   remote-only tables named `srv_nodes`, `srv_cluster_join_tokens`, and
   `srv_cluster_state`. The ownership registry now routes them as remote-only,
@@ -480,8 +497,11 @@ required verification are complete.
   open.
   `InitDatabases` now opens isolated default
   `server.db` and `users.db` handles for SQLite and returns one shared handle
-  for a remote backend; it closes partial opens and refuses custom SQLite URLs
-  until their users-file path is specified. A separate SQLite store primitive
+  for a remote backend; it closes partial opens and resolves a configured
+  SQLite server URL with `users.db` as its sibling, as AI.md requires; it
+  rejects a server URL resolving to the reserved `users.db` filename so the
+  two local stores cannot silently share one file. A
+  separate SQLite store primitive
   now opens independent WAL writer and query-only reader pools, verifies WAL,
   uses immediate transactions with bounded typed busy retries, recovers after
   callback and commit failures, and checkpoints before closing. The required
@@ -504,9 +524,10 @@ required verification are complete.
   `Registry`, `IncusImage`, and `IncusAlias` now have explicit `global` and
   `owned` partitions; `DatabaseHandles.ForRegistryModel` resolves each to the
   server or users handle and the matching `srv_`/`usr_` remote table.
-  Production migrations and queries still do not use this helper, other
-  registry child models still need ownership-aware placement, and adoption
-  copies are not implemented.
+  Repositories, tags, manifests, layers, blobs, uploads, quotas, scan results,
+  vulnerabilities, and signature verifications are classified in users
+  storage; production migrations and queries still do not use these routes,
+  and adoption copies are not implemented.
   `SupportCannedResponse` has scope-based ownership routes: personal rows map
   to `users.db`/`usr_support_canned_responses`, and system rows map to
   `server.db`/`srv_support_canned_responses`. `DatabaseHandles` now resolves
@@ -725,10 +746,18 @@ required verification are complete.
   failures are degraded. Cache fallback is reported only while an external
   cache is configured and the rate limiter confirms local counters are serving; a
   successful cache probe ends fallback mode and resets its one-warning-per-
-  outage marker. The fallback still starts with empty in-memory counters and
-  does not load or flush the required `rate_limits` rows in `server.db`, so it
-  does not preserve the prior budget or survive restart. Tor and
-  I2P status now comes from their runtime managers; I2P uses
+  outage marker. Local sliding-window counters now load from `rate_limits` in
+  `server.db` at startup and flush every 30 seconds and on shutdown; a process
+  crash can lose at most the unflushed 30-second interval, while multiple
+  instances still require the configured external cache for shared counters.
+  The server now uses one 30-second hot-counter writer for request metrics and
+  rate-limit counters, flushing both in one transaction on schedule and
+  shutdown. A regression test proves both writes roll back together and recover
+  on the next flush. Token and session `last_used` updates are not yet buffered
+  into this writer with the required 60-second write limit; their server/user
+  stores cross the AI.md single-transaction boundary, as recorded in
+  `~/Projects/github/webappsgo/TODO.SERVER.md`, and await that contract fix.
+  Tor and I2P status now comes from their runtime managers; I2P uses
   a separate cached SAM probe and restarts after repeated probe failures. Public
   Tor and I2P hostnames are each suppressed unless their respective `expose`
   setting is enabled, and both HTML copy controls are covered by tests. Health
@@ -1068,18 +1097,45 @@ required verification are complete.
   disabled because IDEA.md does not define organization billing.
 
 - [ ] Enforce the current external identity uniqueness and trusted proxy
-  contracts. Admin and user models still use non-null string external IDs and
-  generated partial indexes named `idx_admin_external_identity` and
-  `idx_user_external_identity`; AI.md requires nullable IDs and unique
-  `(source, external_id)` pairs, including a MySQL/MariaDB-compatible index,
-  plus an idempotent upgrade that preserves and safely handles duplicate
-  legacy pairs. `proxy.trusted` config, settings form, and API now share IP/CIDR
+  contracts. Admin and user models now represent external IDs as nullable
+  values; the idempotent index migration converts empty local IDs to NULL,
+  replaces a same-named non-unique index when pairs are unambiguous, and leaves
+  duplicate pairs for generic sign-in rejection. External sync now rejects
+  ambiguous pairs, and provider group removal disables but retains the admin,
+  revokes all its sessions and API tokens, audits `admin.demoted`, then follows
+  the existing-user or first-login flow; matching groups can re-enable the
+  retained row. The migration still targets canonical `admins` while current
+  model routing uses `server_admins`, so admin uniqueness and adoption are not
+  complete. `proxy.trusted` config,
+  settings form, and API now share IP/CIDR
   parsing that rejects DNS names; the form submits the required
   `proxy.trusted` and `proxy.ip_header` fields, while the API retains its
   documented `trusted_proxies.additional` and `client_ip_header` shape.
-  `security.allowlist` is a separate normalized client bypass list. Keep this
-  item open for the identity schema and migration, then verify the full proxy
-  and allowlist behavior across every config source and runtime path.
+  `security.allowlist` now accepts normalized CIDR objects and compatible bare
+  strings, skips invalid entries with a warning, marks requests before IP
+  security enforcement, bypasses IP blocks, blocklists, rate limits, GeoIP and
+  login lockout counters without bypassing authentication, and merges read-only
+  config entries into the admin page/API. The canonical table and audit event
+  names now match PART 12. Offline adoption of legacy `ip_allowlist` data and
+  automatic IP blocking/escalation remain incomplete. Keep this item open for
+  the external identity schema and migration, demotion transitions, full proxy
+  verification, and remaining IP-block behavior.
+
+- [ ] Complete PART 12 account lockout and automatic IP-block escalation.
+  Password failures still use fixed account counters instead of the configured
+  rolling soft, hard, and permanent windows for both user and admin accounts.
+  The breach detector does not yet record every failed login before rate-limit
+  rejection, create automatic IP blocks, apply the 1h/4h/24h/7d offense
+  escalation, or send the required fourth-offense admin alert. Allowlisted
+  requests must continue to skip these IP and account lockout actions while
+  still requiring valid credentials.
+
+- [ ] Complete PART 11 request-aware audit actor fields. `log.audit.include_user_agent`
+  is configurable, but audit creation does not consistently apply the rule to
+  all request events. Audit serialization now omits the field when disabled, for
+  system actors, or when method/path do not identify a request; it strips control
+  characters and caps output at 256 UTF-8 bytes. Remaining request audit creators
+  still need consistent User-Agent propagation and coverage.
 
 - [ ] Complete PART 16 submit behavior across rendered forms. The shared
   server middleware now coalesces identical in-flight POST requests, waits for
@@ -1215,6 +1271,8 @@ required verification are complete.
   after their configured window. Linux systemd and OpenRC install/control paths
   now pass isolated install, lifecycle, reboot, disable, and confirmed-uninstall
   checks; other operating systems and init managers remain unsupported.
+  The standalone Incus suite passes after the final resource-limit and
+  exec-helper updates, including Debian systemd and Alpine OpenRC lifecycles.
 - [ ] Complete Docker, Compose, AIO, Incus, and browser E2E behavior. The
   standard, development, AIO, image-scan, and provider CI builds now check
   final-image packages. The standard image upgrades Alpine packages during
@@ -1234,9 +1292,50 @@ required verification are complete.
   no-JavaScript search and login, and PWA offline navigation. Its previous
   full-browser route crawl stopped at the one-use status link; the crawl now
   skips that link after first use and handles expected guest login redirects.
-  A bounded 10-minute route-crawl run timed out after about 110 requests with
-  Chromium still active, so complete browser coverage remains unverified and
-  needs efficient phase-sized runs. The browser tier also verifies
+  The latest full run reached `/server/administration/moderation/users` and
+  failed because a long username link in a card heading overflowed at 320 px
+  with 200% text. Card `h3` headings and their links now wrap anywhere; the
+  focused `E2E_BROWSER_PHASE=admin-pages E2E_BROWSER_PAGE=/server/administration/moderation/users`
+  browser run passes. The next full run passed that case and failed on the
+  moderation-user detail page because its back link was below the 44 px mobile
+  target; moderation user and organization back links now use the shared
+  tap-target style. The focused user-detail rerun passes. The following full
+  run passed that page and failed on `/server/administration/metrics`: five
+  native checkboxes missed the 44 px mobile target, and the raw-key checker
+  incorrectly treated documented code values as visible translation keys.
+  The form now uses the shared custom checkbox, and the checker excludes
+  `<code>` content as PART 16 requires; the focused metrics-page browser run
+  passes. The latest full run passed metrics and failed on
+  `/server/administration/url` because its checkboxes and text/number/URL inputs
+  missed the 44 px target. The page now uses the shared checkbox and input
+  components, and its focused browser run passes. The latest full run passed URL
+  detection and failed on `/server/administration/logs`: log-type links were
+  below the mobile target size and four native checkboxes were 13×13 px. The
+  links now use the shared tap-target style, the checkboxes use the shared
+  custom component, and the focused logs-page browser run passes. The next
+  full run passed logs and stopped on `/server/administration/fail2ban` because
+  long file and install paths overflowed the viewport; Fail2ban now renders
+  those values in wrapped code elements with translated labels. Its download
+  links also missed the 44 px mobile target, so they now use the shared
+  tap-target style. The focused Fail2ban browser rerun passes. The next full
+  run passed Fail2ban but failed on the audit page when an event identifier
+  appeared as raw text; audit event identifiers now render as wrapped code
+  data, with a handler regression test for that rendering. The same run logged
+  expected redirects for owner-only routes during the administrator identity
+  crawl; those routes are checked separately by the fixture-owner sweep. A
+  focused audit-page rerun found the filter form overflowed at 200% text zoom
+  and a 1024 px viewport; its query, fields and actions now wrap to available
+  width. The audit parser also stopped repeating its event field as structured
+  metadata. The focused audit page and handler regression tests pass, the full
+  `src/handler` package test passes, and `golangci-lint run ./src/handler`
+  reports zero issues. The interrupted full run did not observe the host's PWA shutdown marker and
+  failed its offline-navigation check; a filtered PWA run passes, but the
+  integrated full browser run still needs a successful result.
+  `E2E_BROWSER_PHASE=owner-pages` now passes its owner-page
+  layout sweep and verifies session-revoke popover anchoring, the no-anchor
+  fallback, Escape and outside dismissal, and focus restoration. The complete
+  browser suite still needs a successful rerun, and the remaining container
+  integration contracts need broader verification. The browser tier also verifies
   notification history refresh on WebSocket open, once per notification, no
   polling during disconnect, and one refresh after reconnect; the
   `EvalAwaitPromise` option is required for its async result. The isolated
@@ -1246,10 +1345,8 @@ required verification are complete.
   in this current alignment pass; Makefile switches that tried to run E2E from
   `make test` have been removed to match PART 29. Remaining container integration scripts and broader Incus
   lifecycle coverage are incomplete. A registration link shown while
-  registration was disabled was fixed. The full Incus suite runs with
-  `./tests/incus.sh`; systemd and OpenRC both pass the full standalone lifecycle
-  suite after the latest startup detection and OpenRC PID-readiness fixes.
-  Broader required lifecycle contracts remain.
+  registration was disabled was fixed. Broader required lifecycle contracts
+  remain.
 - [ ] Complete required route parity, API contract, auth/security, browser,
   platform build, and coverage tests; preserve the 60% minimum gate. `src/app`
   now registers routes through a declarative adapter and derives active API
@@ -1305,7 +1402,9 @@ required verification are complete.
   remaining route/endpoint coverage work still requires completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. External provider credentials/runners may
-  need configuration before their workflows can pass.
+  need configuration before their workflows can pass. The configured Read the
+  Docs URL currently returns 404; GitHub Pages is not enabled and repository
+  variable `DOCS_PAGES` is absent. Documentation hosting is an owner follow-up.
 
 ## Medium (P2)
 
@@ -1393,7 +1492,11 @@ required verification are complete.
   administrator service installation, its Virtual Service Account, ProgramData
   paths, management permissions, and uninstall behavior. Comprehensive
   route-to-doc coverage and the remaining operator/translation guidance are
-  still unfinished.
+  still unfinished. The admin guide now includes a page-registry-backed page
+  inventory, and the API guide lists account, support, and server documentation
+  page families; full route-to-doc coverage remains incomplete. The
+  configuration guide now documents PostgreSQL and MySQL/MariaDB DB_HOST Unix
+  socket forms, their distinct path meanings, and DB_TYPE/DB_PORT requirements.
 - [ ] Keep README, SPEC, API/page inventories, examples, support content, and
   all operator documentation synchronized with shipped behavior.
 - [ ] Complete the shared preference system: theme controls and cookie/DB

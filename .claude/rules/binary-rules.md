@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e80ad9a11a8d082a701b7dc940`.
+Current source baseline: AI.md SHA-256 `93c872e43e1c2ea603c9784d0d75bdc1f49ac756ba2b3f3f6f906340bedff0c5`.
 
 ## CRITICAL - NEVER DO
 
@@ -20,6 +20,10 @@ Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e8
 - Send every outbound request with the correct binary-specific User-Agent and
   the running build version; display the actual executable name to operators.
 - Make the client a native API client with the required CLI/TUI behavior.
+- Persist a configured or supplied token only after the selected server returns
+  `200`; replace a non-empty configured token only after `401`. Indeterminate
+  checks never authorize replacement. `--token-file` and environment tokens
+  are never saved.
 - The CLI client prints no startup banner. The server and optional agent share
   the banner renderer, with the agent's specified lines.
 

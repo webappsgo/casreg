@@ -60,6 +60,13 @@ confirm a username on first sign-in, even when the mapped name is available.
 Every new external Server Admin also sets and confirms a local fallback
 password during that step. The password follows the configured account policy
 and remains available when the identity provider is down.
+External identities match the provider source and stable external ID, not a
+mutable username or email address. Removing an external administrator from all
+configured admin groups disables the existing admin account, revokes its admin
+sessions and API tokens, and preserves its identity record. Sign-in then
+continues as the existing regular-user account or, when auto-registration is
+enabled, through first-login username confirmation. Restoring the admin group
+reuses the same admin account.
 The API client flow uses short-lived, single-use transactions to hand browser
 authentication back to the client. See [Integrations](integrations.md) and
 [API](api.md#authentication) for the routes and flow details.
@@ -71,6 +78,13 @@ only the IP addresses and CIDRs of trusted proxies. DNS names are rejected.
 Do not trust forwarded headers from arbitrary clients. The server binds to `[::]` by
 default, accepting IPv4 through dual-stack where supported; it falls back to
 `0.0.0.0` when IPv6 is unavailable. Firewall or proxy it as appropriate.
+
+`security.allowlist` is a separate client bypass list. Use entries such as
+`{ cidr: 192.0.2.0/24, description: Office }` to skip IP blocks, blocklists,
+rate limits, GeoIP country blocking and login lockout counters. This never
+skips authentication, API token validation, CSRF protection or path checks.
+Configuration entries appear as read-only rows in the admin allowlist; entries
+added by an administrator are stored in the shared security allowlist table.
 
 The security log can use the Fail2ban-compatible format. The administrator's
 Fail2ban page and API generate a filter and jail file for manual installation;

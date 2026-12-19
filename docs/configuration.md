@@ -473,16 +473,32 @@ relative paths are resolved under `{DATABASE_DIR}` and percent-escapes in file
 URLs are decoded. SQLite file URLs with query parameters or fragments are
 rejected because connection pragmas and transaction behavior are controlled by
 the application.
+The server URL must not resolve to a file named `users.db`, which is reserved
+for the sibling user database.
 
 `DATABASE_URL` and `DATABASE_DRIVER` are first-run inputs and are persisted;
 later environment changes do not replace saved values. Credential-bearing URLs
-are stored in `secrets.yml`. PostgreSQL, MySQL/MariaDB, SQL Server, SQLite,
-and libSQL URL schemes select the driver. libSQL is supported for a single
+and native connection strings are stored in `secrets.yml`. PostgreSQL,
+MySQL/MariaDB, SQL Server, SQLite, and libSQL URL schemes select the driver.
+PostgreSQL also accepts its native libpq form, for example
+`host=db.internal port=5432 dbname=casreg user=registry password='private value' sslmode=require`.
+SQL Server accepts its ADO.NET form, for example
+`Server=db.internal,1433;Database=casreg;User Id=registry;Password=private;Encrypt=True;TrustServerCertificate=True`.
+In SQL Server strings, wrap a value containing semicolons in braces, such as
+`Password={private;value}`. Native strings are retained as entered; passwords
+are redacted in configuration output and logs. libSQL is supported for a single
 instance only; its token is stored separately as `db.token` in
 `secrets.yml`, and token query parameters are removed from the saved URL. Plain
 HTTP libSQL is accepted only for loopback or private-network hosts. libSQL is
 not a cluster database. Clustered operation and full application verification
 of PostgreSQL, MySQL, and SQL Server remain unfinished.
+
+For a first-run Unix socket connection, set `DB_TYPE` and `DB_HOST` together.
+PostgreSQL uses its socket directory, for example
+`DB_TYPE=postgres DB_HOST=unix:///run/postgresql`; MySQL/MariaDB uses its socket
+file, for example `DB_TYPE=mysql DB_HOST=unix:///run/mysqld/mysqld.sock`.
+`DB_PORT` is ignored for either socket. A Unix socket in `DB_HOST` without
+`DB_TYPE` is rejected into database maintenance mode.
 
 Remote migrations use 64-bit `BIGINT` columns for integer and Unix-second
 values. Timestamp columns use PostgreSQL `TIMESTAMPTZ`, MySQL/MariaDB `DATETIME`,
@@ -533,7 +549,7 @@ Store S3 access credentials in the private `secrets.yml` file.
 |---|---|---|---|---|
 | `security.jwt_expiration` | Duration | `24h` | No | Expiry for signed API tokens. |
 | `proxy.trusted` | IP/CIDR list | Empty | No | Additional reverse-proxy peers allowed to supply forwarded headers. DNS names are rejected. |
-| `security.allowlist` | IP/CIDR list | Empty | No | Addresses that bypass blocklists and country blocking. |
+| `security.allowlist` | List of entries | Empty | No | Each entry is `{ cidr, description? }`; a bare IP/CIDR string is also accepted. Invalid entries are skipped with a warning. Matching clients bypass IP blocks, blocklists, rate limits, GeoIP country blocking and login lockout counters, but still require authentication and CSRF protection. |
 | `web.cors` | String | `*` | No | CORS policy: `*` allows all without credentials; empty disables CORS; otherwise the allow-list adds configured origins, `DOMAIN` entries and learned trusted-proxy origins. `fqdn` and `remote` are optional list keywords. |
 | `security.passkeys_enabled` | Boolean | `true` | No | Enables WebAuthn passkey authentication. |
 
@@ -1178,7 +1194,7 @@ route parameters, and sensitive query parameters such as `session`, `code`,
 | `log.audit.group` | String | Empty | No | Optional system group given read access to the audit log. |
 | `log.audit.enabled` | Boolean map | Built-in event selection | No | Enables or disables audit event categories. |
 | `log.audit.mask_usernames` | Boolean | `false` | No | Masks usernames in audit output. |
-| `log.audit.include_user_agent` | Boolean | `true` | No | Includes the user-agent value in audit records. |
+| `log.audit.include_user_agent` | Boolean | `true` | No | Includes a non-empty request User-Agent only on non-system audit records; control characters are removed and output is limited to 256 UTF-8 bytes. |
 | `contact.{admin,security,abuse,general,dpo}.name` | String | Empty | No | Contact display name for the named role. |
 | `contact.{admin,security,abuse,general,dpo}.email` | Email address | Empty except derived security contact | No | Contact email for the named role. |
 | `contact.{admin,security,abuse,general}.webhooks` | Secret URL map | Empty | No | Role notification webhook URLs, stored in `secrets.yml`. |

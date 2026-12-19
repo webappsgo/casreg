@@ -8,7 +8,6 @@ under implementation.
 [![CI](https://github.com/webappsgo/casreg/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/casreg/actions/workflows/ci.yml)
 [![Releases](https://img.shields.io/github/v/release/webappsgo/casreg)](https://github.com/webappsgo/casreg/releases)
 [![License](https://img.shields.io/github/license/webappsgo/casreg)](LICENSE.md)
-[![Documentation](https://readthedocs.org/projects/webappsgo-casreg/badge/?version=latest)](https://webappsgo-casreg.readthedocs.io)
 
 ---
 

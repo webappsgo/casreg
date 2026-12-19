@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e80ad9a11a8d082a701b7dc940`.
+Current source baseline: AI.md SHA-256 `93c872e43e1c2ea603c9784d0d75bdc1f49ac756ba2b3f3f6f906340bedff0c5`.
 
 ## CRITICAL - NEVER DO
 
@@ -12,6 +12,8 @@ Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e8
 - Never weaken request validation, CSRF/XSS/SSRF defenses, authorization, or
   audit integrity.
 - Never make Tor or I2P required for ordinary server operation.
+- Never resolve trusted proxy entries from DNS; `additional` accepts IPs and
+  CIDRs only.
 
 ## CRITICAL - ALWAYS DO
 
@@ -25,5 +27,14 @@ Current source baseline: AI.md SHA-256 `13ed6aee06638392fedcb0985cb2f6b8c30ae3e8
 - Configured log compression is global; only `log.audit.compress` overrides it.
 - Legacy log-rotation compression remains global; canonical `log.compress` or
   `log.audit.compress` wins during migration.
+- `security.allowlist` entries require `cidr`, may include `description`, and
+  accept bare strings as legacy `cidr` values; invalid entries are skipped with
+  one warning.
+- Add request `actor.user_agent` to audit events only when configured and
+  non-empty; strip controls, truncate to 256 UTF-8 bytes, and omit it for system
+  actors and events without a request.
+- External-admin demotion disables but preserves the admin row, revokes its
+  sessions and `adm_` tokens, and resolves the regular-user identity without
+  creating it in the demotion transaction.
 
 For complete details, see AI.md PART 9, 10, 11, 32.

@@ -198,6 +198,34 @@ creation, moderation actions, organization and registry listings, scheduler
 controls, owner-scoped admin token management, system statistics, and cleanup.
 See [API](api.md#server-administration-api) for paths.
 
+## Server-rendered page inventory
+
+All administration pages use the configured `server.admin_path` in place of
+`administration`. Most require an administrator browser session; first-run
+`/setup` is authorized by the setup token before the primary administrator is
+created. Administrator page mutations use CSRF-protected forms; the initial
+setup-token exchange follows the setup flow. In the table, each listed suffix
+is appended to `/server/{admin_path}`; dynamic path segments are shown in
+braces.
+
+| Area | Pages |
+|---|---|
+| Dashboard and setup | Prefix itself (dashboard), `/setup`, `/maintenance`, `/info` |
+| Server configuration | `/settings`, `/database`, `/branding`, `/privacy`, `/updates`, `/url`, `/network`, `/network/blocklists`, `/network/geoip` |
+| Web content | `/announcements`, `/footer`, `/pages`, `/pages/{about|privacy|contact|help|terms}`, `/web`, `/web/robots`, `/web/security`, `/web/well-known` |
+| TLS and overlays | `/ssl`, `/network/tor`, `/network/i2p` |
+| Security | `/security`, `/security/firewall`, `/security/settings`, `/security/ratelimit`, `/security/tokens`, `/security/blocked-ips`, `/security/allowlist`, `/security/locked-accounts`, `/security/reports`, `/security/reports/{tracking_id}`, `/security/policy`, `/security/encryption`, `/security/keypair`, `/security/thanks` |
+| External identity | `/security/auth`, `/security/auth/{oidc|ldap|saml}`, `/security/auth/{oidc|ldap|saml}/new`, `/security/auth/{oidc|ldap|saml}/{provider}` |
+| Accounts and organizations | `/admins`, `/users`, `/users/invites`, `/moderation/users`, `/moderation/users/{id}`, `/moderation/orgs`, `/moderation/orgs/{slug}`, `/moderation/orgs/new`, `/moderation/orgs/invites`, `/orgs`, `/orgs/registries` |
+| Administrator self-service | `/{username}/profile`, `/{username}/profile/security`, `/{username}/profile/security/totp/setup`, `/{username}/profile/security/passkey/setup`, `/{username}/preferences`, `/{username}/notifications`, `/{username}/notifications/preferences` |
+| Operations | `/email`, `/email/templates`, `/email/templates/{name}`, `/scheduler`, `/scheduler/{id}`, `/backup`, `/storage`, `/nodes`, `/nodes/add`, `/nodes/remove`, `/nodes/settings`, `/nodes/{node}`, `/notifications`, `/compliance`, `/tracking`, `/stats`, `/metrics`, `/logs`, `/logs/{type}`, `/logs/audit`, `/logs/security/fail2ban` |
+
+The listed suffixes are registered in the application page registry. Optional
+organization and user pages follow their feature predicates; the server page
+registry applies those predicates to the public Help, Preferences, and sitemap
+inventories. Some form actions and downloads have their own routes but do not
+render a separate page; their contracts are in the [API reference](api.md).
+
 The Metrics page at `/server/{admin_path}/metrics` controls endpoint aliases,
 system/runtime collection, and the firewalled unauthenticated escape hatch.
 In Cluster Mode, these shared settings are stored in `srv_config` and

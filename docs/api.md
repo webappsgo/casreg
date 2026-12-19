@@ -118,6 +118,26 @@ and confirmation flow; only the confirmation sends or stores a report.
 Security report status links are token-gated one-shot daily reads and have no
 API mirror.
 
+## Account and support browser pages
+
+These page families complement the public information pages above. Mutating
+browser actions use CSRF-protected forms; API equivalents and exceptions are
+documented in the account, organization, and support sections below.
+
+| Page family | Routes |
+|---|---|
+| Authentication | `/server/auth/login`, `/server/auth/passkey`, `/server/auth/2fa`, `/server/auth/register`, `/server/auth/password/forgot`, `/server/auth/password/reset/{token}`, `/server/auth/password/change-required`, `/server/auth/username/forgot`, `/server/auth/verify/{token}`, `/server/auth/activate/{token}`, `/server/auth/invite/{user|server}/{token}`, `/server/auth/external/username` |
+| User account | `/users`, `/users/settings`, `/users/settings/{privacy|appearance|notifications}`, `/users/settings/email`, `/users/tokens`, `/users/notifications`, `/users/security`, `/users/security/{password|sessions|2fa|recovery|passkeys}` |
+| User data and consent | `/users/data/export`, `/users/data/export/{id}`, `/users/data/requests/{request_id}`, `/users/data/requests/{request_id}/status`, `/users/consents` |
+| Organizations (when enabled) | `/orgs`, `/orgs/new`, `/orgs/{slug}`, `/orgs/{slug}/{settings|members|members/invite|tokens|email|security|security/sessions|security/audit|security/audit/export}`, `/orgs/invite/accept/{token}`, `/orgs/{slug}/email/verify/{token}` |
+| Support | `/support/docs`, `/support/docs/{id}`, `/support/verify`, `/support/tickets`, `/support/tickets/{id}` |
+| Server documentation | `/server/docs`, `/server/docs/{id}`, `/server/help/mcp` |
+| Guest preferences | `/server/preferences`, `/server/preferences/sync` |
+
+Organization and account page routes are feature-gated where required. Form
+actions, WebSocket upgrades, and downloads may have separate routes but do not
+render another page.
+
 The About, Terms, and Help JSON responses use the standard public-page
 envelope with `title`, `content` (Markdown), and `format` (`markdown`). Privacy
 uses a structured policy object instead: `summary`, `cookies`, `data`,
@@ -191,8 +211,10 @@ enabled. `features.cache.fallback` is true only when an
 external Redis backend is configured, its counter operations fail, and the
 local rate-limit counters successfully serve requests; a failed health probe by
 itself does not report an active fallback. Those fallback counters are
-in-memory only: they start empty and reset when the process restarts; the
-fallback does not load or flush the `rate_limits` table in `server.db`.
+held in memory and flushed to `rate_limits` in `server.db` every 30 seconds and
+on shutdown, then restored at startup. When Redis is unavailable, each process
+uses the locally restored counters; a crash can lose up to 30 seconds of
+requests, and this fallback is not shared across instances.
 The direct `/healthz` alias is disabled by default and can be enabled with
 `server.healthz.root.enabled: true`; it maps to the same handler without a
 redirect.
@@ -872,6 +894,26 @@ Additional registered routes include:
 | GET, PATCH | `/security/settings`, `/security/ratelimit`, `/security/auth` | Read or update server security, rate-limit, and authentication settings. The authentication-provider routes above support provider creation, updates, deletion, connection tests, SAML metadata, and certificate actions. |
 | GET, POST, PATCH, DELETE | `/moderation/orgs[/{slug}]`, `/moderation/orgs/invites[/{invite_id}]` | Manage organizations and organization-creation invitations when organizations are enabled. |
 | GET, PATCH | `/{username}/preferences` | Read or update the signed-in administrator's display preferences. |
+
+For route discovery, the mounted server administration API is grouped by these
+path families. Every path below is relative to
+`/api/{version}/server/{admin_path}`; methods and contract details are in the
+route descriptions above and in [Administration](admin.md).
+
+| Area | Registered path families |
+|---|---|
+| Server state | `/info`, `/status`, `/stats`, `/storage`, `/settings`, `/network`, `/url/settings`, `/metrics` |
+| Accounts and roles | `/admins[/{username}]`, `/admins/invites[/{id}]`, `/users`, `/users/invites[/{id}]`, `/roles[/{id}]`, `/moderation/users/{id}`, `/moderation/orgs[/{slug}]`, `/moderation/orgs/invites` |
+| Cluster and replication | `/nodes`, `/nodes/{node}`, `/nodes/settings`, `/nodes/tokens`, `/nodes/join`, `/nodes/leave`, `/nodes/api-key`, `/replication-rules[/{id}]`, `/global-images/{image}/promotions` |
+| Security and identity | `/security/settings`, `/security/ratelimit`, `/security/auth`, `/security/auth/{oidc|ldap|saml}/providers[/{provider}]`, `/security/blocked-ips[/{ip}]`, `/security/allowlist[/{id}]`, `/security/locked-accounts`, `/security/reports[/{tracking_id}]`, `/security/tokens`, `/security/policy` |
+| Configuration and public content | `/branding`, `/ssl`, `/ssl/dns-credentials`, `/ssl/renew`, `/network/tor`, `/network/i2p`, `/web`, `/web/robots`, `/web/security`, `/web/well-known`, `/announcements`, `/footer`, `/pages[/{page}]` |
+| Operations | `/email`, `/email/templates[/{name}]`, `/scheduler[/{id}]`, `/backup[/{id}]`, `/storage/garbage-collections`, `/compliance`, `/compliance/breaches[/{breach_id}]`, `/logs[/{type}]`, `/webhooks[/{id}]`, `/updates`, `/restart` |
+| Administrator self-service | `/{admin_username}/profile`, `/{admin_username}/profile/security`, `/{admin_username}/profile/token`, `/{admin_username}/preferences`, `/{admin_username}/profile/security/sessions` |
+
+User-facing account and support APIs are under `/api/{version}/users` and
+`/api/{version}/support`; organization management APIs are under
+`/api/{version}/orgs/{slug}`. Those route tables are in their respective
+sections rather than under the server administration prefix.
 
 `POST /backup/restore` accepts `backup_file`, `confirm: "RESTORE"`, and
 `password` when the archive is encrypted. Encrypted restores also require a
