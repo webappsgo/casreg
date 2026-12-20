@@ -1189,7 +1189,8 @@ required verification are complete.
   disables HTTP cache reuse and checks for a new worker on load, tab visibility,
   reconnection, and hourly while open; an already waiting worker activates on
   page load, and `/sw.js` always returns the current body with
-  `Cache-Control: no-store`, including conditional requests. Registration now
+  `Cache-Control: no-cache` and a build-stamp ETag, including conditional
+  requests. Registration now
   runs only in an installed app or an explicitly required worker page; ordinary
   tabs unregister leftovers and remove `casreg-` caches. Browser coverage
   simulates installed display mode and verifies leftover-worker removal. The
