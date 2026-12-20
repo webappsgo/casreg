@@ -455,7 +455,16 @@ required verification are complete.
   ownership, table prefixes, cluster modes, and full end-to-end remote database
   verification remain incomplete. The migration regression now round-trips
   2040 and year-9999 epoch/timestamp values on SQLite, PostgreSQL, MySQL, and
-  SQL Server; libSQL migration verification remains open. The ownership audit
+  SQL Server; libSQL migration verification remains open. `RunMigrations` still
+  uses combined `AutoMigrate` passes and interleaved data migrations instead of
+  the required create-tables, add-columns, data-migrations, then indexes/views/
+  triggers phases. Add previous-release schema fixtures, repeat-run coverage,
+  and empty-installation/upgrade startup-order tests before changing migration
+  order. Permitted SQLite/libSQL table rebuilds also need verified
+  pre-migration snapshots: local SQLite `VACUUM INTO` files with seven-day
+  cleanup, and libSQL copies named with a UTC timestamp and exact-suffix
+  seven-day cleanup. Existing code has no rebuild snapshot or retention path.
+  The ownership audit
   also found table-name mismatches against PART 10 (`server_admins` vs
   `admins`, `audit_logs` vs `audit_log`, `backup_records` vs `backups`, a
   separate admin-token table instead of the unified `tokens` table, and
@@ -1179,9 +1188,15 @@ required verification are complete.
   `SKIP_WAITING` message and `controllerchange` reload path. Worker registration
   disables HTTP cache reuse and checks for a new worker on load, tab visibility,
   reconnection, and hourly while open; an already waiting worker activates on
-  page load, and `/sw.js` is sent with `Cache-Control: no-store`. A real stale
-  worker install/handover, offline recovery, and full server-restart backoff
-  behavior still need browser verification.
+  page load, and `/sw.js` always returns the current body with
+  `Cache-Control: no-store`, including conditional requests. Registration now
+  runs only in an installed app or an explicitly required worker page; ordinary
+  tabs unregister leftovers and remove `casreg-` caches. Browser coverage
+  simulates installed display mode and verifies leftover-worker removal. The
+  required browser scenario that installs a previous-build worker and cache,
+  verifies takeover across two page loads, and recovers after a 10-second
+  network outage remains unimplemented, as does full server-restart backoff
+  verification.
 
 - [ ] Complete the support system defined in IDEA.md and SPEC.md. Ticket
   records persist tags, bot metadata, resolution, work time, reopen history,
