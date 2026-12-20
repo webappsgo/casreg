@@ -1176,9 +1176,12 @@ required verification are complete.
   offline navigation fallback, offline/reconnected indicators, 50 MiB quota
   trimming and stale-entry expiry; build-stamp cookies are tested for clearnet,
   Tor, and I2P semantics. A browser regression now verifies the accepted-update
-  `SKIP_WAITING` message and `controllerchange` reload path. A real
-  updated worker install/handover and full server-restart backoff behavior still
-  need browser verification.
+  `SKIP_WAITING` message and `controllerchange` reload path. Worker registration
+  disables HTTP cache reuse and checks for a new worker on load, tab visibility,
+  reconnection, and hourly while open; an already waiting worker activates on
+  page load, and `/sw.js` is sent with `Cache-Control: no-store`. A real stale
+  worker install/handover, offline recovery, and full server-restart backoff
+  behavior still need browser verification.
 
 - [ ] Complete the support system defined in IDEA.md and SPEC.md. Ticket
   records persist tags, bot metadata, resolution, work time, reopen history,
