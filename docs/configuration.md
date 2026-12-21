@@ -966,7 +966,7 @@ server:
 | `security.blocklists.reject_message` | String | Empty | No | Optional translated forbidden-message override. |
 | `security.blocklists.log_blocked` | Boolean | `true` | No | Logs blocked requests. |
 | `security.blocklists.extra_sources` | Source list | Empty | No | Additional operator-managed IP/domain list sources. |
-| `security.blocklists.extra_sources[].id` | String | Required | No | Unique lowercase source identifier. |
+| `security.blocklists.extra_sources[].id` | String | Required | No | Unique lowercase source identifier. IDs that normalize to the same snake_case health check key (for example, `custom-feed` and `custom_feed`) are rejected. |
 | `security.blocklists.extra_sources[].type` | Enum string | Required | No | Source content type: `ip` or `domain`. |
 | `security.blocklists.extra_sources[].url` | HTTPS URL | Required | No | Source download URL. |
 | `security.blocklists.extra_sources[].format` | Enum string | `auto` | No | Line format: `auto`, `plain`, `cidr`, or `hosts`. |

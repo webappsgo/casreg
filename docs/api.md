@@ -200,11 +200,12 @@ Health JSON reports configured application mode, persisted lifetime request
 totals, a rolling 24-hour count, and the number of in-flight requests. Health
 and metrics scrapes do not contribute to request totals. Totals are flushed to
 the database every 30 seconds and during graceful shutdown. Cached probes
-cover the database, configured Redis, disk write/free space, and scheduler
-heartbeat. During startup database failures, health reports maintenance mode,
+cover the database, configured Redis, disk write/free space, OCI storage
+availability, and scheduler heartbeat. During startup database failures, health reports maintenance mode,
 recovery attempts and the retry schedule while initialization is retried.
 Blocklist and GeoIP manager checks are published when those datasets are
-active. The cached health response also reports cluster connectivity and
+enabled, including a degraded check when a manager cannot initialize. The
+cached health response also reports cluster connectivity and
 primary state, Tor and I2P feature state, and pending-restart reasons. Tor and
 I2P hostnames are included only when their respective exposure settings are
 enabled. `features.cache.fallback` is true only when an
@@ -523,6 +524,11 @@ filtered profile fields and member count; its members endpoint omits private
 account fields and hides private user profiles unless the user enabled
 organization visibility. Public organization pages list public registries and
 up to six public repositories per registry, ordered by pull count.
+Owners and admins also see up to 20 current organization notices from their
+own inbox on the profile page; members and anonymous visitors do not. Security
+notices for organization settings, notification email changes, and ownership
+transfers cannot be disabled. They appear in manager inboxes and use the
+configured owner or verified organization email when SMTP is enabled.
 
 ### Notifications
 

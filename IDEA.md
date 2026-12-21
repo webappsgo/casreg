@@ -207,7 +207,7 @@ paired versioned API contract where one exists.
 | `/orgs` | `POST` | Create an organization | `/api/{api_version}/orgs` |
 | `/orgs/new` | `GET` | Render the organization creation form | `/api/{api_version}/orgs` |
 | `/orgs/new` | `HEAD` | Organization creation page metadata | `/api/{api_version}/orgs` |
-| `/orgs/{slug}` | `GET` | View an organization profile | `/api/{api_version}/orgs/{slug}` |
+| `/orgs/{slug}` | `GET` | View an organization profile; owners and admins also see up to 20 current organization notices from their own inbox | `/api/{api_version}/orgs/{slug}` |
 | `/orgs/{slug}` | `HEAD` | Organization profile metadata | `/api/{api_version}/orgs/{slug}` |
 | `/orgs/{slug}/settings` | `GET` | View organization settings | `/api/{api_version}/orgs/{slug}/settings` |
 | `/orgs/{slug}/settings` | `HEAD` | Organization settings metadata | `/api/{api_version}/orgs/{slug}/settings` |

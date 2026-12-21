@@ -151,7 +151,8 @@ findings are fixed and committed.
   coverage, header/drawer selectors, bare chrome-element selectors, and exact
   ordered Help/Preferences hub lists with help JSON parity. The browser crawl
   checks same-origin link responses, install wording, hub breadcrumb
-  destinations, and horizontal overflow at 320px; the full E2E suite passes.
+  destinations, and horizontal overflow at 320px. The unfiltered standalone
+  `tests/e2e.sh` suite now passes with the complete browser route crawl.
   The page-template test still iterates template filenames rather than
   exercising every registered page route and asserting a 200 HTML response.
   Disabled-feature 404s, authenticated/session variants, and the full viewport
@@ -165,8 +166,9 @@ findings are fixed and committed.
   direction. User and admin notification history pages, owner-scoped actions,
   separate notification storage, header summaries, admin online-session
   usernames, per-account preference APIs/pages, and owner-scoped notification
-  WebSockets are implemented; the latest full Go test gate and standalone
-  browser suite passed, including notification refresh and reconnect behavior.
+  WebSockets are implemented; the latest full Go test gate passed. Focused
+  browser checks cover notification refresh and reconnect behavior, and the
+  latest unfiltered integrated `tests/e2e.sh` run passed.
   Notification event producer policy integration and broad translation
   coverage remain open.
   The shared i18n package now embeds six locale catalogs, validates

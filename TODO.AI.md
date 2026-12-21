@@ -109,7 +109,9 @@ required verification are complete.
   supervised hosts precedence over application-container markers. Manual
   Windows daemon mode warns and stays foreground. Unit tests cover the PID,
   warning and runit/s6 contracts; cross-platform build and end-to-end daemon
-  verification remain open. Unix host PID files now use
+  verification remain open. A subprocess test now exercises the Unix daemon
+  re-exec marker, child PID report, and parent-reported PID match. Unix host
+  PID files now use
   the current executable identity, remove stale entries without deleting a
   replacement, enforce directory modes, and are removed only by their owner;
   lifecycle/status and directory-mode tests pass. A stale or missing Unix PID
@@ -201,6 +203,8 @@ required verification are complete.
   the existing handlers. CSRF, contact, MCP, and WebSocket own-origin checks no
   longer trust request `Host`; they use configured, learned, overlay, or local
   node identities, and wildcard CORS never establishes own-origin trust.
+  Preferences and consent redirects now compare absolute Referer origins with
+  the shared resolver, so an untrusted request Host cannot validate itself.
   Contact-form link and Reported URL host validation now uses the shared
   request-aware origin resolver plus configured DOMAIN and served overlay hosts;
   attacker-controlled Host headers cannot authorize links. Focused regression
@@ -260,10 +264,16 @@ required verification are complete.
   reference-only `server.fqdn` as the host. Automated cluster join now uses
   the shared startup URL resolver for its hostname instead of the reference-only
   `server.fqdn`; a regression test covers a stale configured FQDN. Contact API
-  `security_url` now uses the request-aware page URL builder. A focused source
-  scan found no remaining independent origin construction in autodiscovery,
-  contact, security, DPO, MCP-help, and invite helpers; broader URL caller
-  review remains open. Security report acknowledgment URLs now require an
+  `security_url` now uses the request-aware page URL builder. A broader source
+  scan classified remaining URL construction in the app, handler, and
+  middleware packages: autodiscovery, contact, security, DPO, MCP-help, and
+  invite helpers use the shared resolver; redirects use its resolved host while
+  forcing HTTPS; local health probes, overlay links, and cluster/node health
+  checks follow their separate contracts. CORS's `fqdn` keyword now also
+  honors trusted `Front-End-Https: on` when resolving its request origin; a
+  middleware regression test verifies both trusted-header acceptance and
+  untrusted-header rejection. Multi-node resolver integration coverage remains
+  open. Security report acknowledgment URLs now require an
   absolute resolved origin; SMTP acknowledgments are skipped and one warning
   is logged when no safe origin is available.
   The URL Detection defaults, YAML loading, validation, and effective-source
@@ -499,7 +509,7 @@ required verification are complete.
   max-merged and dual-read/written during the rolling table migration.
   Regression coverage was added for fresh remote schema and legacy coexistence;
   the focused `src/model` and `src/server/metrics` test packages pass through
-  the required gate. The full `make test` gate passed on 2026-12-18, including
+  the required gate. The full `make test` gate passed on 2026-12-21, including
   API snapshot and drift checks, lint, vulnerability scan, coverage tests,
   binary builds, and health checks;
   live remote-database and multi-node cluster integration verification remains
@@ -749,9 +759,15 @@ required verification are complete.
   cached live probes, disk must check free space, optional feature/check states
   must come from their managers. `src/app` now wires a cached provider, primes
   it before serving, and refreshes it every 30 seconds. It probes the database,
-  configured Redis, disk write/free space, and scheduler heartbeat; rate
-  limiting is always mounted and has no `enabled` setting, as required by
-  PART 15. Database and disk failures are unhealthy, while cache and scheduler
+  configured Redis, disk write/free space, and scheduler heartbeat; database
+  health still probes one GORM handle instead of separate read and write
+  handles. The no-Redis path now probes the in-process rate-limit cache and
+  removes its temporary entry; the Redis probe fails when `SET`, `GET`, or
+  cleanup `DEL` fails. Rate limiting is
+  always mounted and has no `enabled` setting, as required by
+  PART 15. An active TLS listener now registers a noncritical certificate check
+  that degrades for a missing or expired certificate, with labels in all
+  shipped locales. Database and disk failures are unhealthy, while cache and scheduler
   failures are degraded. Cache fallback is reported only while an external
   cache is configured and the rate limiter confirms local counters are serving; a
   successful cache probe ends fallback mode and resets its one-warning-per-
@@ -785,9 +801,15 @@ required verification are complete.
   Disabling either setting now omits organization pages, API routes, OpenAPI
   operations, and GraphQL fields; the shared vanity route also stops resolving
   organizations.
-  Remaining gaps include complete cluster-manager health state,
-  config-restart/maintenance managers, and the dynamic dataset/dependency-check
-  registry. Request counts persist in the database with 30-second and shutdown
+  Runtime maintenance state now appears in the regular cached health snapshot,
+  including its safe reason/message, UTC start time, and explicit retry state;
+  shutdown state keeps precedence. Remaining gaps include a cluster health
+  manager (health currently queries cluster rows directly), config-restart
+  manager integration, and a load-time dynamic dataset/dependency registry
+  (GeoIP, blocklists, and TLS are still enumerated in the health runtime).
+  Blocklist health keys now normalize IDs
+  to snake_case, and configuration rejects IDs that would collide after that
+  normalization. Request counts persist in the database with 30-second and shutdown
   flushes, restore on startup, retain rolling hourly buckets, exclude health/
   metrics scrapes, count in-flight requests, and report configured mode. The
   health statistics collector now provides ordered, validated project-counter
@@ -797,7 +819,13 @@ required verification are complete.
   organization counters are registered only when their features are enabled,
   and support-ticket counts only when support is enabled. Counter labels are
   translated in all six locales. Broader dataset/dependency checks and
-  additional feature counters still remain open.
+  additional feature counters still remain open. Cluster health now requires a
+  local heartbeat newer than 90 seconds and reports degraded when any peer is
+  not healthy. Enabled blocklist sources remain visible as degraded when their
+  manager fails to initialize. Read-only OCI storage availability is now
+  published as a critical health check, with its label translated in all six
+  locales. Storage integration coverage and broader dependency checks remain
+  open.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
@@ -1059,15 +1087,6 @@ required verification are complete.
   documented access variables; focused tests cover both paths and no-write
   behavior. Full route-drift, page, and browser coverage for logs settings,
   exports, Fail2ban and format preview remains incomplete.
-- [ ] Complete browser verification for the implemented database settings
-  page and actions: `GET /server/{admin_path}/database`, `POST
-  /server/{admin_path}/database`, `POST /server/{admin_path}/database/test`,
-  `PUT /api/{api_version}/server/{admin_path}/settings/database`, and
-  `POST /api/{api_version}/server/{admin_path}/settings/database/test`. These
-  routes validate settings, keep password and token write-only, test without
-  saving, persist credentials to `secrets.yml`, audit changed key names, and
-  require restart before the connection changes. Unit tests, route inventory,
-  PageRegistry metadata, and operator documentation are present.
 - [ ] Implement IDEA's OCI, Incus REST, simplestreams, discovery, pull-through,
   push/pull/copy, scanning, signatures/SBOM/provenance, replication, SSO,
   analytics, webhooks, and supply-chain behavior. OCI manifest deletion now
@@ -1099,11 +1118,16 @@ required verification are complete.
   removals and departures, role changes, and token creation, revocation, and
   rotation. They honor event preferences, select the owner or verified
   organization address with owner fallback, store user inbox notices, and send
-  email only when SMTP is enabled. Remaining work: render notices in the
-  organization dashboard when SMTP is unavailable, implement the OFF-by-default
-  weekly activity digest, add security notices that cannot be disabled, and
-  verify all event paths and recipient/preference cases. Billing notices remain
-  disabled because IDEA.md does not define organization billing.
+  email only when SMTP is enabled. The organization profile now renders up to
+  20 current manager notices when SMTP is unavailable; the test verifies
+  owner/admin visibility and excludes member, cross-organization, and unrelated
+  notices. The handler and app package checks pass. Remaining work: implement the
+  OFF-by-default weekly activity digest, add notices for suspicious activity,
+  and verify all event paths and recipient/preference cases. Organization
+  settings changes, notification email changes, and ownership transfers now
+  create preference-independent warning notices for owners and admins; SMTP
+  sends use the configured owner/verified organization recipient. Billing
+  notices remain disabled because IDEA.md does not define organization billing.
 
 - [ ] Enforce the current external identity uniqueness and trusted proxy
   contracts. Admin and user models now represent external IDs as nullable
@@ -1113,9 +1137,10 @@ required verification are complete.
   ambiguous pairs, and provider group removal disables but retains the admin,
   revokes all its sessions and API tokens, audits `admin.demoted`, then follows
   the existing-user or first-login flow; matching groups can re-enable the
-  retained row. The migration still targets canonical `admins` while current
-  model routing uses `server_admins`, so admin uniqueness and adoption are not
-  complete. `proxy.trusted` config,
+  retained row. The migration now handles canonical `admins` and the current
+  `server_admins` table, with focused coverage for the latter. Canonical admin
+  table adoption and uniqueness after the PART 10 ownership migration remain
+  incomplete. `proxy.trusted` config,
   settings form, and API now share IP/CIDR
   parsing that rejects DNS names; the form submits the required
   `proxy.trusted` and `proxy.ip_header` fields, while the API retains its
@@ -1193,11 +1218,13 @@ required verification are complete.
   requests. Registration now
   runs only in an installed app or an explicitly required worker page; ordinary
   tabs unregister leftovers and remove `casreg-` caches. Browser coverage
-  simulates installed display mode and verifies leftover-worker removal. The
-  required browser scenario that installs a previous-build worker and cache,
-  verifies takeover across two page loads, and recovers after a 10-second
-  network outage remains unimplemented, as does full server-restart backoff
-  verification.
+  simulates installed display mode and verifies leftover-worker removal. A
+  focused installed-app browser test now verifies worker control, a 10-second
+  network outage, and recovery without a reload. A browser test now serves a
+  previous-stamp worker, waits for its cache and the current worker to reach the
+  waiting state, then checks current HTML and app.js stamps plus stale-cache
+  cleanup over two page loads. The focused E2E subtest passes; full browser E2E
+  and server-restart backoff verification remain open.
 
 - [ ] Complete the support system defined in IDEA.md and SPEC.md. Ticket
   records persist tags, bot metadata, resolution, work time, reopen history,
@@ -1347,21 +1374,22 @@ required verification are complete.
   width. The audit parser also stopped repeating its event field as structured
   metadata. The focused audit page and handler regression tests pass, the full
   `src/handler` package test passes, and `golangci-lint run ./src/handler`
-  reports zero issues. The interrupted full run did not observe the host's PWA shutdown marker and
-  failed its offline-navigation check; a filtered PWA run passes, but the
-  integrated full browser run still needs a successful result.
+  reports zero issues. The unfiltered standalone `tests/e2e.sh` suite now
+  passes, including its PWA recovery and offline-navigation checks.
   `E2E_BROWSER_PHASE=owner-pages` now passes its owner-page
   layout sweep and verifies session-revoke popover anchoring, the no-anchor
   fallback, Escape and outside dismissal, and focus restoration. The complete
-  browser suite still needs a successful rerun, and the remaining container
+  registered-page theme and responsive layout crawl now passes, including the
+  GraphiQL and Swagger pages at 320 px. The complete browser suite still needs
+  a successful rerun, and the remaining container
   integration contracts need broader verification. The browser tier also verifies
   notification history refresh on WebSocket open, once per notification, no
   polling during disconnect, and one refresh after reconnect; the
   `EvalAwaitPromise` option is required for its async result. The isolated
   browser gate passes; its startup assertion now checks the console banner
   separately from structured application logs, and startup-complete log calls
-  follow the banner. The standalone `./tests/e2e.sh` suite has not been verified
-  in this current alignment pass; Makefile switches that tried to run E2E from
+  follow the banner. The standalone `./tests/e2e.sh` suite passes in this
+  current alignment pass; Makefile switches that tried to run E2E from
   `make test` have been removed to match PART 29. Remaining container integration scripts and broader Incus
   lifecycle coverage are incomplete. A registration link shown while
   registration was disabled was fixed. Broader required lifecycle contracts
@@ -1405,24 +1433,31 @@ required verification are complete.
   component state/size matrix in dark/light and LTR/RTL frames, and page
   conformance tests render those frames; browser visual/layout review remains.
 - [ ] After the remaining implementation, rerun the full local verification
-  matrix, push from `main`, and fix every real provider CI failure. The latest
-  `make test`, `make build`, and `make release` passed. Release output contains
+  matrix, push from `main`, and fix every real provider CI failure. On
+  2026-12-21, `make test`, `make build`, and `make release` passed. Release
+  output contains
   all eight server and eight CLI platform binaries; both checksum manifests
   validate. The full standalone Incus suite passed for systemd and OpenRC.
   The strict MkDocs build and earlier standalone SSR, no-JavaScript, and
   browser E2E suite passed. In the current alignment pass,
-  `make test DOCKER_TIMEOUT=600 DOCKER_CPUS=4` passed API snapshot, vet,
+  `make test DOCKER_TIMEOUT=7200 DOCKER_CPUS=4` passed API snapshot, vet,
   staticcheck, golangci-lint, ShellCheck, `shfmt`, govulncheck (zero
   vulnerabilities reachable from this code), the full Go package test suite,
   the aggregate 60% coverage gate, both binary builds, and server/CLI checks.
-  Handler package coverage is 59.4%. The current full browser route crawl is
-  still unverified because its bounded run timed out while Chromium was active.
+  Handler package coverage is 59.4%. The current integrated E2E suite passed
+  with SSR, no-JavaScript, browser route-crawl, authentication, owner/admin,
+  PWA, and database settings API checks.
   Final verification after remaining implementation, provider CI, and
   remaining route/endpoint coverage work still requires completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
-  failures after the required push. External provider credentials/runners may
-  need configuration before their workflows can pass. The configured Read the
-  Docs URL currently returns 404; GitHub Pages is not enabled and repository
+  failures after the required push. Stable and beta release workflows now
+  validate the current strict SemVer/timestamp tag forms across providers;
+  stable manual dispatch uses the selected existing tag ref and has no tag
+  input. Release artifact retention is explicit. YAML parsing, `act --list`
+  for CI/release/beta/devel/Docker/AIO, the cross-platform build, and release
+  checksum verification pass. External provider credentials/runners may need
+  configuration before their workflows can pass. The configured Read the Docs
+  URL currently returns 404; GitHub Pages is not enabled and repository
   variable `DOCS_PAGES` is absent. Documentation hosting is an owner follow-up.
 
 ## Medium (P2)
@@ -1496,11 +1531,6 @@ required verification are complete.
   shared page shells, both skip links, and their navigation targets. Mutating
   header actions are suppressed on maintenance views as required by the
   matching PART 5 and PART 16 maintenance-shell contracts.
-- [ ] Align the notification-center JavaScript with the finalized PART 16
-  contract. The IDEA now declares the project-specific WebSocket feature, and
-  the client refreshes rendered history once when a socket connects or
-  reconnects and on notification events; it no longer polls while disconnected.
-  Add browser coverage for live updates and the no-polling reconnect behavior.
 - [ ] Complete remaining MkDocs pages, installation and operator guidance,
   translation guidance, and docs coverage for implemented APIs and pages. The
   Configuration page now has its required heading, and both MkDocs theme
