@@ -927,14 +927,17 @@ required verification are complete.
   as a critical dependency probe and participates in cached health refreshes;
   its label is translated in all six locales. Storage integration coverage and
   broader dependency checks remain open.
-- [ ] Finish the AI.md sitemap contract: honor `seo.sitemap.max_urls` and
-  `include_images`, include every eligible public resource while excluding
-  robots-denied paths, and return one safe warning plus `503` when no origin
-  resolves. The sitemap now emits an index above 50,000 URLs, serves numeric
+- [ ] Finish the AI.md sitemap contract: image entries currently use the
+  configured OpenGraph image, but each page's actual images still need to be
+  included; include every eligible public resource while excluding
+  robots-denied paths. Sitemap and feeds now return `503` with one safe warning
+  when no origin resolves, and `robots.txt` omits its sitemap line. The sitemap
+  emits an index above 50,000 URLs, serves numeric
   child files through the route registry, limits each child to 50,000 URLs,
   and returns `404` for children when unsplit or out of range. Configurable
-  limits, image entries, public profile/organization URLs, robots-policy
-  filtering, and full split-size boundary coverage remain open.
+  `seo.sitemap.max_urls`, numeric child files, and per-child URL limits are
+  implemented. Public profile/organization URLs, robots-policy filtering, and
+  full split-size boundary coverage remain open.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
