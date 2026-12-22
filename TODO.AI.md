@@ -199,7 +199,9 @@ required verification are complete.
   Public page BuildURL now falls back to the spec-required bare request path
   when no origin resolves, without adding `server.baseurl`; with a resolved
   origin it applies the configured base path and resolves forwarded
-  host/proto/port and prefix headers only from trusted peers. The standalone
+  host/proto/port and prefix headers only from trusted peers. `/server` now
+  redirects through the same request-aware builder, preserving a configured or
+  trusted forwarded base path. The standalone
   maintenance renderer now loads the shared theme-icon partial required by
   the public header. Trusted proxy
   hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
@@ -936,8 +938,11 @@ required verification are complete.
   child files through the route registry, limits each child to 50,000 URLs,
   and returns `404` for children when unsplit or out of range. Configurable
   `seo.sitemap.max_urls`, numeric child files, and per-child URL limits are
-  implemented. Public profile/organization URLs, robots-policy filtering, and
-  full split-size boundary coverage remain open.
+  implemented. Route and public image URLs now follow the configured robots
+  rules, with the most specific matching rule winning and `Allow` winning a
+  tie. Accurate child counts after filtering, public profile/organization
+  URLs, and full split-size boundary coverage remain open. Empty Atom feeds
+  use the generation timestamp; empty RSS feeds omit `lastBuildDate`.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
@@ -1226,14 +1231,13 @@ required verification are complete.
 
 ## High (P1)
 
-- [ ] Resolve the current AI.md hash-algorithm conflict before changing
-  Gravatar or TOTP behavior. PART 11 forbids MD5 and SHA-1 except for two
-  OpenPGP identifiers, while PART 34's Gravatar example and user-avatar
-  requirements explicitly require MD5 email hashes. The current TOTP code
-  follows RFC 6238's SHA-1 algorithm, and stored TOTP rows do not record an
-  algorithm; changing it would invalidate active authenticators. Resolve the
-  hash rule against these product contracts and existing credentials before
-  changing either behavior.
+- [ ] Migrate enrolled TOTP credentials safely to a SHA-256-based RFC 6238
+  algorithm before removing the legacy SHA-1 behavior. PART 11 bans SHA-1 for
+  new use, and PART 34 requires TOTP but does not prescribe SHA-1. Existing
+  TOTP rows do not record an algorithm, so switching directly would invalidate
+  active authenticators. Keep the explicitly specified Gravatar MD5 behavior:
+  PART 34 gives that exact implementation, making it a feature-specific
+  exception to PART 11's general hash rule.
 
 - [ ] Implement the current PART 9 HTTP retry and PART 11 response-time
   contracts. The CLI's configured retry count and delay now drive bounded
