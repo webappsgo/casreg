@@ -142,7 +142,7 @@ protected token file for one-run automation.
 
 `--config FILE` selects a YAML client profile. Relative profile names resolve
 under the client configuration directory. Output can be selected with
-`--output json|table|plain`; `--limit`, `--user`, `--type`, `--os`, and
+`--format json|table|plain`; `--limit`, `--user`, `--type`, `--os`, and
 `--architecture` filter supported list/search requests. `--debug` and `--color`
 configure diagnostics and display. `--lang` selects the locale sent in the
 `Accept-Language` header on API requests, with fallback to `defaults.lang`,

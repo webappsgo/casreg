@@ -7,6 +7,13 @@ findings are fixed and committed.
 
 ## Pass 1: Security
 
+- [x] Clearnet IP blocks and breach detection treated Tor's shared loopback
+  address as a client IP. A Tor login could trigger an automatic block that
+  affected clearnet loopback traffic, and a pre-existing block could reject
+  onion requests. IP security, breach detection, and blocklist middleware now
+  skip Tor requests while account-level authentication controls remain active.
+  Regression tests cover block bypass and breach-counter suppression. Keep
+  until commit.
 - [ ] Multi-user access: PART 34/35 require user and organization ownership,
   scoped visibility, and additive registry/repository grants. User and
   administrator Bearer-token scopes now constrain methods and route families;
@@ -151,8 +158,12 @@ findings are fixed and committed.
   coverage, header/drawer selectors, bare chrome-element selectors, and exact
   ordered Help/Preferences hub lists with help JSON parity. The browser crawl
   checks same-origin link responses, install wording, hub breadcrumb
-  destinations, and horizontal overflow at 320px. The unfiltered standalone
-  `tests/e2e.sh` suite now passes with the complete browser route crawl.
+  destinations, and horizontal overflow at 320px. The latest unfiltered
+  `tests/e2e.sh` run completed the full browser route crawl and passed after a
+  race in the notification WebSocket unread-count assertion was fixed.
+  The registered-user login action now has a 30-second bound and a focused
+  registration/login browser phase, isolated registered-page crawl, and latest
+  complete browser suite pass.
   The page-template test still iterates template filenames rather than
   exercising every registered page route and asserting a 200 HTML response.
   Disabled-feature 404s, authenticated/session variants, and the full viewport
@@ -167,10 +178,9 @@ findings are fixed and committed.
   separate notification storage, header summaries, admin online-session
   usernames, per-account preference APIs/pages, and owner-scoped notification
   WebSockets are implemented; the latest full Go test gate passed. Focused
-  browser checks cover notification refresh and reconnect behavior, and the
-  latest unfiltered integrated `tests/e2e.sh` run passed.
-  Notification event producer policy integration and broad translation
-  coverage remain open.
+  browser checks cover notification refresh and reconnect behavior; the latest
+  full integrated `tests/e2e.sh` run passes. Notification event producer policy
+  integration and broad translation coverage remain open.
   The shared i18n package now embeds six locale catalogs, validates
   key/placeholder/plural parity and non-empty strings, resolves request
   language and supplies template helpers; translated browser strings are
@@ -228,9 +238,47 @@ findings are fixed and committed.
   quota trimming, stale-entry expiry, and build-stamp behavior. A real updated
   worker install/handover and full server-restart backoff behavior still need
   browser verification.
+- [x] Own-origin wildcard inference could count the same host twice when a
+  configured domain also appeared in learned origins, violating AI.md line
+  15860's requirement for at least two hostnames. Wildcard candidate names are
+  now deduplicated before counting, with a regression test. Keep until commit.
+- [x] Learned CORS origins were admitted by the allow-list for every explicit
+  policy, but only received credential permission when `remote` was named.
+  Credential checks now include the full additive learned-origin set, with a
+  regression test for an explicit-origin policy. Keep until commit.
+- [x] OIDC discovery and remote JWKS GETs bypassed the shared bounded retry
+  policy. The OIDC HTTP transport now uses the shared helper while retaining
+  the 10-second request deadline; a regression covers transient `503` retry.
+  The primary Docker `make test` gate passes. Keep until commit.
+- [x] Invalid high-priority trusted forwarded-prefix headers stopped URL
+  resolution instead of falling through to the next usable header or
+  configured `server.baseurl`. Prefix candidates are now validated in order;
+  regressions cover header fallback and an explicit root prefix. Keep until
+  commit.
+- [x] The previous-release admin-session fixture exposed a populated SQLite
+  table migration failure: legacy `last_active` was added as NOT NULL without
+  a default. The legacy schema now provides an epoch default before the
+  existing `created_at` backfill. The Docker `make test` gate passes with the
+  two-run upgrade fixture. Keep until commit.
+- [x] Client shell completions omitted the shared `--lang` flag required by
+  PART 8. The client completion word list now includes it, and tests assert its
+  presence in bash, zsh, fish, and PowerShell output. The Docker `make test`
+  gate passes. Keep until commit.
+- [x] The client exposed `--output`, although PART 8 reserves that name for
+  server maintenance export files and defines `--format` as the canonical
+  client output flag. Parsing, help, completions, docs, and client tests now
+  use `--format`; a regression rejects `--output`. The Docker `make test` gate
+  passes. Keep until commit.
 
 ## Pass 6: Code Flow Trace
 
+- [x] The PART 13 runtime refreshed registered dataset and dependency checks
+  every 30 seconds, although the spec caps those probes at once per 60 seconds
+  and requires immediate refresh after dataset reload. The registry now caches
+  each check for one minute and invalidates it when the callback is replaced.
+  Serialized snapshots prevent duplicate concurrent probes, and invalid check
+  results are cached too. Regressions cover cache expiry, reload, and concurrent
+  invalid results. The primary Docker `make test` gate passes. Keep until commit.
 - [ ] Health now uses cached database, Redis, disk, scheduler, cluster,
   GeoIP/blocklist, Tor, and I2P runtime checks; it also carries pending-restart
   and maintenance state. Reconcile the emitted HTML, text, and JSON contract

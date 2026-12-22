@@ -22,6 +22,14 @@ required verification are complete.
   with a `--help` hint instead of Go flag-parser duplicate output.
   Help/version requests now return before privilege detection or service-path
   preparation; focused tests cover top-level, nested, and disabled help forms.
+  Client help, version, and shell-command help now bypass pending-update
+  finalization, so informational output remains available if an update marker
+  is invalid; a regression test covers these requests and confirms normal
+  commands still finalize pending updates.
+  Top-level server, maintenance, service, and update help also place their
+  applicable Exit Codes block last, with regression coverage for block order.
+  Client top-level help now includes the documented Exit Codes block last and
+  tests verify the listed codes and final-block position.
   Public autodiscovery and bearer token-check
   routes now exist, and their safe metadata contracts are tested. CLI binary
   downloads now verify the provisioned digest, and autodiscovery publishes only
@@ -50,16 +58,27 @@ required verification are complete.
   permissions. Named-profile setup has regression coverage proving that “Set
   as default server” writes both the profile and default config, including the
   token. Full-screen TUI setup now resumes the pending CLI command after
-  connection; exact setup/error UX remains incomplete. The optional PART 33
+  connection; a blank optional token skips cached-token fallback so stale
+  credentials cannot block anonymous setup or its resumed command, and stale
+  credentials are cleared when the operator saves the new server. Regression
+  tests pass; broader client parity remains open. The optional PART 33
   agent is
   not part of this project's product scope. The server
   and client now provide built-in
   bash/zsh/fish/PowerShell completions and init commands; path resolution
   applies config-file directory values, environment values and flags in the
-  documented order before root startup provisioning. Focused precedence tests
-  cover config, environment and flag sources. Manual update check/install and branch
+  documented order before root startup provisioning. Client completions now
+  include the shared `--lang` flag, and regression checks cover all four
+  generated shell formats. The client now uses the canonical `--format` flag
+  in parser registration, help, completions and CLI documentation; tests cover
+  both accepted spellings and reject `--output`. Focused precedence tests
+  cover config, environment and flag sources, including `--address` overriding
+  both `LISTEN` and `server.address`. Manual update check/install and branch
   selection now use the channel-aware release selector, HTTPS download,
-  checksum verification, protected replacement, and re-exec. The pending
+  checksum verification, protected replacement, and re-exec. Release checks,
+  binary downloads, checksum fetches, and startup update verification now use
+  the versioned `casreg/{version}` server User-Agent; focused update tests pass.
+  The pending
   first-run setup token can now be rotated only by an elevated operator on an
   interactive TTY; its owner-only hash is atomically replaced, the config
   directory is secured, and plaintext is disclosed once. Startup removes the
@@ -205,6 +224,20 @@ required verification are complete.
   node identities, and wildcard CORS never establishes own-origin trust.
   Preferences and consent redirects now compare absolute Referer origins with
   the shared resolver, so an untrusted request Host cannot validate itself.
+  Public consent forms now include a validated same-site return path, so
+  accepting or declining consent returns to the page that displayed the form;
+  external, absolute, and traversal paths fall back safely. The auth-review and
+  focused browser checks pass with this flow, and the isolated registered-page
+  crawl passes. An earlier unfiltered browser E2E run completed on 2026-12-22
+  in 1205 seconds. A later full run completed its route and admin-page crawl
+  in about 20 minutes, then exposed a race in the WebSocket unread-count
+  assertion: the async history refresh could overwrite the live count before
+  it was sampled. The assertion now captures the count immediately after the
+  WebSocket update. The focused `remaining` phase and the subsequent complete
+  browser E2E suite pass. Remaining URL resolver gaps are documented below.
+  Forwarded base-path resolution skips malformed trusted headers and tries
+  the next header before configured `server.baseurl`; a valid `/` still
+  overrides the configured path. Regression coverage checks both fallbacks.
   Contact-form link and Reported URL host validation now uses the shared
   request-aware origin resolver plus configured DOMAIN and served overlay hosts;
   attacker-controlled Host headers cannot authorize links. Focused regression
@@ -239,7 +272,11 @@ required verification are complete.
   URL settings refresh atomically after admin saves and accepted configuration
   reloads. The Cluster Mode URL Detection form and API now persist shared keys
   through revision-checked `srv_config` writes; generated snapshots feed the
-  validated reload path. Multi-node integration coverage remains open.
+  validated reload path. A two-node shared-configuration regression now proves
+  that revision-checked public-origin and URL-learning updates reach both
+  nodes' generated configs and refresh both URL resolver snapshots. This test
+  uses a shared SQLite test database; live remote-database cluster coverage
+  remains open.
   Autodiscovery publishes configured
   and qualified learned origins. Passkey registration/authentication now
   obtain the origin from `PublicPages.BuildOrigin`. Registration verification,
@@ -269,11 +306,13 @@ required verification are complete.
   middleware packages: autodiscovery, contact, security, DPO, MCP-help, and
   invite helpers use the shared resolver; redirects use its resolved host while
   forcing HTTPS; local health probes, overlay links, and cluster/node health
-  checks follow their separate contracts. CORS's `fqdn` keyword now also
-  honors trusted `Front-End-Https: on` when resolving its request origin; a
-  middleware regression test verifies both trusted-header acceptance and
-  untrusted-header rejection. Multi-node resolver integration coverage remains
-  open. Security report acknowledgment URLs now require an
+  checks follow their separate contracts. CORS's `fqdn` keyword now uses the
+  shared `BuildOrigin` resolver in the app and MCP paths, so it follows the
+  same trusted-proxy scheme, host, port, and overlay rules as public URLs.
+  Middleware tests verify that the resolved origin controls the allow-list and
+  credentials. Learned origins now receive credential permission under every
+  explicit CORS list, even when `remote` is omitted, matching the additive
+  allow-list contract. Security report acknowledgment URLs now require an
   absolute resolved origin; SMTP acknowledgments are skipped and one warning
   is logged when no safe origin is available.
   The URL Detection defaults, YAML loading, validation, and effective-source
@@ -296,8 +335,12 @@ required verification are complete.
   in that order with duplicates removed; Tor and I2P requests still omit
   public URLs. Focused response coverage and API/integration documentation
   describe this contract. URL resolver refresh on accepted configuration
-  reload is implemented; other shared-setting routes and multi-node integration
-  coverage remain unfinished.
+  reload is implemented; the external-auth password-policy API now routes
+  cluster writes through `srv_config` and refuses local-file fallback.
+  External-auth provider updates now persist non-secret metadata in `srv_config`
+  and credentials in encrypted `srv_secrets`; focused coverage verifies both
+  stores and the no-secret-in-config invariant. Multi-node provider propagation
+  integration coverage remains unfinished.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -357,8 +400,18 @@ required verification are complete.
   notification page/API and SMTP page; SMTP passwords use `secrets.yml` or
   encrypted `srv_secrets`. URL Detection, Metrics, compliance-standard, and
   Tracking admin settings now use revision-checked shared-config writes in
-  Cluster Mode. Other admin/CLI/API shared-setting routes,
-  atomic multi-file asset rollback, and multi-node integration coverage
+  Cluster Mode. External-auth password policy and provider CRUD now write
+  revision-checked shared settings; provider credentials are separated into
+  encrypted cluster secrets, including SAML key material sealed for its
+  secrets-file representation. Backup password form writes now use encrypted
+  `srv_secrets` in Cluster Mode; the app restore path and backup
+  retention/scheduler settings still need cluster-aware shared-secret/config
+  handling. Footer form saves and Help page reset now use the revision-checked
+  shared configuration path in Cluster Mode; page reset clears the config
+  override and legacy row for privacy and terms. SSL DNS credential API and
+  form writes now update encrypted `srv_secrets` as well as local `secrets.yml`.
+  Other admin/CLI/API shared-setting
+  routes, atomic multi-file asset rollback, and multi-node integration coverage
   remain unfinished. Each node's source reconciler validates a regenerated
   `server.d/cluster.yml` through the reload candidate and publishes accepted
   settings through the router generation.
@@ -366,8 +419,10 @@ required verification are complete.
   `srv_secrets` storage now encrypts, versions and
   audits rows; startup seeds an empty table, join loads the shared snapshot, and
   a five-second poll plus secrets-file watcher propagates edits with atomic
-  comment-preserving writes. Active in-process secret reload and manual key
-  rotation remain unfinished. The loader secures or
+  comment-preserving writes. Admin operator-token rotation now updates the
+  node's `secrets.yml` and encrypted `srv_secrets` row in Cluster Mode. Active
+  in-process secret reload and other manual key rotations remain unfinished.
+  The loader secures or
   refuses unsafe source files and private directories, preserves the last
   good secrets snapshot when malformed YAML is reloaded, and logs ordered
   drop-ins plus winning
@@ -434,7 +489,8 @@ required verification are complete.
   specialized transforms, alias conflict cases, secret moves, and canonical
   runtime schema paths need coverage; TLS settings and DNS credentials use the
   top-level `ssl.*` paths with startup migration from legacy `server.ssl.*`
-  inputs. Unknown scheduler keys must remain in place and produce one warning.
+  inputs. Unknown scheduler keys must remain in place and produce one warning;
+  a config regression now checks preservation and exactly one warning.
   Read-only symlinked drop-ins are now read without changing target contents or
   permissions; writes to supplied settings and legacy migrations are refused
   or kept in memory. Remaining config gaps include required section ordering,
@@ -468,9 +524,18 @@ required verification are complete.
   SQL Server; libSQL migration verification remains open. `RunMigrations` still
   uses combined `AutoMigrate` passes and interleaved data migrations instead of
   the required create-tables, add-columns, data-migrations, then indexes/views/
-  triggers phases. Add previous-release schema fixtures, repeat-run coverage,
-  and empty-installation/upgrade startup-order tests before changing migration
-  order. Permitted SQLite/libSQL table rebuilds also need verified
+  triggers phases. Representative previous-release `users` and
+  `server_admins` fixtures now run through current migrations twice and check
+  preserved credentials and external identities, plus current columns; the user
+  fixture also checks role assignment and its index. The migration carries
+  provider sources from legacy `identity_source` columns into current `source`
+  fields before enforcing uniqueness. The server-admin fixture also checks
+  idempotent admin-session migration, retained session data, and `last_active`
+  backfill from `created_at`; `last_active` uses a temporary epoch default for
+  populated legacy SQLite tables. The full Docker `make test` gate passes with
+  these fixtures. The broader per-table fixtures and
+  empty-installation/upgrade startup-order tests remain necessary
+  before changing migration order. Permitted SQLite/libSQL table rebuilds also need verified
   pre-migration snapshots: local SQLite `VACUUM INTO` files with seven-day
   cleanup, and libSQL copies named with a UTC timestamp and exact-suffix
   seven-day cleanup. Existing code has no rebuild snapshot or retention path.
@@ -509,7 +574,7 @@ required verification are complete.
   max-merged and dual-read/written during the rolling table migration.
   Regression coverage was added for fresh remote schema and legacy coexistence;
   the focused `src/model` and `src/server/metrics` test packages pass through
-  the required gate. The full `make test` gate passed on 2026-12-21, including
+  the required gate. The full `make test` gate passed on 2026-12-22, including
   API snapshot and drift checks, lint, vulnerability scan, coverage tests,
   binary builds, and health checks;
   live remote-database and multi-node cluster integration verification remains
@@ -594,9 +659,11 @@ required verification are complete.
   shared database, deletes only the local node row, clears local cluster
   credentials, and enters maintenance until rejoin; the API and web action are
   covered by focused tests. Safe standalone database/cache reconfiguration
-  and fresh local databases are not implemented. Existing-node token
-  consumption currently occurs after bootstrap payload construction, and
-  complete handling of consumed-token retries, join-failure recovery,
+  and fresh local databases are not implemented. Existing-node join tokens are
+  now consumed atomically before bootstrap payload construction, as prescribed
+  by PART 34; a regression verifies consumption even when payload construction
+  fails, and the filtered admin-node join suite passes. Recovery for a consumed
+  token after a lost or failed join response,
   first-node remote migration, and the full cluster contract verification
   remain unfinished. Automated join detection and membership checks now avoid
   querying remote-only cluster tables on an unjoined SQLite node; self-
@@ -621,9 +688,10 @@ required verification are complete.
   uses hashed one-shot tokens, pending account state, expiry, and API/rendered
   confirmation routes; registration and invite flows explicitly persist
   inactive state until verification. When verification remains required but no
-  origin resolves, registration now returns `503` before creating an account
-  and emits the required warning; a focused regression test checks both
-  outcomes. Server-admin user 2FA disable now requires fresh password and any
+  origin resolves, registration and user-invite acceptance now return `503`
+  before creating an account or consuming an invite and emit the required
+  warning; focused coverage verifies the registration and invite contracts.
+  Server-admin user 2FA disable now requires fresh password and any
   enrolled second factor, typed username, reason, out-of-band channel and
   support reference, and records the complete reason in its audit event;
   focused coverage exercises denied authentication and successful revocation.
@@ -664,7 +732,11 @@ required verification are complete.
   and session/token revocation when the header is disabled. User
   profile GET/PATCH APIs, account settings pages, and separate privacy,
   appearance, and notification pages now persist profile, privacy, appearance,
-  and declared notification-event preferences. Profile and account settings
+  and declared notification-event preferences. The `/users` PATCH alias now
+  accepts exactly the five account settings fields, returns the same flat
+  five-field resource as `/users/settings`, maps unknown fields to `400`,
+  invalid values to `422`, and email changes to the required `422` proof-flow
+  response; regression coverage verifies each contract. Profile and account settings
   pages no longer expose a language selector; UI language changes only on
   `/server/preferences`. User profile and account-settings APIs no longer
   expose or accept an account language field; remove the legacy database
@@ -697,10 +769,14 @@ required verification are complete.
   listed lifecycle paths remain incomplete. User invite role and configured
   expiration now persist through the admin API/web form and account-creation
   transaction; browser creation redirects before showing the one-time code.
-  Full handler-suite verification remains open. External Server Admin first
+  The full handler package suite passed in Docker on 2026-12-21 with 59.7%
+  package coverage; broader route and lifecycle verification remains open.
+  External Server Admin first
   login now requires and stores a policy-validated local fallback password,
   while preserving the pre-auth transaction on validation errors; focused
-  regression coverage passes. Full handler-suite verification remains open.
+  regression coverage passes. The full handler package suite passed in Docker
+  on 2026-12-21 with 59.7% package coverage; broader route and lifecycle
+  verification remains open.
   OIDC, LDAP, SAML, and external-username browser/native-client flows now have
   provider-gated routes, transaction validation, identity mapping, MFA
   handoff, and SAML single logout; provider route conditions and protocol
@@ -758,17 +834,28 @@ required verification are complete.
 - [ ] Complete PART 13 health reporting: cache and scheduler checks must use
   cached live probes, disk must check free space, optional feature/check states
   must come from their managers. `src/app` now wires a cached provider, primes
-  it before serving, and refreshes it every 30 seconds. It probes the database,
+  it before serving, and refreshes it every 30 seconds. Registered dataset and
+  dependency probes are individually cached for up to one minute, serialized
+  across concurrent snapshots, and invalidated on callback replacement;
+  regressions cover expiry, reload, and concurrent invalid results. It probes
+  the database,
   configured Redis, disk write/free space, and scheduler heartbeat; database
-  health still probes one GORM handle instead of separate read and write
-  handles. The no-Redis path now probes the in-process rate-limit cache and
+  health now probes logical write and read GORM handles separately, each under
+  its own two-second deadline. App startup still supplies the same GORM handle
+  for both roles, so distinct read/write database ownership is not yet wired.
+  Disk probe coverage verifies the 64 MiB threshold, filesystem errors, and
+  probe-file cleanup.
+  The no-Redis path now probes the in-process rate-limit cache and
   removes its temporary entry; the Redis probe fails when `SET`, `GET`, or
   cleanup `DEL` fails. Rate limiting is
   always mounted and has no `enabled` setting, as required by
   PART 15. An active TLS listener now registers a noncritical certificate check
   that degrades for a missing or expired certificate, with labels in all
   shipped locales. Database and disk failures are unhealthy, while cache and scheduler
-  failures are degraded. Cache fallback is reported only while an external
+  failures are degraded. Dataset and dependency checks now cache probe results
+  for at least 60 seconds; replacing a registered check after a data reload
+  invalidates that cached result. Core checks remain on the 30-second refresh.
+  Cache fallback is reported only while an external
   cache is configured and the rate limiter confirms local counters are serving; a
   successful cache probe ends fallback mode and resets its one-warning-per-
   outage marker. Local sliding-window counters now load from `rate_limits` in
@@ -803,10 +890,21 @@ required verification are complete.
   organizations.
   Runtime maintenance state now appears in the regular cached health snapshot,
   including its safe reason/message, UTC start time, and explicit retry state;
-  shutdown state keeps precedence. Remaining gaps include a cluster health
-  manager (health currently queries cluster rows directly), config-restart
-  manager integration, and a load-time dynamic dataset/dependency registry
-  (GeoIP, blocklists, and TLS are still enumerated in the health runtime).
+  shutdown state keeps precedence. GeoIP and enabled blocklists now register
+  probes with the runtime registry when managers load or change, missing
+  managers publish degraded probes, and cached health refreshes iterate the
+  ordered registry. TLS certificate health registers as a noncritical
+  dependency when HTTPS is active. A pending restart now changes an otherwise
+  healthy snapshot to `restart_required` while preserving higher-priority
+  degraded, unhealthy, maintenance, and shutdown states. Remaining gaps include
+  a cluster health manager (health currently queries cluster rows directly),
+  config-restart manager integration, separate read/write database probes, and
+  broader dataset/dependency coverage. Health reports safe `config_conflict`
+  and `config_migration_failed` reasons without exposing setting names or raw
+  errors; both labels and the health reason heading follow the PART 13 locale
+  keys in all six catalogs. Support attachments register a noncritical scanner
+  check only while enabled; missing `clamscan` reports `degraded`, and its key
+  has labels in all six locales. Focused runtime and locale-parity tests pass.
   Blocklist health keys now normalize IDs
   to snake_case, and configuration rejects IDs that would collide after that
   normalization. Request counts persist in the database with 30-second and shutdown
@@ -822,10 +920,10 @@ required verification are complete.
   additional feature counters still remain open. Cluster health now requires a
   local heartbeat newer than 90 seconds and reports degraded when any peer is
   not healthy. Enabled blocklist sources remain visible as degraded when their
-  manager fails to initialize. Read-only OCI storage availability is now
-  published as a critical health check, with its label translated in all six
-  locales. Storage integration coverage and broader dependency checks remain
-  open.
+  manager fails to initialize. Read-only OCI storage availability now registers
+  as a critical dependency probe and participates in cached health refreshes;
+  its label is translated in all six locales. Storage integration coverage and
+  broader dependency checks remain open.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
@@ -1114,6 +1212,104 @@ required verification are complete.
 
 ## High (P1)
 
+- [ ] Resolve the current AI.md hash-algorithm conflict before changing
+  Gravatar or TOTP behavior. PART 11 forbids MD5 and SHA-1 except for two
+  OpenPGP identifiers, while PART 34's Gravatar example and user-avatar
+  requirements explicitly require MD5 email hashes. The current TOTP code
+  follows RFC 6238's SHA-1 algorithm, and stored TOTP rows do not record an
+  algorithm; changing it would invalidate active authenticators. Resolve the
+  hash rule against these product contracts and existing credentials before
+  changing either behavior.
+
+- [ ] Implement the current PART 9 HTTP retry and PART 11 response-time
+  contracts. The CLI's configured retry count and delay now drive bounded
+  retries for its idempotent API requests, with the exact network/HTTP status
+  set, parsed `Retry-After`, capped exponential jitter and overall deadline
+  handling. The shared configured policy now covers outbound CLI HTTP calls,
+  including discovery, token validation, setup, TUI, update, OCI, and Incus.
+  Server release metadata, checksum, binary, GeoIP, and blocklist GETs now use
+  the bounded shared retry helper; a regression covers a `503` followed by a
+  successful checksum response. The retry audit of remaining direct outbound
+  GETs found OIDC discovery and JWKS as gaps. They now use the bounded shared
+  retry helper while retaining the 10-second request deadline; a regression
+  covers a transient `503` followed by success. The inventory found remaining
+  direct clients only on local health/readiness and operator status probes;
+  other network GETs use the shared helpers.
+  Retries and cluster failover are limited to GET, HEAD, PUT, and DELETE;
+  replayable request bodies are reconstructed for each attempt. Non-idempotent
+  POSTs retry only on retryable DNS, connection-refused, or known TLS-handshake
+  failures before request headers can be written; response statuses, timeouts,
+  resets after transmission, and other ambiguous failures are not replayed.
+  Focused tests cover pre-send refusal, post-header reset, and ambiguous timeout.
+  One-row success/failure writes remain open. Alternating-request latency
+  coverage now exercises 200 valid, 200 wrong-password, and 200 unknown-account
+  API logins, plus 200 valid and 200 invalid bearer-token checks. Each outcome's
+  median must reach 100 ms and same-endpoint medians must differ by at most
+  25 ms; both gated tests pass.
+  Covered authentication and account-existence endpoints also need the fixed
+  100 ms response floor and the prescribed success/failure write shape.
+  Unknown identifiers and inactive or locked accounts now perform the same
+  Argon2id password verification using a fixed dummy hash where no account
+  exists. Audit every applicable call path and add timing and retry regression
+  coverage before marking this complete. The login handler now buffers POST
+  responses and releases them only after the fixed 100 ms floor, skipping
+  rate-limited responses; focused tests cover both cases. Registration,
+  email-verification API POSTs, and the email-verification page's GET, HEAD,
+  and POST paths use the same floor. Invite acceptance page GET, HEAD, and POST
+  paths, the separate API login, account activation API/page, and public
+  user/server invite validation APIs now use the floor. Organization invite
+  acceptance API/page, browser registration, recovery-key verification, and
+  passkey login challenge/verify and TOTP verification handlers also use it.
+  Token refresh and the public bearer token check now use it too. OIDC browser
+  callback/API exchange, LDAP authentication/API exchange/browser login, and
+  SAML API exchange and external identity username completion also use it.
+  SAML assertion-consumer POSTs now use the same floor, with a regression for
+  the missing-provider outcome. Restricted password-change pages/API methods
+  and SAML logout callbacks now use the floor, with missing-session and
+  disabled-provider regressions. Password-reset and username-reminder pages
+  and APIs retain their stricter 500 ms recovery floor. Organization email token
+  verification now pads GET, HEAD, and POST responses to the same 100 ms floor;
+  a replayed-token regression checks the not-found path. User deletion-status
+  capability POSTs also use the 100 ms floor, with invalid-capability timing
+  covered by the existing no-leak regression.
+  Password-change-required routes and SAML logout callbacks also now use the
+  floor. Notification WebSocket connection attempts now show the shared
+  localized reconnecting indicator until the socket opens; the browser E2E
+  suite verifies the disconnect and recovery states. Login and recovery-key
+  handlers now create request-local GORM sessions instead of reassigning the
+  closure-captured database handle; concurrent malformed-request regressions
+  pass under the Go race detector. Remaining work is the
+  comparable one-row success/failure write shape and a final route inventory
+  for any other covered endpoint. The admin landing and first-run setup pages,
+  setup-token API, recovery, TOTP and setup action routes now apply the floor
+  to GET, HEAD and POST requests; regressions cover all three methods. Mounted
+  admin and user passkey, TOTP, recovery-key and reauthentication routes now
+  apply the floor across GET, HEAD, POST, PATCH and DELETE; the wrapper test
+  covers every supported method and router-level setup tests cover invalid
+  bearer responses. The broader route inventory remains open.
+  The mounted setup status and verification endpoints also have an invalid-
+  bearer timing regression. The rest of the covered-route inventory remains
+  open. The user password-change API now pads current-password success and
+  failure outcomes to the shared 100 ms floor; focused handler coverage checks
+  both paths. OIDC/SAML provider-start, SAML metadata, and SAML API logout now
+  pad provider-dependent missing-resource responses to the same floor; a
+  focused route regression covers each unavailable-provider response.
+  Server-side idempotent GETs in
+  `fetchGitHubReleases`, `GeoIPManager.updateOne`, and
+  `BlocklistManager.fetch` now use the shared bounded retry policy, including
+  `Retry-After`, jitter, and request-context deadlines. Server update checksum
+  and binary downloads also retry transient failures; regressions cover both
+  download paths, including checksum verification after binary retry. Retry exhaustion
+  returns the final network error instead of a nil response with no error;
+  regressions cover retry success and exhaustion.
+  SAML IdP metadata, security-report researcher-key, public-IP discovery, and
+  tracking-validation GETs now use the same bounded policy; public-IP lookups
+  also have a ten-second total request deadline. Cluster identity and public
+  health GETs now use the same policy. Cluster join, CAPTCHA verification, and
+  OpenPGP upload POSTs use the helper's definite pre-send-only retry behavior.
+  A focused transport regression verifies retry after `503`. Remaining direct
+  HTTP calls are local self-health/readiness and operator status probes.
+
 - [ ] Complete organization notices. Event hooks now cover member joins,
   removals and departures, role changes, and token creation, revocation, and
   rotation. They honor event preferences, select the owner or verified
@@ -1128,6 +1324,15 @@ required verification are complete.
   create preference-independent warning notices for owners and admins; SMTP
   sends use the configured owner/verified organization recipient. Billing
   notices remain disabled because IDEA.md does not define organization billing.
+  The OFF-by-default weekly activity summary now runs as a global scheduler
+  task, counts organization audit events from the preceding seven days, and
+  stores a unique organization/period record with manager notices in one
+  transaction. SMTP delivery uses the existing verified-address/owner fallback.
+  Focused coverage verifies default-off behavior and duplicate-run suppression.
+  Organization notice email success and failure now produce safe delivery logs
+  with organization IDs and no recipient addresses; database notice failures
+  are reported too. Focused coverage verifies an SMTP failure is logged without
+  exposing the owner's email.
 
 - [ ] Enforce the current external identity uniqueness and trusted proxy
   contracts. Admin and user models now represent external IDs as nullable
@@ -1150,26 +1355,60 @@ required verification are complete.
   security enforcement, bypasses IP blocks, blocklists, rate limits, GeoIP and
   login lockout counters without bypassing authentication, and merges read-only
   config entries into the admin page/API. The canonical table and audit event
-  names now match PART 12. Offline adoption of legacy `ip_allowlist` data and
-  automatic IP blocking/escalation remain incomplete. Keep this item open for
-  the external identity schema and migration, demotion transitions, full proxy
-  verification, and remaining IP-block behavior.
+  names now match PART 12. Tor requests now bypass clearnet IP blocks, login
+  breach counting, and blocklists so the loopback address shared by Tor clients
+  cannot trigger or inherit a clearnet block; account-level authentication
+  controls still run. Offline adoption of legacy `ip_allowlist` data remains
+  incomplete. Keep this item open for the external identity schema and
+  migration, demotion transitions, full proxy verification, and remaining
+  IP-block behavior.
 
 - [ ] Complete PART 12 account lockout and automatic IP-block escalation.
-  Password failures still use fixed account counters instead of the configured
-  rolling soft, hard, and permanent windows for both user and admin accounts.
-  The breach detector does not yet record every failed login before rate-limit
-  rejection, create automatic IP blocks, apply the 1h/4h/24h/7d offense
-  escalation, or send the required fourth-offense admin alert. Allowlisted
-  requests must continue to skip these IP and account lockout actions while
-  still requiring valid credentials.
-
-- [ ] Complete PART 11 request-aware audit actor fields. `log.audit.include_user_agent`
-  is configurable, but audit creation does not consistently apply the rule to
-  all request events. Audit serialization now omits the field when disabled, for
-  system actors, or when method/path do not identify a request; it strips control
-  characters and caps output at 256 UTF-8 bytes. Remaining request audit creators
-  still need consistent User-Agent propagation and coverage.
+  Rolling account lockout windows now record failures for password login, API
+  login, Docker Basic Auth, and second-factor completion for user and admin
+  accounts. The configured 5/15m soft, 10/1h hard, and 15/24h permanent
+  thresholds are covered by regression tests; permanent locks persist until an
+  admin unlock or password reset. Authentication-surface inventory and
+  allowlist behavior still need full verification. The browser login now has
+  regressions for allowlisted locked user and admin accounts, proving trusted
+  requests do not add failure counters and can authenticate with valid
+  credentials.
+  The request middleware selects inventoried login endpoints, counts 401, 403
+  and 429 failures, and records a failed attempt only after the outcome is known;
+  successful outcomes no longer insert and then delete a temporary attempt row.
+  The middleware applies the fixed 10-in-5-minute brute-force threshold,
+  creates automatic IP blocks with
+  1h/4h/24h/7d escalation, and emits breach/action audits plus an admin alert.
+  A 429 path now records a tracked credential failure immediately before the
+  rate limiter writes its response; once-only request state prevents the outer
+  detector from recording the same attempt again. Coverage checks the database
+  count at the point the 429 is written.
+  Basic-auth breach tracking is limited to OCI `/v2` requests so unrelated
+  HTTP Basic credentials cannot inflate registry login detection; route-scope
+  regressions cover registry and non-registry requests.
+  Credential stuffing detection counts 50 distinct targets in 10 minutes and
+  alerts without creating an IP block, matching the specified rate-limit action.
+  Allowlisted requests bypass these detector records and still reach normal
+  authentication. Seven-day attempt retention runs with security cleanup.
+  Threshold checks now trigger at or above 10 brute-force attempts and 50
+  distinct credential-stuffing targets, so concurrent count jumps cannot skip
+  detection; model regressions cover already-exceeded thresholds. Focused model
+  and middleware tests pass. A status matrix covers recorded 401/403/429
+  outcomes and excludes malformed 400 and server-error 500 responses. The full
+  authentication endpoint inventory, non-browser allowlist behavior, and
+  cross-database concurrency coverage remain incomplete. Same-IP breach
+  evaluation now locks a
+  durable per-IP row before counting attempts and creating/escalating blocks;
+  cleanup removes rows after seven days without activity. Focused model tests
+  cover lock-row migration/reuse and cleanup, and the server-store ownership
+  inventory now includes the table. Escalation now applies the
+  4-hour and 24-hour steps only
+  to repeat offenses within 24 hours; the 7-day step still applies from the
+  fourth offense within seven days. A regression verifies that a second offense
+  outside 24 hours retains the configured first duration. A singleton server
+  database row now serializes the global cross-IP stuffing count before each
+  failed-attempt insert, with a concurrent 50-target regression; PostgreSQL and
+  MySQL multi-connection integration coverage remains open.
 
 - [ ] Complete PART 16 submit behavior across rendered forms. The shared
   server middleware now coalesces identical in-flight POST requests, waits for
@@ -1185,8 +1424,9 @@ required verification are complete.
   documented `--btn-hold-width` custom property, which the stylesheet reads;
   the CSS-variable contract test follows AI.md's generic token categories.
   Browser and Incus suites now run only through their
-  standalone scripts, as PART 29 requires; the current `./tests/e2e.sh` run
-  passed all three browser tiers. The no-JavaScript login/logout test waits for
+  standalone scripts, as PART 29 requires; an earlier `./tests/e2e.sh` run
+  passed all three browser tiers. The latest full browser E2E suite now passes.
+  The no-JavaScript login/logout test waits for
   the login form after redirects
   instead of racing the previous page's heading. All 250 rendered template
   submit controls now have translated loading text: shared actions use
@@ -1195,7 +1435,8 @@ required verification are complete.
   contract. The Tor and I2P admin settings forms re-render invalid boolean
   submissions with HTTP 400 and accessible field-linked inline errors; an
   authenticated server-rendered regression test covers both Tor and I2P paths.
-  No-JavaScript retry feedback remains unfinished.
+  The shared no-JavaScript flash regression now also covers a failed POST,
+  including the one-use error cookie and translated failure message.
 
 - [ ] Finish PART 16's installable/offline PWA contract. Added a generated
   manifest and build-stamped worker, platform icons and splash screens,
@@ -1294,9 +1535,14 @@ required verification are complete.
   encrypted credential input. ACME account registration loading now rejects
   dangling symlinks before treating them as an absent account; regression tests
   cover challenge cleanup, account/certificate permissions, malformed account
-  state, credential redaction and validation, and issuance status. Persistent renewal attempt/error status,
-  scheduler-failure event delivery, DNS credential rotation integration, and
-  full issuance/renewal lifecycle coverage remain.
+  state, credential redaction and validation, and issuance status. The ACME
+  runtime now adopts DNS credentials after config reloads and SSL admin writes
+  through a synchronized private snapshot. Persistent renewal attempt/error
+  status, scheduler-failure event delivery, and full issuance/renewal lifecycle
+  coverage remain.
+  Cluster Mode regressions now verify that DNS credentials saved through both
+  the SSL form and write-only API are synchronized as encrypted shared secrets
+  without exposing the submitted values.
   The admin metrics dashboard now edits the enable, root-alias, system,
   runtime, and unauthenticated-access controls through a CSRF-protected form;
   its Bearer GET/PATCH API supports partial updates and persists settings in the
@@ -1307,7 +1553,9 @@ required verification are complete.
   query, latency, error, and connection-pool observations, scheduler execution
   and rate-limit decision metrics, corresponding Grafana panels, sanitized
   disabled Loki status, active-session gauge, system CPU/memory/disk metrics,
-  and user/active-user/active-token business gauges. A Grafana 12 importable
+  and user/active-user/active-token business gauges. HTTP method labels are
+  bounded to the seven documented methods plus `OTHER`; regression coverage
+  verifies extension methods cannot create new series. A Grafana 12 importable
   dashboard now includes datasource templating and HTTP/database/cache/
   scheduler/system/business panels. Cache hit/miss/eviction/size metrics cover
   in-memory rate-limit buckets; Redis rate-limit size/evictions and any other
@@ -1374,24 +1622,28 @@ required verification are complete.
   width. The audit parser also stopped repeating its event field as structured
   metadata. The focused audit page and handler regression tests pass, the full
   `src/handler` package test passes, and `golangci-lint run ./src/handler`
-  reports zero issues. The unfiltered standalone `tests/e2e.sh` suite now
-  passes, including its PWA recovery and offline-navigation checks.
+  reports zero issues. An earlier unfiltered standalone `tests/e2e.sh` run
+  passed, including its PWA recovery and offline-navigation checks.
   `E2E_BROWSER_PHASE=owner-pages` now passes its owner-page
   layout sweep and verifies session-revoke popover anchoring, the no-anchor
   fallback, Escape and outside dismissal, and focus restoration. The complete
   registered-page theme and responsive layout crawl now passes, including the
-  GraphiQL and Swagger pages at 320 px. The complete browser suite still needs
-  a successful rerun, and the remaining container
-  integration contracts need broader verification. The browser tier also verifies
+  GraphiQL and Swagger pages at 320 px. The complete browser suite now passes;
+  the remaining container integration contracts need broader verification.
+  The browser tier also verifies
   notification history refresh on WebSocket open, once per notification, no
   polling during disconnect, and one refresh after reconnect; the
   `EvalAwaitPromise` option is required for its async result. The isolated
   browser gate passes; its startup assertion now checks the console banner
   separately from structured application logs, and startup-complete log calls
-  follow the banner. The standalone `./tests/e2e.sh` suite passes in this
-  current alignment pass; Makefile switches that tried to run E2E from
-  `make test` have been removed to match PART 29. Remaining container integration scripts and broader Incus
-  lifecycle coverage are incomplete. A registration link shown while
+  follow the banner. The notification WebSocket test now captures the live
+  unread count immediately after its message, avoiding a race with async
+  history refresh. The focused `E2E_BROWSER_PHASE=remaining` run and the full
+  `./tests/e2e.sh` suite both pass. The crawl logs each route before navigation
+  to make future delays traceable. Makefile
+  switches that tried to run E2E
+  from `make test` have been removed to match PART 29. Remaining container
+  integration scripts and broader Incus lifecycle coverage are incomplete. A registration link shown while
   registration was disabled was fixed. Broader required lifecycle contracts
   remain.
 - [ ] Complete required route parity, API contract, auth/security, browser,
@@ -1409,7 +1661,12 @@ required verification are complete.
   page route now requires a metadata declaration. API GETs now explicitly
   default to public auth metadata unless a scoped auth class is declared; broad
   request/response schema coverage and an embedded build-time OpenAPI artifact
-  remain incomplete. The AI.md/IDEA.md route drift checker compares API,
+  remain incomplete. The E2E database settings API now uses the one-time
+  administrator Bearer token disclosed by the setup wizard, matching the
+  middleware contract; the isolated `remaining` browser phase passes. An
+  full SSR, no-JavaScript, and browser E2E suite now passes. The
+  organization invite layout stays disabled in the open-creation fixture.
+  The AI.md/IDEA.md route drift checker compares API,
   page, action, and PageRegistry inventories and passed after the metrics routes
   were mounted. Route unit tests now verify that every GET route, including
   APIs and internal routes, receives a bodyless HEAD registration; the IDEA and
@@ -1434,26 +1691,59 @@ required verification are complete.
   conformance tests render those frames; browser visual/layout review remains.
 - [ ] After the remaining implementation, rerun the full local verification
   matrix, push from `main`, and fix every real provider CI failure. On
-  2026-12-21, `make test`, `make build`, and `make release` passed. Release
-  output contains
-  all eight server and eight CLI platform binaries; both checksum manifests
-  validate. The full standalone Incus suite passed for systemd and OpenRC.
+  2026-12-21, `make test`, `make build`, and `make release` passed. On
+  2026-12-22, after the latest audit changes, the gated `make test
+  DOCKER_TIMEOUT=7200 DOCKER_CPUS=4` passed, and `make release` rebuilt all
+  eight server and eight CLI platform binaries plus the source archive. Both
+  SHA-256 and SHA-512 manifests verified every release artifact. The full
+  standalone Incus suite passed for systemd and OpenRC.
   The strict MkDocs build and earlier standalone SSR, no-JavaScript, and
   browser E2E suite passed. In the current alignment pass,
-  `make test DOCKER_TIMEOUT=7200 DOCKER_CPUS=4` passed API snapshot, vet,
+  The current test gate also passed API snapshot, vet,
   staticcheck, golangci-lint, ShellCheck, `shfmt`, govulncheck (zero
   vulnerabilities reachable from this code), the full Go package test suite,
   the aggregate 60% coverage gate, both binary builds, and server/CLI checks.
-  Handler package coverage is 59.4%. The current integrated E2E suite passed
-  with SSR, no-JavaScript, browser route-crawl, authentication, owner/admin,
-  PWA, and database settings API checks.
+  On 2026-12-22, after adding the server-store ownership entry for the durable
+  breach lock table, the same complete `make test` gate passed again, including
+  the API snapshot, static analyzers, Go package suite, 65.6% aggregate coverage,
+  binary checks, and server health endpoint checks.
+  It passed again after the allowlisted user-lockout and SAML ACS timing-floor
+  regressions; aggregate coverage was 65.6% and handler coverage was 59.8%.
+  On 2026-12-22, the full Docker `make test DOCKER_TIMEOUT=7200 DOCKER_CPUS=4`
+  gate passed after adding previous-release `server_admins` and legacy external
+  identity migration coverage; the required aggregate coverage threshold
+  passed, along with vet, staticcheck, golangci-lint, govulncheck, all Go package
+  tests, both binary builds, and server endpoint checks.
+  It passed again after the login/token median tests and the password-change,
+  SAML logout, organization-email, and deletion-capability floor changes;
+  aggregate coverage stayed at 65.6% and handler coverage at 59.8%.
+  On 2026-12-22, the full gate passed after adding direct health disk probe
+  coverage for the 64 MiB threshold, filesystem errors, and probe cleanup.
+  It passed again after the organization activity digest task and its
+  persisted ownership/deduplication changes, IDEA.md sync, and audit-retention
+  cleanup; aggregate coverage remained above the required 60% threshold and
+  the security scan found no reachable issues. Handler package coverage is
+  59.8%. The latest complete gate passed after the Cluster Mode SSL form and
+  DNS credentials API coverage and the ACME runtime credential reload change;
+  it included API snapshot checks, static analyzers, all package tests, the
+  aggregate coverage threshold, binary builds, and endpoint checks.
+  The complete `./tests/e2e.sh` browser suite now passes, including SSR,
+  no-JavaScript, route crawl, authentication, owner/admin, PWA, and database
+  settings API checks. A middleware-only test after the
+  full gate covers the 403 authentication-failure classification; rerun full
+  E2E and the full gate after remaining changes.
   Final verification after remaining implementation, provider CI, and
   remaining route/endpoint coverage work still requires completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
   failures after the required push. Stable and beta release workflows now
   validate the current strict SemVer/timestamp tag forms across providers;
   stable manual dispatch uses the selected existing tag ref and has no tag
-  input. Release artifact retention is explicit. YAML parsing, `act --list`
+  input, while beta manual dispatch uses the selected existing tag ref with
+  no separate tag input and checks out that tag for both build and release.
+  Beta runs no longer cancel
+  in-progress releases. GitLab's separate 03:00 UTC binary and 04:00 UTC image
+  schedule variables are documented beside the existing schedule rules.
+  Release artifact retention is explicit. YAML parsing, `act --list`
   for CI/release/beta/devel/Docker/AIO, the cross-platform build, and release
   checksum verification pass. External provider credentials/runners may need
   configuration before their workflows can pass. The configured Read the Docs
@@ -1463,6 +1753,9 @@ required verification are complete.
 ## Medium (P2)
 
 - [ ] Complete the PART 16/17 frontend conformance contract across all pages.
+  All app.js fetch calls now go through an AbortController-backed 30-second
+  timeout helper that preserves caller cancellation; a source regression
+  requires the helper and prevents unwrapped app.js fetch calls.
   The shared public error renderer now executes `error.tmpl`, falls back to a
   negotiated hardcoded response when rendering fails, and uses a root canonical
   URL so error pages cannot disclose route tokens. Organization, logs,
@@ -1589,7 +1882,9 @@ required verification are complete.
 - [ ] Reconcile `AUDIT.AI.md` with implementation, run the complete local and
   container verification matrix, commit using the required gitcommit workflow,
   push from `main`, and resolve every provider CI failure.
-  The most recent full `make test` passed, including package tests, the 60%
-  aggregate coverage gate, static analyzers, vulnerability scan, ShellCheck,
-  `shfmt`, binary checks, and health endpoint checks. Final verification after
-  remaining implementation and provider CI still requires completion.
+  The full `make test` passed on 2026-12-22 after the shared URL propagation
+  regression and cluster join token ordering change, including package tests,
+  the 65.6% aggregate coverage gate, static analyzers, vulnerability scan,
+  ShellCheck, `shfmt`, binary checks, and health endpoint checks. Final
+  verification after remaining implementation and provider CI still requires
+  completion.
