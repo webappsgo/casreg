@@ -203,6 +203,9 @@ required verification are complete.
   maintenance renderer now loads the shared theme-icon partial required by
   the public header. Trusted proxy
   hostnames are constrained to `DOMAIN` entries and their inferred wildcard.
+  Trusted-proxy scheme headers now accept only `http`/`https` for the proto
+  and URL-scheme headers and only `on` for `X-Forwarded-Ssl`, matching PART 8;
+  unsupported truthy values cannot force an HTTPS public origin.
   Discovery, DPO, account activation, email verification, and password-reset
   URLs now use the shared page builder. Some API helpers still construct
   origins independently. Cluster node identity now builds its default from the

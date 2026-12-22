@@ -74,6 +74,12 @@ findings are fixed and committed.
 
 ## Pass 5: Spec Compliance
 
+- [x] Trusted-proxy URL resolution treated arbitrary truthy values such as
+  `X-Forwarded-Proto: on` and `X-Url-Scheme: 1` as HTTPS, although PART 8
+  accepts only `http`/`https` for those headers and `on` for
+  `X-Forwarded-Ssl`. The resolver now follows those exact value contracts, and
+  a table-driven regression covers accepted and rejected values. Keep until
+  commit.
 - [x] HTML permission refusal: PART 16 lines 31740–31758 requires themed
   error pages for 403 responses, but regular-user permission middleware returned
   plain text on browser routes. The router now passes its themed 403 page to the
