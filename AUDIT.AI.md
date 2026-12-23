@@ -14,6 +14,12 @@ findings are fixed and committed.
   skip Tor requests while account-level authentication controls remain active.
   Regression tests cover block bypass and breach-counter suppression. Keep
   until commit.
+- [x] Workflow validation accepted multiline `OFFICIAL_SITE` values because
+  the URL character check read one line at a time, allowing extra assignments
+  through the environment-file write. GitHub, GitLab, Gitea, Forgejo, and
+  Jenkins now reject CR and LF before writing the value. A shell check accepts
+  a single URL and rejects LF/CR values; workflow YAML parsing and GitHub
+  `act --list` checks pass. Keep until commit.
 - [ ] Multi-user access: PART 34/35 require user and organization ownership,
   scoped visibility, and additive registry/repository grants. User and
   administrator Bearer-token scopes now constrain methods and route families;
@@ -45,8 +51,10 @@ findings are fixed and committed.
   rows and JSON core fields/checks/features now use the PART 13 order. Cluster
   status is derived from the cluster configuration and live node state;
   registered GeoIP/blocklist datasets, pending restart reasons, and maintenance
-  state are connected. Scanner/CVE dataset health is not registered. Redis
-  fallback reporting and HTML/text/JSON status precedence still need
+  state are connected. Support attachment scanner health is registered, but
+  PART 13's `cve_nvd` and optional `trivy_db` checks remain absent: no NVD/Trivy
+  dataset runtime owner exposes loaded/stale/error state for health to register.
+  Redis fallback reporting and HTML/text/JSON status precedence still need
   reconciliation against the active limiter path and PART 13. Organization
   health and route availability now use the
   independent `server.orgs.enabled` setting together with multi-user state.

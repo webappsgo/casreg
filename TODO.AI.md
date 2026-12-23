@@ -347,8 +347,11 @@ required verification are complete.
   cluster writes through `srv_config` and refuses local-file fallback.
   External-auth provider updates now persist non-secret metadata in `srv_config`
   and credentials in encrypted `srv_secrets`; focused coverage verifies both
-  stores and the no-secret-in-config invariant. Multi-node provider propagation
-  integration coverage remains unfinished.
+  stores and the no-secret-in-config invariant. A two-node regression now
+  verifies that both nodes receive provider metadata and decrypted credentials
+  through the cluster snapshot paths while keeping the credential out of the
+  generated shared config file. Live remote-database cluster coverage remains
+  open.
 - [ ] Complete PART 5 configuration schema and precedence, private-path mode
   enforcement, reload/watch behavior, secrets migration, and command-line
   overrides. Platform paths and DATA/CACHE/DATABASE/LOG/BACKUP/PID
@@ -917,6 +920,10 @@ required verification are complete.
   keys in all six catalogs. Support attachments register a noncritical scanner
   check only while enabled; missing `clamscan` reports `degraded`, and its key
   has labels in all six locales. Focused runtime and locale-parity tests pass.
+  PART 13 also requires `cve_nvd` and, when enabled, `trivy_db` checks with
+  72-hour freshness. Their NVD/Trivy dataset runtime owners are not implemented,
+  so those checks cannot be registered from an authoritative loaded/stale/error
+  state in the current health scope.
   Blocklist health keys now normalize IDs
   to snake_case, and configuration rejects IDs that would collide after that
   normalization. Request counts persist in the database with 30-second and shutdown
@@ -1786,7 +1793,9 @@ required verification are complete.
   Beta runs no longer cancel
   in-progress releases. GitLab's separate 03:00 UTC binary and 04:00 UTC image
   schedule variables are documented beside the existing schedule rules.
-  Release artifact retention is explicit. YAML parsing, `act --list`
+  Release artifact retention is explicit. Every provider now rejects CR/LF in
+  `OFFICIAL_SITE` before writing it to an environment file. YAML parsing,
+  `act --list`
   for CI/release/beta/devel/Docker/AIO, the cross-platform build, and release
   checksum verification pass. External provider credentials/runners may need
   configuration before their workflows can pass. The configured Read the Docs
