@@ -936,27 +936,6 @@ required verification are complete.
   as a critical dependency probe and participates in cached health refreshes;
   its label is translated in all six locales. Storage integration coverage and
   broader dependency checks remain open.
-- [ ] Finish the AI.md sitemap contract: image entries currently use the
-  configured OpenGraph image, but each page's actual images still need to be
-  included; include every eligible public resource while excluding
-  robots-denied paths. Sitemap and feeds now return `503` with one safe warning
-  when no origin resolves, and `robots.txt` omits its sitemap line. The sitemap
-  emits an index above 50,000 URLs, serves numeric
-  child files through the route registry, limits each child to 50,000 URLs,
-  and returns `404` for children when unsplit or out of range. Configurable
-  `seo.sitemap.max_urls`, numeric child files, and per-child URL limits are
-  implemented. Route and public image URLs now follow the configured robots
-  rules, with the most specific matching rule winning and `Allow` winning a
-  tie. Sitemap resource counts and pagination now apply those same robots
-  rules before splitting, so a denied resource cannot create an empty
-  advertised child; regression coverage verifies filtered resources and
-  out-of-range children. Public active user profiles and public, active
-  organization profiles are now included at their explicit profile routes;
-  coverage verifies that private and inactive profiles are excluded. When
-  image entries are enabled, user and organization profile avatars accompany
-  the configured OpenGraph image. Full split-size boundary coverage remains
-  open. Empty Atom feeds use the generation timestamp; empty RSS feeds omit
-  `lastBuildDate`.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
@@ -1793,6 +1772,9 @@ required verification are complete.
   and the direct `golangci-lint run ./...` gate passed with zero issues.
   The full browser E2E suite passed again after those changes in 1,341.1
   seconds across SSR, no-JavaScript, and full-browser tiers.
+  The latest eight-platform `make build` and `make release` also passed;
+  both SHA-256 and SHA-512 manifests verified all sixteen server/CLI binaries,
+  the source archive, and `version.txt`.
   Final verification after remaining implementation, provider CI, and
   remaining route/endpoint coverage work still requires completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
