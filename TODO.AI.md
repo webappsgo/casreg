@@ -208,9 +208,12 @@ required verification are complete.
   Trusted-proxy scheme headers now accept only `http`/`https` for the proto
   and URL-scheme headers and only `on` for `X-Forwarded-Ssl`, matching PART 8;
   unsupported truthy values cannot force an HTTPS public origin.
-  Discovery, DPO, account activation, email verification, and password-reset
-  URLs now use the shared page builder. Some API helpers still construct
-  origins independently. Cluster node identity now builds its default from the
+  The `/server` and API-root redirects now use the shared builder. Admin-auth
+  and password-change gates, trailing-slash normalization, and storage GC
+  completion redirects preserve the resolved base path after route dispatch
+  strips a configured prefix. Discovery, DPO, account activation, email
+  verification, and password-reset URLs now use the shared page builder.
+  Cluster node identity now builds its default from the
   startup URL resolver, requires HTTPS, strips any base path, and never uses
   the reference-only `server.fqdn`; OIDC, LDAP handoff, and SAML callback URLs
   now require the request-aware absolute URL builder, with SAML cache entries
@@ -1235,9 +1238,8 @@ required verification are complete.
   algorithm before removing the legacy SHA-1 behavior. PART 11 bans SHA-1 for
   new use, and PART 34 requires TOTP but does not prescribe SHA-1. Existing
   TOTP rows do not record an algorithm, so switching directly would invalidate
-  active authenticators. Keep the explicitly specified Gravatar MD5 behavior:
-  PART 34 gives that exact implementation, making it a feature-specific
-  exception to PART 11's general hash rule.
+  active authenticators. Gravatar now uses the current AI.md-required SHA-256
+  email hash for rendered pages and profile API URLs.
 
 - [ ] Implement the current PART 9 HTTP retry and PART 11 response-time
   contracts. The CLI's configured retry count and delay now drive bounded
