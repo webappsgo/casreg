@@ -282,6 +282,10 @@ origin, and RP ID. A passkey cannot authenticate until its
 recovery keys are acknowledged. These actions use CSRF-protected forms and
 affect only the signed-in administrator's credentials.
 
+An administrator replacing an active authenticator must enter its current
+TOTP code when starting setup. The existing factor remains active until the
+replacement is verified and the new recovery keys are acknowledged.
+
 The scheduler page at `/server/{admin_path}/scheduler` lists tasks and their
 next and last run state. Each task detail page allows an admin to edit its
 schedule, run it immediately, and enable or disable it when the task permits.

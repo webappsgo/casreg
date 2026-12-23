@@ -191,7 +191,7 @@ paired versioned API contract where one exists.
 | `/server/auth/recovery/use` | `POST` | Complete login with a one-time recovery key | `/api/{api_version}/server/auth/recovery/use` |
 | `/server/auth/username/forgot` | `POST` | Request a username reminder | `/api/{api_version}/server/auth/username/forgot` |
 | `/users` | `POST` | Save the signed-in user's profile | `/api/{api_version}/users` |
-| `/users/security/2fa/start` | `POST` | Start TOTP enrollment | `/api/{api_version}/users/security/2fa/start` |
+| `/users/security/2fa/start` | `POST` | Start TOTP enrollment or replace an existing authenticator after current-factor proof | `/api/{api_version}/users/security/2fa/start` |
 | `/users/security/2fa/verify` | `POST` | Verify TOTP enrollment | `/api/{api_version}/users/security/2fa/verify` |
 | `/users/security/2fa/disable` | `POST` | Disable two-factor authentication | `/api/{api_version}/users/security/2fa/disable` |
 | `/users/security/password` | `POST` | Change the signed-in user's password | `/api/{api_version}/users/security/password` |

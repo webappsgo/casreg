@@ -462,10 +462,14 @@ required verification are complete.
   for restart while retaining reloadable settings such as branding and ACME
   staging; health output reports pending restart keys. The reload path skips
   startup-only directory enforcement, legacy migrations, first-run seeding,
-  encryption setup and configuration writes, with regression coverage. Runtime
-  reconfiguration for logging, notifications, scheduler tasks, TLS renewal
-  settings, and cluster-shared configuration/secrets remains unfinished. The
-  watcher does not yet serialize generation changes with settings writes.
+  encryption setup and configuration writes, with regression coverage. Reload
+  snapshots and owning-file settings writes now share a per-config-
+  directory lock, including setup updates across multiple source files and
+  database URL cleanup; a focused regression verifies the reload and writer
+  both wait for the same boundary and the final merged snapshot contains the
+  updated values. Runtime reconfiguration for logging, notifications,
+  scheduler tasks, TLS renewal settings, and cluster-shared configuration/
+  secrets remains unfinished.
   Before expanding its runtime hooks, retain the split between reload-safe
   snapshot loading and `LoadFromDir`'s
   startup-only path/security enforcement, legacy migrations, first-run
@@ -943,9 +947,16 @@ required verification are complete.
   `seo.sitemap.max_urls`, numeric child files, and per-child URL limits are
   implemented. Route and public image URLs now follow the configured robots
   rules, with the most specific matching rule winning and `Allow` winning a
-  tie. Accurate child counts after filtering, public profile/organization
-  URLs, and full split-size boundary coverage remain open. Empty Atom feeds
-  use the generation timestamp; empty RSS feeds omit `lastBuildDate`.
+  tie. Sitemap resource counts and pagination now apply those same robots
+  rules before splitting, so a denied resource cannot create an empty
+  advertised child; regression coverage verifies filtered resources and
+  out-of-range children. Public active user profiles and public, active
+  organization profiles are now included at their explicit profile routes;
+  coverage verifies that private and inactive profiles are excluded. When
+  image entries are enabled, user and organization profile avatars accompany
+  the configured OpenGraph image. Full split-size boundary coverage remains
+  open. Empty Atom feeds use the generation timestamp; empty RSS feeds omit
+  `lastBuildDate`.
 - [ ] Implement the full mandatory public and admin web/API surfaces in PARTS
   16–17, including profile/security, settings, SSL, network, branding/pages,
   email, scheduler, backups, logs/audit, agents, moderation, and updates. The
@@ -1235,11 +1246,21 @@ required verification are complete.
 ## High (P1)
 
 - [ ] Migrate enrolled TOTP credentials safely to a SHA-256-based RFC 6238
-  algorithm before removing the legacy SHA-1 behavior. PART 11 bans SHA-1 for
-  new use, and PART 34 requires TOTP but does not prescribe SHA-1. Existing
-  TOTP rows do not record an algorithm, so switching directly would invalidate
-  active authenticators. Gravatar now uses the current AI.md-required SHA-256
-  email hash for rendered pages and profile API URLs.
+  algorithm before removing the legacy SHA-1 behavior. New enrollments now use
+  SHA-256 and persist the algorithm in the TOTP credential and pending
+  enrollment; unsupported algorithms fail closed. Existing rows default to
+  SHA-1 so installed authenticators continue to work. Authenticated users can
+  now start replacement enrollment by proving the active TOTP code; the old
+  factor stays active through verification and is replaced only after recovery
+  keys are acknowledged. The browser forms and identity API carry the current
+  factor proof, and model and handler regressions cover the transition and
+  recovery-key replacement. The focused package tests and `golangci-lint` checks
+  pass. The remaining work is startup/backfill and a
+  user-safe migration or re-enrollment policy, plus reconciliation of the
+  `totp_secrets` canonical DDL, which currently has no algorithm column. Do not
+  remove legacy SHA-1 validation until existing credentials migrate without
+  lockout. Gravatar now uses the current AI.md-required SHA-256 email
+  hash for rendered pages and profile API URLs.
 
 - [ ] Implement the current PART 9 HTTP retry and PART 11 response-time
   contracts. The CLI's configured retry count and delay now drive bounded
@@ -1650,6 +1671,9 @@ required verification are complete.
   registered-page theme and responsive layout crawl now passes, including the
   GraphiQL and Swagger pages at 320 px. The complete browser suite now passes;
   the remaining container integration contracts need broader verification.
+  The focused branding page rerun also passes after admin main content paragraphs
+  gained `overflow-wrap: anywhere`; long settings descriptions no longer widen
+  the page at 320 px.
   The browser tier also verifies
   notification history refresh on WebSocket open, once per notification, no
   polling during disconnect, and one refresh after reconnect; the
@@ -1752,6 +1776,23 @@ required verification are complete.
   settings API checks. A middleware-only test after the
   full gate covers the 403 authentication-failure classification; rerun full
   E2E and the full gate after remaining changes.
+  On 2026-12-23, the complete gated `make test DOCKER_TIMEOUT=7200` passed
+  after the sitemap robots-filtered count regression, including API snapshot,
+  static analyzers, vulnerability scan, all Go packages, 60.2% aggregate
+  coverage, server/client builds, and endpoint checks. The direct gated
+  `golangci-lint run ./...` also passed with zero issues. The strict MkDocs
+  build also passed in an isolated Python container.
+  After the sitemap robots-count change, the full `bash tests/e2e.sh` suite
+  also passed on 2026-12-23 in 1,238.7 seconds across SSR, no-JavaScript, and
+  full-browser tiers.
+  The 2026-12-23 local workflow inventory also passed `act --list -W` for all
+  seven current GitHub workflows (docs, Docker, AIO, devel, beta, release,
+  and CI).
+  After adding public profile pages and avatar image entries to the sitemap,
+  the complete gated test target passed again with 60.2% aggregate coverage,
+  and the direct `golangci-lint run ./...` gate passed with zero issues.
+  The full browser E2E suite passed again after those changes in 1,341.1
+  seconds across SSR, no-JavaScript, and full-browser tiers.
   Final verification after remaining implementation, provider CI, and
   remaining route/endpoint coverage work still requires completion.
 - [ ] Complete provider CI/CD and governance requirements, then fix any CI
@@ -1902,6 +1943,15 @@ required verification are complete.
 - [ ] Reconcile `AUDIT.AI.md` with implementation, run the complete local and
   container verification matrix, commit using the required gitcommit workflow,
   push from `main`, and resolve every provider CI failure.
+  On 2026-12-23, the full gated `make test DOCKER_TIMEOUT=7200` passed: API
+  snapshot, vet, staticcheck, golangci-lint, govulncheck (zero reachable
+  vulnerabilities), ShellCheck, shfmt, all Go packages, the 60% aggregate
+  coverage gate, both binaries, and server endpoint checks. `make build`
+  produced both binaries for all eight platforms plus the native binaries.
+  `make release` produced both eight-platform binary sets, the source archive,
+  and SHA-256/SHA-512 manifests; both checksum manifests verified every
+  artifact and `version.txt`. Remaining local verification, audit
+  reconciliation, commit, push, and provider CI are still pending.
   The full `make test` passed on 2026-12-22 after the shared URL propagation
   regression and cluster join token ordering change, including package tests,
   the 65.6% aggregate coverage gate, static analyzers, vulnerability scan,

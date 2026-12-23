@@ -379,9 +379,11 @@ sent, and the account remains inactive and pending verification.
 ## Account TOTP management
 
 All TOTP management routes require the authenticated account's own API token.
-Setup requires the current password; verification returns ten recovery keys
-once and a single-use acknowledgment ID. TOTP stays inactive until that ID is
-acknowledged. Disabling TOTP requires the current password and exactly one
+Setup requires the current password. Replacing an existing authenticator also
+requires its current six-digit code; the old factor remains active until the
+replacement is verified and its recovery keys are acknowledged. Verification
+returns ten recovery keys once and a single-use acknowledgment ID. TOTP stays
+inactive until that ID is acknowledged. Disabling TOTP requires the current password and exactly one
 TOTP code or recovery key. Regenerating recovery keys requires the current
 password and one enrolled second factor; passkey-only accounts submit a
 WebAuthn assertion and accounts without MFA submit the password alone.
@@ -389,7 +391,7 @@ WebAuthn assertion and accounts without MFA submit the password alone.
 | Method | Path | Contract |
 |---|---|---|
 | GET | `/api/{version}/users/security/2fa` | TOTP enabled state and remaining recovery-key count |
-| POST | `/api/{version}/users/security/2fa/start` | JSON `{ "current_password": "…" }`; returns the secret and `otpauth` QR payload |
+| POST | `/api/{version}/users/security/2fa/start` | JSON `{ "current_password": "…" }`; when TOTP is already enabled, also requires `totp_code`; returns the replacement secret and `otpauth` QR payload |
 | POST | `/api/{version}/users/security/2fa/verify` | JSON `{ "code": "123456" }`; returns recovery keys and `acknowledgement_id` once |
 | POST | `/api/{version}/users/security/recovery-keys/ack` | JSON acknowledgment; activates the pending factor |
 | POST | `/api/{version}/users/security/2fa/disable` | JSON `{ "current_password": "…", "totp_code": "…" }` or `{ "current_password": "…", "recovery_key": "…" }`; exactly one second factor is required |
@@ -401,7 +403,9 @@ Server-admin equivalents are under
 `GET` the base status, `POST /totp/setup`, `/totp/verify`,
 `/recovery-keys/ack`, `/totp/disable`, and `/totp/recovery-keys`. The admin
 username must match the authenticated administrator. Recovery-key
-regeneration uses the same password and second-factor rules above. The
+regeneration uses the same password and second-factor rules above. Starting a
+replacement authenticator also requires the active TOTP code and keeps the
+current factor active until the new recovery keys are acknowledged. The
 passkey challenge also has a cookie-authenticated web route at
 `/server/{admin_path}/{username}/profile/security/reauthenticate/passkey/challenge`;
 browser requests send an empty body and the CSRF token in `X-CSRF-Token`.
