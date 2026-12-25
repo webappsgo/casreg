@@ -2,7 +2,7 @@
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
-Current source baseline: AI.md SHA-256 `874b8db1d1fb478dd17d13c5630cb5d284285de216c966f6448c55277233facd`.
+Current source baseline: AI.md SHA-256 `336a0a1a30408fc46a46e5c4b8f9103f80f148facbb14ef7e0085cb636c764a8`.
 
 ## CRITICAL - NEVER DO
 
