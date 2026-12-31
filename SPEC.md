@@ -1494,3 +1494,8 @@ In support mode:
 ### Version History
 
 - v1.0 — Initial casreg-specific specification (adapted from generic support spec)
+
+## App reset
+
+app_reset: true
+set_by: specification
