@@ -1,4 +1,4 @@
-# {PROJECT_NAME} GO SERVER Specification - 0.0.202701021556
+# {PROJECT_NAME} GO SERVER Specification - 0.0.202701021620
 
 **Name**: {project_name}
 
@@ -829,7 +829,7 @@ jobs:
   build:
     # Inherits read-only — no overrides needed
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     ...
 
   release:
@@ -6225,7 +6225,7 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   check-licenses:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -9561,6 +9561,7 @@ These values are constants in code, never settings. A key of this name in a conf
   - **`reset_floor`: installs from before migrations are always reset.** When the user has the reset turned off so that migrations start, the AI sets `app_reset: false` and writes `reset_floor: {the cutoff then in force}` under the same heading, in the same commit. From then on an install whose record is missing or older than the floor is reset in every later build, whatever `app_reset` says and however many builds it skipped; an install at or above the floor is never reset and is migrated. The floor is never lowered or removed, it is set at build time as the constant `AppResetFloor`, and a project that never had the reset on has none. While `app_reset` is off, the floor is the cutoff the steps below compare against.
   - **Turning it off:** `app_reset: false` together with `reset_floor`, as above; the section then stays in `SPEC.md`. A project that never had the reset on removes the section, or keeps `app_reset: false`.
 - **Temporary, while migrations are off: the AI turns the reset on.** A new project, one with no application code when the AI first works on it, has no install to reset: the AI adds nothing there. In every other project the AI adds the override to `SPEC.md` (creating the file when there is none) when it next works on the project, with the extra line `set_by: specification` under the same heading. It adds nothing when `SPEC.md` already has an `app_reset` line, and never changes a line the user decided, `app_reset: false` included. When this specification no longer holds this paragraph, the AI turns every `## App reset` section marked `set_by: specification` into `app_reset: false` with its `reset_floor`, as above.
+- **A reset starts the counters over.** A reset is a clean slate, so every internal version counter goes back to its first value (`1`, or `0` where the counter starts at `0`): a migration or schema version `3` becomes the first again, and a name such as a cache `*_V4` is renamed `*_V1`. This covers every counter of that kind; the old numbers, names and the code that only reads them are deleted, never kept beside the new ones. It does NOT cover the product release version, `spec_version` and other timestamps, or versions owned by someone else (a dependency, a protocol, a file format of a standard). A defined default is never changed or removed by this: if the default of a setting is `color=red`, it stays `red`.
 - **Reset is step 0 of startup, then startup runs as normal.** It deletes only for a project whose `SPEC.md` sets `app_reset` or a `reset_floor` (above); without either it only reads the record, gives the one WARN for an install older than the cutoff and goes on. Only a server start runs it, never `--help`, `--version`, `--status`, `--service`, `--maintenance` or `--update`. It runs in exactly this order, and each step uses only what the earlier ones produced:
   1. **Run context and paths.** Resolve root or user, container or host, and every app directory. Every instance holds a shared advisory lock on `{config_dir}/instance.lock` (the file and its directory are created when missing) from here until it exits, whether or not its build can reset. A start with a stale store takes that lock exclusive before it changes anything; when it cannot, another instance is running: stop as "already running". It also stops when the PID file (the path of `--pid`, else `PID_FILE`, else the platform default; no configuration is read) names another running instance of this server; `server.pid_file` is not read here. A container and Windows have no PID file, so there only the lock applies. Nothing else is touched.
   2. **Read the configuration, read-only.** `server.yml`, `server.d/`, `secrets.yml` and, when nothing is saved, the init-only `DATABASE_URL`, `DB_*`, `CACHE_URL` and `CACHE_*`, with `${NAME}` references expanded. Current key names only. Nothing is written, generated or defaulted to disk; the private-path rules apply to this read as to any other, and a permission they correct is the one change allowed. Step 0 is not a setup command, so the rule that setup never resets a configuration does not apply to it.
@@ -29535,6 +29536,21 @@ window.addEventListener('pageshow', (event) => {
 
 **Note:** Native `<dialog>` element handles focus trap, Escape key, and backdrop automatically. `<form method="dialog">` closes the dialog with zero JavaScript - never use inline `onclick` handlers (blocked by CSP). Use `showModal()` (external JS) to open with backdrop.
 
+### Toast, Snackbar, Banner or Modal
+
+| Use | When | Examples |
+|-----|------|----------|
+| **Toast** | A short confirmation or notice that needs nothing from the user; it disappears by itself | "Settings saved", "Copied", "Connected to {name}" |
+| **Snackbar** | The same kind of message when ONE optional action helps; bottom of the screen, one at a time, and ignoring it is safe | "Item deleted · Undo", "Upload failed · Retry", "Message archived · View" |
+| **Banner or status indicator** | A state that lasts; it stays until the state ends | "Disconnected, reconnecting", "Offline", "Update available" |
+| **Modal** | The user must decide or type something before going on, or the action cannot be undone | "Delete this database? This cannot be undone", unsaved changes on close |
+
+A message that matters after it disappears is never only a toast or snackbar; an error on a form field is shown at the field.
+
+**Clearing an input:** every text input, search box and text area that holds user text offers a clear (×) control, shown only while it holds a value and never on a read-only or disabled field. It sits in space reserved for it inside the field's edge, so it never covers the text, the caret or a selection, and never collides with another control of the field (reveal password, copy). It is reachable by keyboard, has an accessible label, returns focus to the field and triggers the same change handling as typing.
+
+**A button never covers content:** a copy button (code block, token, read-only field) or any other button gets its own space, reserved padding or a place beside the content, so text is never under it at any width, zoom or text length, and selecting and copying by hand always works.
+
 ### Toast vs Modal: When to Use Which
 
 **Toasts and modals serve DIFFERENT purposes. Do NOT use them interchangeably.**
@@ -48524,7 +48540,7 @@ Runs on push and pull requests; security jobs (`secret-scan`, `workflow-policy`,
 
 **Host-runner jobs:** `secret-scan` and `image-scan` run directly on the host runner (`runs-on: ubuntu-26.04`, NO `container:`): the docker-based truffleHog action and the image build need the host Docker daemon, which a job inside the Go container does not have. They install no tool inline either (pinned actions only). `image-scan` has no `needs`: it builds its own image, so the weekly schedule, where `build` is skipped, still runs it.
 
-**A run never wastes build time:** every job sets a time limit (`timeout-minutes`, GitLab `timeout`, Jenkins `timeout`), so a hung step ends the run instead of holding a runner for hours. The cheap gates (format, lint, secret scan, vulnerability check) finish before any long build or publish starts. The Dockerfile build stage runs on `$BUILDPLATFORM` and cross-compiles; a compiler never runs under emulation. On every provider, an image is built for the runner's platform, loaded and checked BEFORE the multi-architecture push, never after it.
+**A run never wastes build time:** every job sets a time limit (`timeout-minutes`, GitLab `timeout`, Jenkins `timeout`), so a hung step ends the run instead of holding a runner until the provider gives up. The limit is sized to what the job does, about twice its normal duration (a multi-architecture image build, a cold compile or a database suite can legitimately take hours); a job that legitimately needs longer raises its limit, never removes it. The cheap gates (format, lint, secret scan, vulnerability check) finish before any long build or publish starts. The Dockerfile build stage runs on `$BUILDPLATFORM` and cross-compiles; a compiler never runs under emulation. On every provider, an image is built for the runner's platform, loaded and checked BEFORE the multi-architecture push, never after it.
 
 ```yaml
 name: CI
@@ -48559,7 +48575,7 @@ jobs:
   lint:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -48572,7 +48588,7 @@ jobs:
   test:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -48603,7 +48619,7 @@ jobs:
     if: github.event_name != 'schedule'
     needs: [lint, test]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -48711,7 +48727,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -48823,7 +48839,7 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       # create GitHub release + upload assets, plus tag ownership (Ensure release tag)
       contents: write
@@ -48945,7 +48961,7 @@ env:
 jobs:
   version:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
@@ -48965,7 +48981,7 @@ jobs:
   build:
     needs: [version]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -49077,7 +49093,7 @@ jobs:
   release:
     needs: [version, build]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       # create GitHub release + upload assets
       contents: write
@@ -49173,7 +49189,7 @@ env:
 jobs:
   version:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -49189,7 +49205,7 @@ jobs:
   build:
     needs: [version]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -49301,7 +49317,7 @@ jobs:
   release:
     needs: [version, build]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       # create GitHub release + upload assets
       contents: write
@@ -49423,7 +49439,7 @@ env:
 jobs:
   build-standard:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     if: github.event_name != 'schedule'
     permissions:
       contents: read
@@ -49597,7 +49613,7 @@ jobs:
 
   build-devel:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (github.ref == 'refs/heads/main')
     permissions:
       contents: read
@@ -49783,7 +49799,7 @@ env:
 jobs:
   build-aio:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
       packages: write
@@ -50060,7 +50076,7 @@ jobs:
   lint:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -50073,7 +50089,7 @@ jobs:
   test:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -50104,7 +50120,7 @@ jobs:
     if: github.event_name != 'schedule'
     needs: [lint, test]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -50192,7 +50208,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -50304,7 +50320,7 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: write
 
@@ -50418,7 +50434,7 @@ env:
 jobs:
   version:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
@@ -50438,7 +50454,7 @@ jobs:
   build:
     needs: [version]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -50550,7 +50566,7 @@ jobs:
   release:
     needs: [version, build]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: write
 
@@ -50639,7 +50655,7 @@ env:
 jobs:
   version:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -50655,7 +50671,7 @@ jobs:
   build:
     needs: [version]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -50767,7 +50783,7 @@ jobs:
   release:
     needs: [version, build]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: write
 
@@ -50857,7 +50873,7 @@ env:
 jobs:
   build-standard:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     if: github.event_name != 'schedule'
     permissions:
       contents: read
@@ -51049,7 +51065,7 @@ jobs:
 
   build-devel:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (github.ref == 'refs/heads/main')
     permissions:
       contents: read
@@ -51246,7 +51262,7 @@ env:
 jobs:
   build-aio:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
       packages: write
@@ -51518,7 +51534,7 @@ variables:
   BUILD_IMAGE: "casjaysdev/go:latest"
 
 default:
-  timeout: 45m
+  timeout: 4h
 
 stages:
   - lint
@@ -52575,7 +52591,7 @@ All projects MUST have a `Jenkinsfile` in the repository root.
 ```groovy
 pipeline {
     options {
-        timeout(time: 90, unit: 'MINUTES')
+        timeout(time: 240, unit: 'MINUTES')
     }
 
     agent none
@@ -54445,7 +54461,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: casjaysdev/go:latest
       options: "--user 0:0"
@@ -56586,7 +56602,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -56606,7 +56622,7 @@ jobs:
     needs: build
     if: ${{ vars.DOCS_PAGES == 'true' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       pages: write
       id-token: write
