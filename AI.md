@@ -1,4 +1,4 @@
-# {PROJECT_NAME} GO SERVER Specification - 0.0.202701021620
+# {PROJECT_NAME} GO SERVER Specification - 0.0.202701021824
 
 **Name**: {project_name}
 
@@ -2394,7 +2394,7 @@ This distinction exists for clarity. When referring to OS-level resources that b
 | **Rate Limiting** | Server protection against abuse/DDoS - NOT usage limits for monetization (we never do that) |
 | **Background Job** | Server-side scheduled or queued task (backup, sync, cleanup) - managed by internal scheduler, NOT cron |
 | **Primary Election** | Process where cluster nodes elect a Primary Node for cluster-wide tasks |
-| **Canonical Terms Only** | New rules, docs, config, APIs, and UI MUST use the current canonical name only. Do NOT add legacy/compatibility aliases, duplicate terms, or migration wording unless the user explicitly asks for a migration feature. That covers the application's data, settings and schema; moving an existing project or its spec files onto this specification is a different thing and keeps its own procedures ("No Migrations"). A spelling this specification lists as accepted for a value (the database types of `DB_TYPE` and `db.cluster`) is not such an alias. |
+| **Canonical Terms Only** | New rules, docs, config, APIs, and UI MUST use the current canonical name only. Do NOT add legacy/compatibility aliases, duplicate terms, or migration wording unless the user explicitly asks for a migration feature. That covers the application's data, settings and schema; moving an existing project or its spec files onto this specification is a different thing and keeps its own procedures ("No Migrations"). A spelling this specification lists as accepted for a value (the database types of `DB_TYPE` and `db.cluster`, the update channel spellings of "Channel names") is not such an alias. |
 
 ## Managed Nodes vs Cluster Nodes
 
@@ -4857,7 +4857,7 @@ go build -o binary/{project_name} ./src
 - First login after registration: gentle MFA setup reminder
 - User settings: security section with MFA setup and recommendations
 - Clear benefits: "Secure your account with two-factor authentication"
-- Never block access or features for users without MFA
+- Never block access or features for users without MFA while `mfa.user_required` is `false` (when the operator sets it to `true`, PART 17 blocks until enrollment)
 
 ### Secure-by-Design Rule for Internet-Facing Servers
 
@@ -6236,6 +6236,8 @@ jobs:
         run: |
           # Fail on a denied or AGPL license that license-exceptions.txt does not cover (go-licenses pre-installed in build image)
           IGNORE=$(awk 'NF && $1 !~ /^#/ { printf " --ignore %s", $1 }' .github/license-overrides.txt 2>/dev/null || true)
+          # One --ignore pair per word: splitting is intended (module paths hold no space or glob)
+          # shellcheck disable=SC2086
           licenses=$(go-licenses csv ./src/... $IGNORE)
           licenses="$licenses"$'\n'"$(awk 'NF && $1 !~ /^#/ { print $1 "," $2 }' .github/license-overrides.txt 2>/dev/null || true)"
           approved=$(awk 'NF && $1 !~ /^#/ { print $1 }' .github/license-exceptions.txt 2>/dev/null || true)
@@ -6250,6 +6252,8 @@ jobs:
       - name: Save license report
         run: |
           IGNORE=$(awk 'NF && $1 !~ /^#/ { printf " --ignore %s", $1 }' .github/license-overrides.txt 2>/dev/null || true)
+          # One --ignore pair per word: splitting is intended (module paths hold no space or glob)
+          # shellcheck disable=SC2086
           go-licenses save ./src/... $IGNORE --save_path="${RUNNER_TEMP}/third_party_licenses"
 ```
 
@@ -6455,8 +6459,10 @@ PROJECT_NAME=$(basename "$PWD")
 PROJECT_ORG=$(basename "$(dirname "$PWD")")
 
 # Method 3: Combined approach (git first, fallback to path)
-PROJECT_NAME=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$|\1|; s|\.git$||' || basename "$PWD")
-PROJECT_ORG=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)/[^/]+(\.git)?$|\1|' || basename "$(dirname "$PWD")")
+PROJECT_NAME=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$|\1|; s|\.git$||')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(basename "$PWD")
+PROJECT_ORG=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)/[^/]+(\.git)?$|\1|')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(basename "$(dirname "$PWD")")
 ```
 
 **Note:** When using path-based inference, `PROJECT_ORG` will be the parent directory name, which may not match the git organization unless you follow the recommended `~/Projects/{gitprovider}/{project_org}/{internal_name}` structure. Git remote inference is always more reliable.
@@ -7040,7 +7046,7 @@ require (
 | **PostgreSQL** | `github.com/jackc/pgx/v5/stdlib` | `pgx` | `postgres`, `pgsql`, `postgresql` | Pure Go, best performance |
 | **MySQL/MariaDB** | `github.com/go-sql-driver/mysql` | `mysql` | `mariadb` | Pure Go |
 | **MSSQL** | `github.com/microsoft/go-mssqldb` | `sqlserver` | `mssql` | Pure Go |
-| **MongoDB** | `go.mongodb.org/mongo-driver/mongo` | (native) | `mongodb`, `mongo` | Pure Go, not database/sql |
+| **MongoDB** | `go.mongodb.org/mongo-driver/mongo` | (native) | `mongodb`, `mongo` | Pure Go, not database/sql; only for the project-specific `mongodb:` block, never a `db.driver` value |
 
 **Driver Name vs Config Aliases:** The "Driver Name" column shows what Go's `sql.Open()` expects. The "Config Aliases" column shows what users can put in config files - these get normalized to the actual driver name internally. Users should use the friendly aliases (`postgres`, `mysql`, `mssql`, `sqlite`, `libsql`) in configs.
 
@@ -7149,9 +7155,6 @@ func normalizeDriver(driver string) string {
     case "mssql":
         // Microsoft driver uses "sqlserver"
         return "sqlserver"
-    case "mongodb", "mongo":
-        // MongoDB native driver
-        return "mongodb"
     default:
         return driver
     }
@@ -7200,7 +7203,7 @@ require modernc.org/sqlite {version}
 
 **Self-hosted sqld.** sqld answers queries over plain HTTP by default, so a self-hosted target uses one of two forms. (1) `https://`: sqld behind a TLS-terminating reverse proxy (or with its own TLS); the certificate is verified against the system trust store, which is where a private CA goes ("Private CA" below; `db.tls.ca` does not apply to libSQL). (2) `http://`: a deliberately restricted local mode, accepted only when the host is loopback (`127.0.0.0/8`, `::1`) or a private address, where a host name counts only when EVERY address it resolves to is in those ranges (RFC 1918 and IPv6 unique-local `fc00::/7`); any other `http://` host is rejected at configuration validation with a clear error, so a credential never crosses a public network unencrypted. `libsql://` always means TLS.
 
-**libSQL token in a URL.** A libSQL URL that arrives with a token in its query (`authToken`, `auth_token` or `jwt`, for example from `DATABASE_URL` or a `db.url` the operator wrote) is normalized when the configuration is loaded: the value moves to `db.token` in `secrets.yml` (when that key is empty; a different existing token wins and the URL's copy is dropped with one warning that names the key, never the value), and the parameter is removed from the saved URL. The token never appears in a log, an error or the admin panel. **Private CA:** the pure-Go driver has no per-connection trust setting, so the database key `db.tls.ca` ("Connection Strings" → TLS; `db.cache.tls.ca` is the cache's key and is unaffected) does not apply to libSQL, and neither do `db.tls.cert` and `db.tls.key`: a self-hosted sqld behind a private CA needs that CA in the host's system trust store, and any of the three keys set for a libSQL database is simply not used (no error, no warning, "Connection Strings" → TLS).
+**libSQL token in a URL.** A libSQL URL that arrives with a token in its query (`authToken`, `auth_token` or `jwt`, for example from `DATABASE_URL` or a `db.url` the operator wrote) is normalized when the configuration is loaded: the value moves to `db.token` in `secrets.yml` (when that key is empty; a different existing token wins and the URL's copy is dropped with one warning that names the key, never the value), and the parameter is removed from the saved URL. This normalizes a currently accepted input form at every load; it is not a legacy migration ("No Migrations"). The token never appears in a log, an error or the admin panel. **Private CA:** the pure-Go driver has no per-connection trust setting, so the database key `db.tls.ca` ("Connection Strings" → TLS; `db.cache.tls.ca` is the cache's key and is unaffected) does not apply to libSQL, and neither do `db.tls.cert` and `db.tls.key`: a self-hosted sqld behind a private CA needs that CA in the host's system trust store, and any of the three keys set for a libSQL database is simply not used (no error, no warning, "Connection Strings" → TLS).
 
 **Configuration:**
 ```yaml
@@ -7544,6 +7547,8 @@ Before proceeding, confirm you understand:
 
 ## BSD (FreeBSD, OpenBSD, NetBSD)
 
+**Services are managed on FreeBSD only (`rc.d`).** On OpenBSD and NetBSD, which have no required build, a `--service` command reports that service management is unsupported there and changes nothing; no service script is generated.
+
 ### Privileged (root/sudo/doas)
 
 | Type | Path |
@@ -7625,15 +7630,15 @@ Before proceeding, confirm you understand:
 | Type | Path |
 |------|------|
 | Binary | `/usr/local/bin/{project_name}` |
-| Config | `/config/{project_name}/` |
-| Config File | `/config/{project_name}/server.yml` |
-| Security DBs | `/data/{project_name}/security/` (geoip, blocklists, cve, trivy) |
-| Data | `/data/{project_name}/` |
-| Cache | `/data/{project_name}/cache/` |
-| Logs | `/data/log/{project_name}/` |
-| Log File | `/data/log/{project_name}/server.log` |
+| Config | `/config/{internal_name}/` |
+| Config File | `/config/{internal_name}/server.yml` |
+| Security DBs | `/data/{internal_name}/security/` (geoip, blocklists, cve, trivy) |
+| Data | `/data/{internal_name}/` |
+| Cache | `/data/{internal_name}/cache/` |
+| Logs | `/data/log/{internal_name}/` |
+| Log File | `/data/log/{internal_name}/server.log` |
 | SQLite DB | `/data/db/sqlite/` (server.db, users.db) |
-| Backup | `/data/backups/{project_name}/` |
+| Backup | `/data/backups/{internal_name}/` |
 | Internal Port | `80` |
 
 **Docker volume mounts map host paths to container paths:**
@@ -8226,7 +8231,7 @@ Self-Healing Successful?                        │
 
 ### Admin Panel in Maintenance Mode
 
-**The admin panel remains accessible and provides guidance for fixing issues.** While `users.db` is available, the dashboard requires the normal admin session. While `users.db` itself is the failed component the session cannot be verified, so the dashboard becomes a narrowly scoped read-only exception: it is served without a session and shows only the diagnostics of the health `maintenance` object (`reason`, `message`, `since`, self-healing state and attempts) and the fix guidance text, plus ONE explicit extra element: the missing-contact notice below (a fixed sentence, derived from whether `contact.admin.email` could be read, never the address or any other configuration value), with no configuration values, secrets, logs or mutating actions; recovery then uses the CLI (`{project_name} --maintenance ...`) or self-healing.
+**The admin panel remains accessible and provides guidance for fixing issues.** While `users.db` is available, the dashboard requires the normal admin session. While `users.db` itself is the failed component the session cannot be verified, so the dashboard becomes a narrowly scoped read-only exception: it is served without a session and shows only the diagnostics of the health `maintenance` object (`reason`, `message`, `since`, self-healing state and attempts) and the fix guidance text, plus ONE explicit extra element: the missing-contact notice below (a fixed sentence, derived from whether an effective `contact.admin.email` exists (none only when the key is unset or empty AND `{fqdn}` cannot be resolved, so the default cannot be formed; an explicit `""` never disables the default), never the address or any other configuration value), with no configuration values, secrets, logs or mutating actions; recovery then uses the CLI (`{project_name} --maintenance ...`) or self-healing.
 
 #### Maintenance Shell (the sessionless dashboard)
 
@@ -8499,7 +8504,7 @@ CREATE TABLE IF NOT EXISTS srv_cluster_state (
 
 ### Full Database Schema Summary
 
-**Table names:** the SQLite single-instance names are the unprefixed names (`admins`, `users`, `audit_log`), split across two files: tables in the Server list live in `server.db`, tables in the User list live in `users.db`. In a remote PostgreSQL, MySQL/MariaDB or MSSQL database (Cluster Mode; MSSQL uses the `dbo` schema with the same prefixed names), and in a remote libSQL/Turso database (one remote database used by one instance: it has no cluster tables), the same tables share one database and carry a prefix that follows the file they would live in: `srv_` for the Server list, `usr_` for the User list (`admins` becomes `usr_admins`, `audit_log` becomes `srv_audit_log`). There is no other prefix (never `server_`), and each table has exactly these two names, one per mode. A table name is fixed for a given database and nothing renames a table on upgrade, so nodes of a rolling upgrade always agree on names; a change that would replace a table moves the reset cutoff instead ("No Migrations"). These names and the `server.db` and `users.db` split are the layout of every project; there is no adoption of a previous layout ("No Migrations"), so the fixed-name rule holds.
+**Table names:** the SQLite single-instance names are the unprefixed names (`admins`, `users`, `audit_log`), split across two files: tables in the Server list live in `server.db`, tables in the User list live in `users.db`. In a remote PostgreSQL, MySQL/MariaDB or MSSQL database (Cluster Mode; MSSQL uses the `dbo` schema with the same prefixed names), and in a remote libSQL/Turso database (one remote database used by one instance: it has no Cluster Mode tables, only the two replication tables when `db.cluster` members are configured), the same tables share one database and carry a prefix that follows the file they would live in: `srv_` for the Server list, `usr_` for the User list (`admins` becomes `usr_admins`, `audit_log` becomes `srv_audit_log`). There is no other prefix (never `server_`), and each table has exactly these two names, one per mode. A table name is fixed for a given database and nothing renames a table on upgrade, so nodes of a rolling upgrade always agree on names; a change that would replace a table moves the reset cutoff instead ("No Migrations"). These names and the `server.db` and `users.db` split are the layout of every project; there is no adoption of a previous layout ("No Migrations"), so the fixed-name rule holds.
 
 **Project-owned tables.** A table the project defines follows who owns its rows: user-owned content (rows that belong to a Regular User, such as profiles and links, each with a `user_id`) lives in `users.db` (the `usr_` prefix in a remote database), so a user's export, deletion and backup boundary is one file; project data that no user owns (catalogs, reference data, project-wide settings records) lives in `server.db` (`srv_`). A project-specific table’s owning entity, user-owned or project-wide scope, and any placement exception are declared in `SPEC.md`; `IDEA.md` describes only the product entity and ownership in words. If `SPEC.md` has no exception, PART 10 determines placement.
 
@@ -8522,8 +8527,6 @@ CREATE TABLE IF NOT EXISTS srv_cluster_state (
 | `security_reports` / `srv_security_reports` | Encrypted disclosure reports and triage state |
 | `health_request_buckets` / `srv_health_request_buckets` | Persisted per-hour request counts used by the health window |
 | `health_request_totals` / `srv_health_request_totals` | Persisted lifetime HTTP request count |
-| `api_tokens` / `srv_api_tokens` | Owner primary and linked API tokens |
-| `owners` / `srv_owners` | Anonymous resource owners |
 | `update_check_state` / `srv_update_check_state` | Last successful release-channel check |
 | `learned_origins` / `srv_learned_origins` | Trusted-proxy origins used by CORS and CSP |
 | `app_secrets` / `srv_app_secrets` | Generated secrets and their rotation rows |
@@ -8563,7 +8566,7 @@ CREATE TABLE IF NOT EXISTS srv_cluster_state (
 
 | Store | Tables (SQLite name; the remote name adds the store's prefix) |
 |-------|--------|
-| Server list (`srv_`) | `server_state`, `delivery_views`, `security_allowlist`, `app_secrets`, `app_secret_revocations`, `learned_origins`, `update_check_state`, `security_reports`, `security_thanks`, `security_pgp_key_metadata`, `compliance_breaches`, `compliance_breach_events`, `compliance_reports`, `captcha_challenges`, `agents`, `agent_metrics`, `agent_instructions`; the cluster tables `nodes`, `cluster_join_tokens`, `cluster_state`, `outbox` and `replica_acks` exist only in a shared remote PostgreSQL, MySQL/MariaDB or MSSQL database and have only the remote names `srv_nodes`, `srv_cluster_join_tokens`, `srv_cluster_state`, `srv_outbox` and `srv_replica_acks` (PART 34); a libSQL/Turso database never holds them (it is a Single Instance database, never a cluster database), and the features that need them (node join, node list, config sync, the primary election) do not exist there |
+| Server list (`srv_`) | `server_state`, `delivery_views`, `security_allowlist`, `app_secrets`, `app_secret_revocations`, `learned_origins`, `update_check_state`, `security_reports`, `security_thanks`, `security_pgp_key_metadata`, `compliance_breaches`, `compliance_breach_events`, `compliance_reports`, `captcha_challenges`, `agents`, `agent_metrics`, `agent_instructions`; the cluster tables `nodes`, `cluster_join_tokens`, `cluster_state`, `outbox` and `replica_acks` exist only in a shared remote PostgreSQL, MySQL/MariaDB or MSSQL database and have only the remote names `srv_nodes`, `srv_cluster_join_tokens`, `srv_cluster_state`, `srv_outbox` and `srv_replica_acks` (PART 34); a libSQL/Turso database is never a Cluster Mode database: it serves a single instance and never holds the node, join-token or cluster-state tables, and node join, node list, config sync and the primary election do not exist there. The one exception to this list: a libSQL primary with `db.cluster` members to copy to holds `srv_outbox` and `srv_replica_acks` ("Database Clustering") |
 | User list (`usr_`) | `invites` (PART 34 "Invites Table": the Regular User and Server Admin invitations, in `users.db` so that accepting one and creating the account are one transaction), `admin_preferences`, `user_preferences`, `user_consents`, `privacy_requests`, `privacy_subjects` and `privacy_cleanup_outbox` (these four only when the project implements PART 34), `user_activations`, `user_activity` (only when the project has user accounts: the login events of regular accounts), and, only when the project implements PART 35, `orgs`, `org_members` and `org_preferences` |
 
 ## Boolean Handling
@@ -8861,7 +8864,7 @@ func (req *CreateResourceRequest) Parse() (*Resource, error) {
 | **Where a change is written** | A change the server makes for someone (the admin panel, the CLI, the setup flow, the API) is written to the file that CURRENTLY SUPPLIES the key's effective value, so an operator finds a setting where they put it: the drop-in that sets it, `server.yml` when `server.yml` sets it, and `server.yml` when only the built-in default applies. A credential is always written to `secrets.yml` (the DNS key file path `DNSUPDATE_TSIG_FILE` is not one: it is written like any other setting). In Cluster Mode a shared key is written to the database and reaches every node through `server.d/cluster.yml` ("Config Sync"). The write changes only that key: the rest of the file, its key order and its comments stay exactly as they were, and the file is replaced atomically (temporary file, fsync, rename) with its `0600` mode. A value that comes from an environment variable or a flag is shown read-only, naming that source. When the file that supplies the value cannot be written (a read-only mount), the change is refused with an error naming that file; the server never writes the value somewhere else instead |
 | **Generated values** | The first run writes `server.yml` with the values it generates or seeds (the saved random port, the init-only environment variables) and `secrets.yml` with the generated credentials. The server never creates a file in `server.d/` except `server.d/cluster.yml` |
 | **Reload** | The file watcher watches `server.yml`, `server.d/`, `secrets.yml` and `{data_dir}/assets/`. A change, add or remove re-merges everything under the rules above |
-| **Permissions** | `server.yml`, `secrets.yml` and every drop-in are ALWAYS `0600`, and `server.d/` is `0700` (PART 8 → "Directory Validation Rules": private paths); a wrong mode is fixed at every start, before the first read ("Private path enforcement"). When the mode cannot be changed at all (a read-only mount such as a ConfigMap, or a file the process does not own), a file that group and others cannot access (already `0600`) is used as it is with ONE warning per start naming the path; a file that group or others can read or write and that cannot be fixed (for example a read-only `0644` mount) is not private and stops startup with the error and exit `78` of "Private path enforcement", for `server.yml`, `secrets.yml` and every drop-in alike. A deployment mounts such a file with mode `0600`. At hot reload the same check applies, but the running server never exits for it: the file is rejected as a whole like an unparseable edit (`config.reload_rejected`) and the last good configuration stays |
+| **Permissions** | `server.yml`, `secrets.yml` and every drop-in are ALWAYS `0600`, and `server.d/` is `0700` (PART 8 → "Directory Validation Rules": private paths); a wrong mode is fixed at every start, before the first read ("Private path enforcement"). When the mode cannot be changed at all (a read-only mount such as a ConfigMap, or a file the process does not own), a file that group and others cannot access (already `0600`) is used as it is with ONE warning per start naming the path; a file that group or others can read or write and that cannot be fixed (for example a read-only `0644` mount) is not private and stops startup with the error and exit `78` of "Private path enforcement", for `server.yml`, `secrets.yml` and every drop-in alike. A symlinked drop-in is never chmod'ed ("Nested links"): its target's mode is what is checked, exactly like a file whose mode cannot be changed. A deployment mounts such a file with mode `0600`. At hot reload the same check applies, but the running server never exits for it: the file is rejected as a whole like an unparseable edit (`config.reload_rejected`) and the last good configuration stays |
 | **Early read** | The pre-bind peek opens `server.yml` only after the mode check of startup step 7 (`enforcePrivate`, "Private path enforcement") and reads only `data.dir`, `logging.dir`, `cache.dir` and `backup.dir` (the file layer of the directory precedence, needed at startup step 7 before the staged-update check of step 7b), `update.branch` (read only for the version-format check of step 7b: an absent or invalid value means `stable`), `server.port`, `server.address`, `server.daemonize` and `server.pid_file` plus each raw-protocol listener's `{proto}.enabled`, `{proto}.address` and `{proto}.port`; `ssl.enabled` is read only during the full config load. `logging.audit_log.group` (solely for audit-log permissions, PART 8 startup step 8d2) and `logging.audit_log.file` (also checked for safe append during update recovery in startup step 7b; accepted only as the plain filename specified by step 8d2) and the path `ssl.letsencrypt.dns.credentials.DNSUPDATE_TSIG_FILE` (solely for the DNS key file import, step 8d4) are the only separate pre-drop reads, in system mode only; none affects binding or authorizes reading any other setting. User mode loads them with the rest of configuration, ignores a nonempty group with one warning and does not change user-mode permissions. The peek uses the merged `server.yml`/`server.d/` view under the rules above, and changing a bind setting still requires restart (PART 12) |
 | **Backup** | `server.yml`, `server.d/` and `secrets.yml` are included in backups whenever they exist (PART 22 → "Backup Contents") |
 | **Visibility** | The startup log lists each loaded drop-in in order (info level) and names the file that won for every overridden key (debug level). `--maintenance config show` prints the merged configuration with the layer that supplied each key, and the admin panel shows that source beside each setting; secret values are always masked |
@@ -8969,7 +8972,7 @@ A compliance limit is a bound, never a value: an operator or a stricter fixed va
 - A key is `{section}.{subject}.{property}`, at most four levels. The only exceptions are `logging.protocol.{service_id}.{log_id}.*`, `notify.email.smtp.tls.mode`, `db.cluster.*`, and the names inside a map value (the provider credential names under `ssl.letsencrypt.dns.credentials`), which are map entries, not keys. One word per idea: `enabled`, `expiry` (how long something issued stays valid), `retention` (how long or how many are kept), `timeout`, `schedule`, `file`, `dir`, `url`, `host`, `port`, `user`, `password`, `token`, `default_x`, `max_x`, `min_x`, `allow_x`, `require_x`. Lists are plural. No unit in a name.
 - Secrets (`*.password`, `*.token`, `*_token`, `*.api_key`, `*secret_key`, `security.encryption_key`, `ssl.letsencrypt.dns.credentials`) belong in `secrets.yml`, which uses the same key paths. The one entry of `ssl.letsencrypt.dns.credentials` that is not a secret is the key file path `DNSUPDATE_TSIG_FILE`: a path is no credential, so it stays in `server.yml` or a drop-in ("Secrets File").
 - Client keys are defined in "Client Configuration Key Reference" (`cli.yml`) and "Agent Configuration Key Reference" (`agent.yml`), both in PART 33, never in these tables.
-- Reload: every key is live-reloadable except the restart-required settings of "Smart Config Reload" (`server.port`, `server.address`, `server.mode`, `server.daemonize`, `server.pid_file`, the TLS listener keys `ssl.enabled`, `ssl.cert`, `ssl.key` and `ssl.min_version`, a directory key, the database connection, `logging.audit_log.group` and `logging.audit_log.file`), which apply at the next start. `ssl.letsencrypt.*` reloads live.
+- Reload: every key is live-reloadable except the restart-required settings of "Smart Config Reload" (`server.port`, `server.address`, `server.mode`, `server.daemonize`, `server.pid_file`, the TLS listener keys `ssl.enabled`, `ssl.cert`, `ssl.key` and `ssl.min_version`, a directory key, every `db.*` key, `logging.audit_log.group` and `logging.audit_log.file`), which apply at the next start. `ssl.letsencrypt.*` reloads live.
 
 #### `server.*`: Server identity
 
@@ -9036,7 +9039,7 @@ The configuration directory has no key: `--config`, then `CONFIG_DIR`, then the 
 | `db.cache.tls.ca` | `""` | | CA file to trust for the cache server |
 | `db.cache.tls.cert` | `""` | | Client certificate file for the cache |
 | `db.cache.tls.key` | `""` | | Key file of that client certificate |
-| `db.cache.pool_size` | `10` | | Most connections to the cache server |
+| `db.cache.pool_size` | `10` | | Most connections to the cache server; with a Redis or Valkey Cluster the limit is per node |
 | `db.cache.timeout` | `5s` | seconds | A cache operation is given up after this long |
 | `db.cache.key_prefix` | `"{project_name}:"` | | Text put before every key, so applications can share one cache server |
 | `db.cache.cluster_nodes` | `[]` | | Node list of a Valkey or Redis Cluster; listing any turns cluster mode of the client on |
@@ -9106,7 +9109,7 @@ Audit logging is required and has no switch. **Where rotated files go:** every r
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `ssl.enabled` | `auto` | Serve HTTPS: `auto` turns it on when a valid certificate matching `{fqdn}` is found ("Certificate Lookup Order") or Let's Encrypt is on; `true` forces it, `false` keeps plain HTTP (set `false` behind a reverse proxy that speaks HTTP to this server) |
+| `ssl.enabled` | `auto` | Serve HTTPS: `auto` turns it on when a valid certificate matching `{fqdn}` is found ("Certificate Lookup Order") or Let's Encrypt is on; `true` forces it, `false` keeps plain HTTP (set `false` behind a reverse proxy that speaks HTTP to this server); port `443` alone, HTTPS-only mode and a dual port's HTTPS half serve TLS whatever this says |
 | `ssl.cert` | `""` | Your certificate file (PEM, full chain), used instead of the automatic search; user managed, never renewed by the server |
 | `ssl.key` | `""` | Key file of that certificate; empty means the key is in the `ssl.cert` file |
 | `ssl.min_version` | `"TLS1.2"` | Oldest TLS version accepted: `TLS1.2` or `TLS1.3` |
@@ -9225,6 +9228,7 @@ The `Expires` line of `security.txt` is calculated at generation, one year ahead
 | Key | Default | Description |
 |-----|---------|-------------|
 | `user.registration.mode` | `open` | `open` sign-up, or `private` (an admin adds users) |
+| `user.roles` | `{}` | | Custom regular-user roles: `{name}.permissions` lists catalogue permissions (PART 34 "Built-in and Custom Roles") |
 | `user.registration.require_email_verification` | `true` | New e-mail addresses must be confirmed, while mail works |
 | `user.registration.allowed_email_domains` | `[]` | Only these e-mail domains may sign up; empty allows all |
 | `user.registration.blocked_email_domains` | `[]` | These e-mail domains may not sign up |
@@ -9274,6 +9278,7 @@ Only tasks an operator may turn off have `enabled`; every other task always runs
 | `scheduler.update_check.enabled` | `true` | Check for new releases |
 | `scheduler.update_check.schedule` | random minute from 03:00 to 05:59 | When |
 | `scheduler.public_ip_refresh.enabled` | `true` | Look up the server's public IP address for links |
+| `scheduler.public_ip_refresh.schedule` | `@every 12h` | | When the public IP address is looked up |
 | `scheduler.backup_daily.enabled` | `true` | Make a daily backup |
 | `scheduler.backup_daily.schedule` | `"0 2 * * *"` | When |
 | `scheduler.backup_hourly.enabled` | `false` | Also make hourly incremental backups |
@@ -9528,7 +9533,7 @@ These values are constants in code, never settings. A key of this name in a conf
 
 ### Unknown Keys
 
-**Unknown keys are removed.** A key that neither this specification nor IDEA.md defines is deleted from the file that holds it (`server.yml` or a `server.d/` drop-in; the client and agent do the same with their own file) when the file is loaded, with a byte-for-byte `.bak` copy beside it (`0600`, replaced by the next change, never loaded), an atomic rewrite and kept comments. Nothing is warned about. A file that does not parse is never rewritten, and in a directory that cannot be written the key is simply ignored. The keys of "Recorded state" are known keys.
+**Unknown keys are removed.** A key that neither this specification nor IDEA.md defines is deleted from the file that holds it (`server.yml` or a `server.d/` drop-in; the client and agent do the same with their own file) when the file is loaded, with a byte-for-byte `.bak` copy beside it (`0600`, replaced by the next change, never loaded), an atomic rewrite and kept comments. The `.bak` is only the operator's copy of the file as written: nothing reads, converts or carries a value from it, so it is not legacy handling ("No Migrations"); the operator sets the value again under its current key. Nothing is warned about. A file that does not parse is never rewritten, and in a directory that cannot be written the key is simply ignored. The keys of "Recorded state" are known keys.
 
 ### No Migrations
 
@@ -9569,13 +9574,13 @@ These values are constants in code, never settings. A key of this name in a conf
   4. **Read the two records.** The database's, `server_state`, and the node's own, `server.spec_version` in its `server.yml`. An install that has run has a record or a database (the local mirror counts); a configuration written by hand for a first start has neither and is never wiped. A store is **stale** when its record is missing or older than the cutoff; a database that holds none of the application's tables is not a store and is never stale. When neither is stale, close the connections and go to normal startup.
   5. **Reset the database**, when it is stale: remove the application's cache keys (an unreachable cache is one WARN), then drop every table of the application, on the primary and every `db.cluster` member, dependent tables first and `server_state` last, so an interrupted drop runs again. On a remote database the database itself, and tables that are not the application's, stay. A SQLite database is reset by this same drop, wherever its file is; step 6 then also deletes the files that lie inside application-owned directories. In Cluster Mode take the initialization lock first and read the record again under it, so the database is dropped once.
   6. **Wipe the directories**, when the node's store is stale, and only after step 5 has succeeded where it applies (on any failure in step 5 nothing is deleted). The connection settings are kept, so the next run uses the same database. In exactly this order:
-     1. Rewrite `secrets.yml`, then `server.yml`, each atomically, holding only the connection keys (`db.*`, `db.cache.*` and `db.cluster.*`) that step 2 read from any of the files, as they are written there (`${NAME}` references stay references), and in `server.yml` `server.spec_version: 0`, the marker that a wipe is under way: 0 is older than every cutoff, so an interrupted wipe is stale and runs again.
-     2. Delete everything else in the config, data, database, cache, log and backup directories, `server.d/`, backups and mirror or sync state included. **Kept, when they exist:** those two files, `{config_dir}/instance.lock`, the SQLite database files with their journals when step 5 did not reset them (the database record is current), `{config_dir}/ssl/`, the `tor/` and `i2p/` directories of the config and data directories, and the audit log (`audit.log`, its `.anchor` and `{log_dir}/audit/`). A symbolic link found inside a tree is removed and never followed. An app path that is itself a link ("Symlinked App Paths") keeps its link: in a linked directory only the files and directories this specification gives that directory are deleted, anything else stays and is named in one WARN; a linked database file that step 5 reset has its target and journal files deleted; a linked `server.yml` or `secrets.yml` is rewritten in the target's directory. Only directories the application owns are wiped ("Path Checks"): a configured data, cache, log, database or backup path outside the app-owned tree (a configured value, unlike a symlink at an app path) is left untouched by this step (an external database's application tables were already dropped in step 5) and named in one WARN. Normal startup's "Path Checks" then apply to it as on any start.
+     1. Rewrite `secrets.yml`, then `server.yml`, each atomically, holding only the connection keys (`db.*`, `db.cache.*` and `db.cluster.*`) that step 2 read from any of the files, as they are written there (`${NAME}` references stay references) (in Cluster Mode with a current database record, `secrets.yml` also keeps `security.encryption_key` and `security.encryption_key_version`, which decrypt the shared `srv_secrets` rows that stay), and in `server.yml` `server.spec_version: 0`, the marker that a wipe is under way: 0 is older than every cutoff, so an interrupted wipe is stale and runs again.
+     2. Delete everything else in the config, data, database, cache, log and backup directories, `server.d/`, backups and mirror or sync state included. **Kept, when they exist:** those two files, every entry of another component (the client's `cli.yml`, its profile files, `token`, `cli.lock`, `cli.log` and response cache `{cache_dir}/http/`, and the agent's `agent.yml`, `agent-secrets.yml`, their drop-ins, `agent.lock`, `{data_dir}/db/agent.db` and `agent.log`; each component resets its own under its own record), `{config_dir}/instance.lock`, the SQLite database files with their journals when step 5 did not reset them (the database record is current), `{config_dir}/ssl/`, the `tor/` and `i2p/` directories of the config and data directories, and the audit log (`audit.log`, its `.anchor` and `{log_dir}/audit/`). A symbolic link found inside a tree is removed and never followed. An app path that is itself a link ("Symlinked App Paths") keeps its link: in a linked directory only the files and directories this specification gives that directory are deleted (every name stated under `{config_dir}`, `{data_dir}`, `{db_dir}`, `{cache_dir}`, `{log_dir}` or `{backup_dir}` with its temporary, staged and backup siblings, plus the names IDEA.md declares; the code keeps ONE such list per directory, which the reset reads, and a test fails when the app creates a path that is not on it), anything else stays and is named in one WARN; a linked database file that step 5 reset has its target and journal files deleted; a linked `server.yml` or `secrets.yml` is rewritten in the target's directory. Only directories the application owns are wiped ("Path Checks"): a configured data, cache, log, database or backup path outside the app-owned tree (a configured value, unlike a symlink at an app path) is left untouched by this step (an external database's application tables were already dropped in step 5) and named in one WARN. Normal startup's "Path Checks" then apply to it as on any start.
      3. Replace the marker in `server.yml` with the `server.spec_version` a first run records, atomically. This is the last write: until it the marker stands, so an interrupted wipe runs again with the settings intact. Normal startup writes the same value into `server_state` once the schema step has created it.
   7. **Continue as normal.** Close every connection, discard the loaded configuration, log one WARN naming the recorded and required versions, and go on with the next startup step. Nothing after step 0 knows that a reset happened: it is an ordinary first run whose database connection is already configured, and the operator sets the rest up again.
 - **A database connected later is checked the same way.** With `app_reset` or a `reset_floor` set, whenever the server connects to a database that holds the application's tables and whose record is missing or older than the cutoff (setup, a changed `db.url`), step 5 runs on it before the schema step.
 - An install at or after the cutoff is never reset.
-- **Client and agent reset too.** The client and the agent run the same step 0 on their own data, with the constants of their own build, whenever they start to do work (never for `--help`, `--version` or shell completions) and before anything else reads or writes that data. Each locks the same way on its own `cli.lock` or `agent.lock` in its config directory. The record is `app.spec_version` in the component's configuration file (`cli.yml`, `agent.yml`), under the first-run and record rules above. A stale component deletes everything this specification gives it: configuration files and profiles, tokens, data, cache, logs and its entries in the OS credential store, the file holding the record last; only that lock, `ssl/`, `tor/`, `i2p/` and an audit log are kept, and nothing of another component sharing a directory is touched. No connection setting is kept: the client is configured again and the agent enrolled again.
+- **Client and agent reset too.** The client and the agent run the same step 0 on their own data, with the constants of their own build, whenever they start to do work (never for `--help`, `--version` or shell completions) and before anything else reads or writes that data. Each locks the same way on its own `cli.lock` or `agent.lock` in its config directory. The record is `app.spec_version` in the component's configuration file (`cli.yml`, `agent.yml`), under the first-run and record rules above. A stale component deletes everything this specification gives it: configuration files and profiles, tokens, data, cache, logs and any entries it keeps in the OS credential store (found by the `{internal_name}` name they are stored under), the file holding the record last; only that lock, `ssl/`, `tor/`, `i2p/` and an audit log are kept, and nothing of another component sharing a directory is touched. Where the client shares a directory with the server, the client owns only `cli.yml`, its profile files, `token` and `cli.lock` in `{config_dir}`, `cli.log` and its rotations in `{log_dir}`, `{cache_dir}/http/`, and in `{data_dir}` only what the client itself created (its one list, which the reset reads); the server's `db/`, `cli/`, `agent/`, `security/` and other entries are never touched. No connection setting is kept: the client is configured again and the agent enrolled again. A configuration file the user names with `--config` outside `{config_dir}` is the user's file, not the client's: the reset never reads a record from it, changes it or deletes it (the record stays in `{config_dir}/cli.yml`), and the user brings it up to date by hand.
 - **The reset is destructive and asks for no confirmation.** When `SPEC.md` turns it on, it overrides the confirmation rules for destructive actions. The project's README and documentation say so plainly: what is deleted, what is kept, and that there is no backup to restore afterwards.
 - **A newer reset cutoff also regenerates the project's Markdown.** The AI reads and does everything in PARTS 0–4 again: every Markdown file this specification has the project generate (loaders, `.claude/rules/`, README, license notices) is regenerated from the current `AI.md`, and generated rules and files it no longer defines are removed; a hand-written document is brought up to date, not deleted. `AI.md` is never changed by this. `IDEA.md` is not regenerated but is updated wherever it relies on a rule, key, name or feature of an older `AI.md`, without changing the product it describes. `SPEC.md` is checked against the current `AI.md`: an entry that is now covered or contradicted is removed or corrected. `TODO.AI.md` keeps only items that still apply. The regenerated `CLAUDE.md` records the cutoff, so this happens once per cutoff.
 - Changing the database type and moving an existing code base onto this specification are features, not migrations, and keep their own procedures. The database-type switch (SQLite to remote, remote to SQLite, the export when a node leaves) copies rows between databases that both have the current schema; it never converts an older schema, and a reset below the cutoff happens before it.
@@ -10406,7 +10411,7 @@ A user service always runs with the per-user paths of "User (non-privileged)" fo
 
 | Format | Description | Example |
 |--------|-------------|---------|
-| Single | One port (HTTP; exception: port 443 = HTTPS-only; `ssl.enabled` overrides) | `8090` |
+| Single | One port (HTTP, or HTTPS when `ssl.enabled` resolves on; port `443` is always HTTPS-only) | `8090` |
 | Dual | HTTP port, HTTPS port (separated by `,` or `:`) | `8090,8443` |
 | HTTPS only | No HTTP port (`0`, `none` or any falsey word), then the HTTPS port | `0:8443`, `none:8443` |
 
@@ -11324,7 +11329,7 @@ security:
 
 **NVD (`cve_update`):** the data comes from the NVD JSON 2.0 DATA FEEDS, never from the NVD API: several applications on one server share one address, and the API is rate limited per address. Each feed is `{data.nvd.url}/nvdcve-2.0-{name}.json.gz` with a `{data.nvd.url}/nvdcve-2.0-{name}.meta` beside it (`lastModifiedDate`, sizes and `sha256`, the SHA-256 of the UNCOMPRESSED JSON); `{name}` is a year from `2002` (which also holds every older CVE) to the current year, or `modified` (every CVE changed in the last eight days). No API key exists or is needed. **First load:** for each year, read the `.meta`, download the `.json.gz`, verify the `sha256` of the uncompressed bytes against the `.meta` and keep the verified file in `{data_dir}/security/cve/feeds/`; then apply `modified` the same way. A file that was verified is never downloaded again while its `.meta` `sha256` is unchanged, so a failed run resumes with the files still missing, never from the beginning. `nvd.json` is built only when every year file and `modified` are present. **Daily update:** read `modified.meta`; when its `sha256` is the one already applied, the run succeeds with no download; otherwise download, verify and merge the feed, a record replacing the one with the same CVE `id`. When the last successful update is more than seven days old, the eight-day window no longer covers the gap: read every year `.meta`, download only the years whose `sha256` changed, then apply `modified`. Downloads run one at a time, each with a 5-minute timeout including the body; only the configured scheduler task deadline bounds the whole run. Each download is staged beside its final path and moves into `feeds/` only when its checksum verifies, and the merged JSON is validated before it atomically replaces `nvd.json` ("Atomic update" below). Records are stored as the feed's `cve` objects in `nvd.json` (a JSON array). A first load that never completes leaves no `nvd.json`.
 
-**NVD failures.** A task retry is a new run of the task, not a retry of one request, so it applies to every TRANSIENT failure, `500` included; "Retry scope" (PART 9) governs only retries inside one call. A feed request fails in one of the three ways of every source ("Source URLs are verified"): GONE (`404`, `410`), a CONFIGURATION failure (`401`, `403`, `405`), or TRANSIENT (everything else: a network error, a timeout, a short body, a checksum mismatch, a parse error, any `5xx` including `524`, and `429`). Gone and configuration failures are not retried. Inside one attempt, a request that failed with a status or error of the one retry set ("Retry scope", PART 9) is repeated up to 3 times, waiting for `Retry-After` when the answer carries it (at most 5 minutes); these repeats are not scheduler retries. A transient failure that ends the attempt is retried by the scheduler: at most three times in that task run, after 5, 10 and 20 minutes, and then by the next daily run. No failure commits anything: the previous `nvd.json` and `.last_updated` stay, and startup never fails. The failure email follows "Repeat limit for scheduled task failures"; the health state follows "Health and freshness" below, and nothing else sets it.
+**NVD failures.** A task retry is a new run of the task, not a retry of one request, so it applies to every TRANSIENT failure, `500` included; "Retry scope" (PART 9) governs only retries inside one call. A feed request fails in one of the three ways of every source ("Source URLs are verified"): GONE (`404`, `410`), a CONFIGURATION failure (`401`, `403`, `405`), or TRANSIENT (everything else: a network error, a timeout, a short body, a checksum mismatch, a parse error, any `5xx` including `524`, and `429`). Gone and configuration failures are not retried. The one exception: a `404` for the CURRENT calendar year's `.meta` or feed means NVD has not published it yet; that year is skipped without a failure, `nvd.json` is built from the other feeds, and the next run asks again. Inside one attempt, a request that failed with a status or error of the one retry set ("Retry scope", PART 9) is repeated up to 3 times, waiting for `Retry-After` when the answer carries it (at most 5 minutes); these repeats are not scheduler retries. A transient failure that ends the attempt is retried by the scheduler: at most three times in that task run, after 5, 10 and 20 minutes, and then by the next daily run. No failure commits anything: the previous `nvd.json` and `.last_updated` stay, and startup never fails. The failure email follows "Repeat limit for scheduled task failures"; the health state follows "Health and freshness" below, and nothing else sets it.
 
 **NVD timestamps.** NVD returns `published` and `lastModified` in UTC with no zone suffix (`1988-10-01T04:00:00.000`), which is not RFC 3339. Parse a value without a suffix as UTC and also accept one that carries `Z` or an offset. A record that cannot be parsed is skipped and counted, with ONE WARN per run giving the count and the first CVE `id`; it never fails the run. The run fails only when a non-empty feed file yields no valid record.
 
@@ -11716,7 +11721,7 @@ require (
     github.com/spf13/cobra {version}
     github.com/spf13/viper {version}
 
-    // GUI (build tag: gui): one pure-Go toolkit for Linux, macOS and Windows, no cgo (see "GUI Mode Requirements")
+    // GUI (built into the client binary, no build tag): one pure-Go toolkit for Linux, macOS and Windows, no cgo (see "GUI Mode Requirements")
     github.com/gogpu/gogpu {version}
     github.com/gogpu/ui {version}
 
@@ -13394,7 +13399,7 @@ The app automatically watches config files and hot-reloads what it can. Settings
 | Setting | Why |
 |---------|-----|
 | `server.admin_path` | Routes must be re-registered |
-| `limit.timeout.read`, `limit.timeout.write` | http.Server is swapped behind the existing listener |
+| `limit.timeout.read`, `limit.timeout.write` | None: they are per-request class deadlines, so the next request takes the new value (there is no whole-server timeout and no `http.Server` swap) |
 | `tor.*` | Only the Tor child process is restarted, in-process, while the server keeps serving ("Tor Restart Triggers") |
 
 **Requires Restart (admin UI shows notification):**
@@ -13744,7 +13749,7 @@ See **PART 10: DATABASE & CLUSTER** for full cluster configuration.
 | Upsert | `ON CONFLICT DO UPDATE` | `ON CONFLICT DO UPDATE` / `ON DUPLICATE KEY` |
 | Boolean | `INTEGER (0/1)` | `BOOLEAN` / `TINYINT(1)` |
 
-**MSSQL equivalents:** timestamps `DATEDIFF_BIG(SECOND, '1970-01-01', SYSUTCDATETIME())`, auto-increment `IDENTITY(1,1)`, upsert `MERGE … WHEN MATCHED THEN UPDATE WHEN NOT MATCHED THEN INSERT`, boolean `BIT`.
+**MSSQL equivalents:** Unix-second (integer) columns `DATEDIFF_BIG(SECOND, '1970-01-01', SYSUTCDATETIME())` (a column the schema declares `TIMESTAMP`, which the type map makes `DATETIME2`, takes `SYSUTCDATETIME()` itself), auto-increment `IDENTITY(1,1)`, upsert `MERGE … WHEN MATCHED THEN UPDATE WHEN NOT MATCHED THEN INSERT`, boolean `BIT`.
 
 **Automatic Detection:**
 
@@ -14791,7 +14796,7 @@ CREATE INDEX IF NOT EXISTS idx_trusted_devices_expires ON trusted_devices(expire
 -- DELETE FROM trusted_devices WHERE expires_at < strftime('%s', 'now');
 ```
 
-**`audit_log` is a queryable mirror, `audit.log` is the authoritative record ("Audit Logging"):** every event is appended to the append-only `audit.log` FIRST (ULID `id`, hash chain, fsync), then inserted into `audit_log` on a best-effort basis; the entry's ULID is kept inside `details` as `audit_id` and the table `id` is only a local row number. A failed insert is logged (`audit.mirror_failed`) and never blocks or drops the event. Rotation of the file deletes no rows, rows are removed only by the retention cleanup, and the file is never edited from the table. When the two disagree the file wins; the table may be dropped at any time and refills from new events. **Mirror retention:** the daily `security_cleanup` task deletes mirror rows older than one horizon, which is not a separate key: `logging.audit_log.retention` when it is an age (`Nd`, `Nw`, `Nm`), 90 days when it is `none` or a file count `N` (the mirror is a query convenience: the file is the record), and never when it is `forever`; the horizon is never shorter than the strictest minimum of the enabled compliance standards (the "Audit log retention (min)" row of the compliance matrix).
+**`audit_log` is a queryable mirror, `audit.log` is the authoritative record ("Audit Logging"):** every event is appended to the append-only `audit.log` FIRST (ULID `id`, hash chain, fsync), then inserted into `audit_log` on a best-effort basis; the entry's ULID is kept inside `details` as `audit_id` and the table `id` is only a local row number. A failed insert is logged (`audit.mirror_failed`) and never blocks or drops the event. Rotation of the file deletes no rows, rows are removed only by the retention cleanup, and the file is never edited from the table. When the two disagree the file wins; the table may be dropped at any time and refills from new events. **Mirror retention:** the daily `security_cleanup` task deletes mirror rows older than one horizon, which is not a separate key: `logging.audit_log.retention` when it is an age (`Nd`, `Nw`, `Nmo`, `Ny`), 90 days when it is `0`, `none` or a file count `N` (the mirror is a query convenience: the file is the record), and never when it is `forever`; the horizon is never shorter than the strictest minimum of the enabled compliance standards (the "Audit log retention (min)" row of the compliance matrix).
 
 
 **Example Config Data (Cluster Mode only: the `srv_config` table of the remote database; values are JSON text; only the SHARED keys live here: the node-local keys stay on each node, and secrets live encrypted in `srv_secrets`, never here, PART 5 "Config Sync"):**
@@ -15302,16 +15307,17 @@ func userBackupDir() string {
 ```bash
 # Configurable paths - organized by component
 # APP_NAME is set to {project_name}
-export CONFIG_DIR="/config/${APP_NAME}"
-export DATA_DIR="/data/${APP_NAME}"
-export CACHE_DIR="/data/${APP_NAME}/cache"
-export LOG_DIR="/data/log/${APP_NAME}"
+INTERNAL_NAME="{internal_name}"
+export CONFIG_DIR="/config/${INTERNAL_NAME}"
+export DATA_DIR="/data/${INTERNAL_NAME}"
+export CACHE_DIR="/data/${INTERNAL_NAME}/cache"
+export LOG_DIR="/data/log/${INTERNAL_NAME}"
 export DATABASE_DIR="/data/db/sqlite"
-export BACKUP_DIR="/data/backups/${APP_NAME}"
+export BACKUP_DIR="/data/backups/${INTERNAL_NAME}"
 
 # Tor directories under binary's dirs (binary owns Tor)
-# ${CONFIG_DIR}/tor/ = /config/{project_name}/tor/
-# ${DATA_DIR}/tor/   = /data/{project_name}/tor/
+# ${CONFIG_DIR}/tor/ = /config/{internal_name}/tor/
+# ${DATA_DIR}/tor/   = /data/{internal_name}/tor/
 ```
 
 ### Docker Compose Mapping
@@ -15324,9 +15330,9 @@ services:
     image: {PLATFORM_CONTAINER_REGISTRY}/{project_org}/{internal_name}:latest
     container_name: {project_name}-app
     command:
-      - --config=/config/{project_name}
-      - --data=/data/{project_name}
-      - --log=/data/log/{project_name}
+      - --config=/config/{internal_name}
+      - --data=/data/{internal_name}
+      - --log=/data/log/{internal_name}
       - --port=80
     volumes:
       # Config (read-write: the server writes server.yml, secrets.yml and the server.d/ drop-in that supplies a changed key)
@@ -16071,7 +16077,7 @@ In code: `os.Stat` with `IsDir()`, `Mode().IsRegular()` or the `Mode()` type bit
 
 **A file where a directory belongs.** It is deleted and the directory created, and only when every one of these is true:
 
-- the path is, or is inside, the app's own directory tree (`.../{internal_org}/{internal_name}` and everything below it, or `/config/{project_name}` and `/data/{project_name}` in a container). Where it is does the deciding, not how it was named: a flag, variable or setting that points elsewhere never makes a file there deletable
+- the path is, or is inside, the app's own directory tree (`.../{internal_org}/{internal_name}` and everything below it, or `/config/{internal_name}` and `/data/{internal_name}` in a container). Where it is does the deciding, not how it was named: a flag, variable or setting that points elsewhere never makes a file there deletable
 - what is there is a regular file: not a link, not a socket, pipe or device
 - the deletion is logged as a warning naming the path
 
@@ -16418,7 +16424,7 @@ Error with structured context (validation, etc.):
 | Code | HTTP | Message |
 |------|------|---------|
 | `BAD_REQUEST` | 400 | "Invalid request format" |
-| `VALIDATION_FAILED` | 422 | "Validation failed: {details}" |
+| `VALIDATION_FAILED` | 422 | "Validation failed: {details}" (`{details}` is the feature's own sentence, such as a contact anti-spam message; a web form shows that sentence alone) |
 | `UNAUTHORIZED` | 401 | "Authentication required" |
 | `TOKEN_EXPIRED` | 401 | "Token has expired" (only for a browser session or a one-shot link the caller legitimately holds; a bearer/API token that is expired, revoked or unknown always answers `TOKEN_INVALID`, so the reason is never revealed) |
 | `TOKEN_INVALID` | 401 | "Invalid token" |
@@ -17213,6 +17219,8 @@ db:
     # Max idle time before close
     max_idle_time: 1m
 ```
+
+**libSQL stale streams.** A libSQL server expires a stream that stays idle for a few seconds, so a pooled connection can be dead before `db.pool.max_idle_time` closes it. For a libSQL handle only, the effective idle time is the smaller of `db.pool.max_idle_time` and 8 seconds; a request refused because its stream expired or is unknown discards that connection and, outside a transaction, runs the statement once more on a new one, while inside a transaction the transaction fails as a whole and its caller retries it. Other drivers use the configured values.
 
 ### Pool Sizing Guidelines
 
@@ -19202,7 +19210,7 @@ CREATE TABLE IF NOT EXISTS security_thanks (
 |------|---------|------------|
 | `/server/{admin_path}/security/{reports,policy,thanks,keypair}` | **Disclosure feature** — managing the coordinated-disclosure pipeline (reports, policy page, hall of fame, GPG keypair). | This section. |
 | `/server/{admin_path}/security/{blocked-ips,allowlist,locked-accounts}` | **Runtime defense** — IP blocks, allow-lists, account lockouts. | PART 11 → "IP Block Management" (already documented). |
-| `/server/{admin_path}/web/security` | **`security.txt` content** — the file's `Expires` and keyservers list (its `Preferred-Languages` line is derived from `i18n.available_languages`, not edited here). Recipient email is in `contact.security.email` (PART 12). | Existing — PART 11 → "security.txt". |
+| `/server/{admin_path}/web/security` | **`security.txt` content** — the file's keyservers list (its `Expires` line is calculated at generation and its `Preferred-Languages` line is derived from `i18n.available_languages`, not edited here). Recipient email is in `contact.security.email` (PART 12). | Existing — PART 11 → "security.txt". |
 
 All three coexist under the admin tree. The admin-panel UI groups them under a single "Security" sidebar entry with sub-tabs so operators see them in one place even though the route paths are slightly different.
 
@@ -19319,9 +19327,9 @@ Successful health-check requests are excluded from EVERY request log output (`ac
 **Access Log Formats:**
 | Format | Description | Example |
 |--------|-------------|---------|
-| `apache` | Apache Combined Log Format (default) plus the request ID as a final quoted field | `127.0.0.1 - - [10/Oct/2024:13:55:36 -0700] "GET /api/{api_version}/server/healthz HTTP/1.1" 200 2326 "-" "curl/7.64.1" "7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"` |
-| `apache_common` | Apache Common Log Format plus the request ID as a final quoted field | `127.0.0.1 - - [10/Oct/2024:13:55:36 -0700] "GET /api/{api_version}/server/healthz HTTP/1.1" 200 2326 "7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"` |
-| `nginx` | Nginx Combined-style access format plus the request ID as a final quoted field | `127.0.0.1 - - [10/Oct/2024:13:55:36 -0700] "GET /api/{api_version}/server/healthz HTTP/1.1" 200 2326 "-" "curl/7.64.1" "7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"` |
+| `apache` | Apache Combined Log Format (default) plus the request ID as a final quoted field | `127.0.0.1 - - [10/Oct/2024:13:55:36 +0000] "GET /api/{api_version}/server/healthz HTTP/1.1" 200 2326 "-" "curl/7.64.1" "7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"` |
+| `apache_common` | Apache Common Log Format plus the request ID as a final quoted field | `127.0.0.1 - - [10/Oct/2024:13:55:36 +0000] "GET /api/{api_version}/server/healthz HTTP/1.1" 200 2326 "7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"` |
+| `nginx` | Nginx Combined-style access format plus the request ID as a final quoted field | `127.0.0.1 - - [10/Oct/2024:13:55:36 +0000] "GET /api/{api_version}/server/healthz HTTP/1.1" 200 2326 "-" "curl/7.64.1" "7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"` |
 | `json` | Structured JSON | `{"ip":"127.0.0.1","time":"2024-10-10T13:55:36Z","method":"GET","path":"/api/{api_version}/server/healthz","status":200,"size":2326,"ua":"curl/7.64.1","request_id":"7b0c5a1e-2f4d-4c8a-9a51-3d6f1e8b2c47"}` |
 
 **Request ID in every access entry.** Every access format carries the request ID of "Request ID Handling" (the `X-Request-ID` value): the `apache`, `apache_common` and `nginx` formats append it as one final double-quoted field (a parser of the standard format that ignores trailing fields keeps working), `json` has the key `request_id`, and `custom` has `{request_id}`; a `custom` format that does not contain `{request_id}` has ` request_id={request_id}` appended by the server, so no access entry is ever without it.
@@ -19339,8 +19347,8 @@ Successful health-check requests are excluded from EVERY request log output (`ac
 
 **Text Log Format:**
 ```
-2024-10-10T13:55:36-04:00 [INFO] Server started on :8080
-2024-10-10T13:55:40-04:00 [ERROR] Database connection failed: timeout
+2024-10-10T13:55:36Z [INFO] Server started on :8080
+2024-10-10T13:55:40Z [ERROR] Database connection failed: timeout
 ```
 
 **JSON Log Format:**
@@ -19351,8 +19359,8 @@ Successful health-check requests are excluded from EVERY request log output (`ac
 
 **Fail2ban Format:**
 ```
-2024-10-10T13:55:36-04:00 [security] Failed login attempt from 192.168.1.100 for user admin
-2024-10-10T13:55:40-04:00 [security] Rate limit exceeded from 192.168.1.100
+2024-10-10T13:55:36Z [security] Failed login attempt from 192.168.1.100 for user admin
+2024-10-10T13:55:40Z [security] Rate limit exceeded from 192.168.1.100
 ```
 
 **Fail2ban support (the application never changes Fail2ban or the firewall).** The server only WRITES the `fail2ban` format to `security.log` and documents the rules; it never edits a Fail2ban filter, jail or action, never talks to Fail2ban, and never changes a firewall or any other system setting. The project documentation ships a ready filter and jail the operator copies and enables themselves, for example:
@@ -19427,7 +19435,7 @@ Every word and unit is read without regard to case.
 
 | Value | Meaning |
 |-------|---------|
-| `0` | Keep no rotated files (default): a rotated file is deleted at once |
+| `0` (or `none`) | Keep no rotated files (default): a rotated file is deleted at once |
 | A bare number (`1`, `12`) | Keep that many rotated files |
 | A duration (`30d`, `4w`, `6mo`, `1y`) | Keep rotated files that long; `m` is minutes, months are `mo` |
 | `forever` | Never delete |
@@ -20492,7 +20500,7 @@ Breach detection is **always enabled** and its thresholds are fixed values (the 
 | Type | Duration | Release | Description |
 |------|----------|---------|-------------|
 | **Temporary** | Configurable (`security.ip_block.first_duration`, default 1h) | Auto-release after expiry | Brute force, rate limiting |
-| **Extended** | 24 hours | Auto-release after expiry | Credential stuffing, repeated offenses |
+| **Extended** | 24 hours when set automatically; a manual extend adds the operator's duration ("IP Management API") | Auto-release after expiry | Credential stuffing, repeated offenses |
 | **Permanent** | Indefinite | Manual only | Admin-added, severe threats |
 
 **Auto-Release:**
@@ -20614,7 +20622,7 @@ The allowlist routes (`…/security/allowlist`, `…/security/allowlist/{id}`, `
 | `/api/{api_version}/server/{admin_path}/security/settings` | GET | Get the security settings ("Security settings API contract") |
 | `/api/{api_version}/server/{admin_path}/security/settings` | PATCH | Update the security settings (partial body; unknown key `400`, invalid value `422`; returns the updated `settings`) |
 | `/api/{api_version}/server/{admin_path}/url/settings` | GET | Get the URL detection settings and `public_origin` ("URL settings API contract") |
-| `/api/{api_version}/server/{admin_path}/url/settings` | PATCH | Update them (partial body; unknown key `400`, invalid value `422` naming the key; returns the updated `settings`) |
+| `/api/{api_version}/server/{admin_path}/url/settings` | PATCH | Update `server.public_origin`, the one editable key (the detected values are readonly; unknown or readonly key `400`, invalid value `422` naming the key; returns the updated `settings`) |
 | `/api/{api_version}/server/{admin_path}/security/auth` | GET | Get auth settings (password policy, provider summaries, etc.) |
 | `/api/{api_version}/server/{admin_path}/security/auth` | PATCH | Update shared auth settings |
 | `/api/{api_version}/server/{admin_path}/security/auth/oidc/providers` | GET | List configured OIDC providers |
@@ -21882,7 +21890,7 @@ func jsString(v string) string {
     return string(b)
 }
 
-// trackerFor maps the root `tracking` section (`analytics.provider`, `analytics.id`, `analytics.url`) to its tags and script body.
+// trackerFor maps the root `analytics` section (`analytics.provider`, `analytics.id`, `analytics.url`) to its tags and script body.
 func trackerFor(cfg TrackingConfig) (tracker, bool) {
     id := html.EscapeString(cfg.ID)
     base := strings.TrimSuffix(cfg.URL, "/")
@@ -22202,7 +22210,7 @@ privacy:
 | `privacy.data.sold` | Behavior AND page: picks the banner message variant (`message` or `message_sold`), the CCPA opt-out and the Data Usage text |
 | `privacy.data.stored_on_server`, `privacy.data.sharing`, `retention.*`, `third_party.services` | Page content only: they fill the Data Storage, Data Retention and Third Parties sections of `/server/privacy`; the category descriptions of the Cookie Policy section are translated strings of the locale catalog, not configuration |
 
-**Privacy settings schema contract.** The YAML tree above is the one complete `privacy.*` schema, with its defaults; every consumer (the cookie banner, the privacy page, the compliance controls, the CCPA opt-out) reads these keys and no others. Client IP addresses (IPv4 and IPv6) are never hashed, truncated or anonymized anywhere in the server's own records: access logs, security and audit events, rate-limit state and abuse blocking record the real address, because a log that cannot name the address cannot be used to investigate or block it; privacy is served by log retention and access control, not by altering the address. What the server SENDS to a third party is separate: the address itself is never sent, only a value derived from it (the analytics example's country). Persistence: the tree lives in the merged configuration (`server.yml` or a `server.d/` drop-in), a save written to the file that supplies each key (PART 5 → "Configuration Files"), or saved from `/server/{admin_path}/privacy` (`PATCH /api/{api_version}/server/{admin_path}/privacy`). Validation, applied identically at load and on every save: booleans are real booleans; `consent.message`, `consent.message_sold` and `retention.period` at most 2000 characters; every `privacy.data.sharing[].data` / `.when` / `.condition` at most 500 characters; `consent.policy_version` 1-32 characters of `[A-Za-z0-9._-]`; `consent.policy_url` a relative path starting with a single `/` or an `https://` URL; `third_party.services` at most 50 entries, each with `name`, `purpose`, `data_sent` (at most 200 characters each) and `policy_url` (`https://`); `privacy.data.sharing` at most 20 entries; all text is plain text and is escaped when rendered; the essential cookie category is not configurable (it is always on and listed in "Fixed Values"), so `privacy.cookies` has no `essential` key. A bad value in the file is the configuration-input case ("Invalid → default"): that key falls through to the next lower layer (finally its default) with ONE warning naming the key, at start and on a hot reload alike; only a file that cannot be parsed, or a key of the wrong container type (a list where a mapping is required), is rejected as a whole on a reload, and the last-known-good configuration stays active (`config.reload_rejected`). A bad value on a save is rejected with `422 VALIDATION_FAILED` naming the key, and nothing is written. A save takes effect without a restart and is audited as `config.updated` (changed keys, never text values).
+**Privacy settings schema contract.** The YAML tree above is the one complete `privacy.*` schema, with its defaults; every consumer (the cookie banner, the privacy page, the compliance controls, the CCPA opt-out) reads these keys and no others. Client IP addresses (IPv4 and IPv6) are never hashed, truncated or anonymized anywhere in the server's own records: access logs, security logs, rate-limit state and abuse blocking record the real address (audit entries follow PART 11 "Client Addresses"), because a log that cannot name the address cannot be used to investigate or block it; privacy is served by log retention and access control, not by altering the address. What the server itself SENDS to a third party is separate: the address is never sent, only a value derived from it (country, for example). A service the visitor's browser contacts directly, such as the analytics script, receives the address from the browser, and its `data_sent` says so. Persistence: the tree lives in the merged configuration (`server.yml` or a `server.d/` drop-in), a save written to the file that supplies each key (PART 5 → "Configuration Files"), or saved from `/server/{admin_path}/privacy` (`PATCH /api/{api_version}/server/{admin_path}/privacy`). Validation, applied identically at load and on every save: booleans are real booleans; `consent.message`, `consent.message_sold` and `retention.period` at most 2000 characters; every `privacy.data.sharing[].data` / `.when` / `.condition` at most 500 characters; `consent.policy_version` 1-32 characters of `[A-Za-z0-9._-]`; `consent.policy_url` a relative path starting with a single `/` or an `https://` URL; `third_party.services` at most 50 entries, each with `name`, `purpose`, `data_sent` (at most 200 characters each) and `policy_url` (`https://`); `privacy.data.sharing` at most 20 entries; all text is plain text and is escaped when rendered; the essential cookie category is not configurable (it is always on and listed in "Fixed Values"), so `privacy.cookies` has no `essential` key. A bad value in the file is the configuration-input case ("Invalid → default"): that key falls through to the next lower layer (finally its default) with ONE warning naming the key, at start and on a hot reload alike; only a file that cannot be parsed, or a key of the wrong container type (a list where a mapping is required), is rejected as a whole on a reload, and the last-known-good configuration stays active (`config.reload_rejected`). A bad value on a save is rejected with `422 VALIDATION_FAILED` naming the key, and nothing is written. A save takes effect without a restart and is audited as `config.updated` (changed keys, never text values).
 
 ### Built-in privacy text (not configurable)
 
@@ -22513,11 +22521,11 @@ The same consent categories are also editable inline on `/server/preferences` as
 | Tab | Fields |
 |-----|--------|
 | **Data Policies** | **`privacy.data.sold` toggle** (default: off), stored_on_server (read-only: true), sharing conditions |
-| **Consent Banner** | Message (not-sold), message_sold (sold), policy link and button labels (banner position is fixed at the viewport bottom) |
+| **Consent Banner** | Message (not-sold), message_sold (sold), policy link (button labels are translated strings, not settings; banner position is fixed at the viewport bottom) |
 | **Cookie Descriptions** | None: translated strings of the locale catalog (`privacy.cookies.essential`, `privacy.cookies.preferences`, `privacy.cookies.analytics`, and the analytics suffixes `privacy.cookies.analytics_suffix_sold` and `privacy.cookies.analytics_suffix_not_sold`; every shipped locale has all five), not configuration; `privacy.cookies.preferences_enabled` and `privacy.cookies.analytics_enabled` only decide which categories are offered |
 | **Additional text** | One Markdown editor for `branding.content.privacy`, the operator's extension shown after the built-in sections. The built-in `data_collection`, `data_usage` and `data_security` sections are project data: they are shown in Preview and are never edited here |
-| **Data Retention** | Retention period text, export toggle, deletion toggle |
-| **Third Parties** | Add/edit/remove services (name, purpose, policy URL) |
+| **Data Retention** | Retention period text. Export and deletion availability follow what the project implements and are shown read-only |
+| **Third Parties** | Add/edit/remove services (name, purpose, `data_sent`, policy URL) |
 | **Preview** | Live preview of privacy page (toggle to see sold/not-sold versions) |
 
 When any configured consent string is empty, use localized keys `cookie_consent.message`, `privacy.title` (the policy link label), `cookie_consent.accept`, `cookie_consent.decline`, and `cookie_consent.manage_preferences`. PART 31 must include all five keys in every shipped locale; English is complete and is the fallback.
@@ -22685,7 +22693,7 @@ db:
 
 | Feature | Uses Cache | Purpose |
 |---------|------------|---------|
-| Sessions | Yes | Session data storage |
+| Sessions | Lookup copies only | Sessions are stored in the database and survive a restart; the cache only holds copies |
 | Rate limiting | Only with `valkey` or `redis` | Request counters per IP/token live in the external cache, shared by every node; with `none` or `memory` (the default) they are the process-local hot counters ("Hot counters": in memory, flushed to `server.db` every 30 s and on shutdown, so a restart resumes them), and those same hot counters are the fallback while an external cache is unreachable (PART 12 "Rate Limiting") |
 | API responses | Optional | Response caching |
 | Cluster heartbeat | Yes | Node liveness detection |
@@ -24209,6 +24217,7 @@ GET /api/{api_version}/server/{admin_path}/users?status=active&role=admin ✓ Ad
 | **Resource identity → path** | IDs, slugs, categories in URL path |
 | **Modifiers → query** | Pagination, sorting, filtering as query params |
 | **No redundancy** | Don't duplicate path params as query params |
+| **Sorting is declared** | A list route sorts only when IDEA.md names its sort keys: `sort={key}&order=asc\|desc`, with the default key and direction named there and ties broken by the record id; an unknown value is invalid input like any other query value. A route without declared keys has no `sort` or `order` parameter and no sort select. The examples here are illustrative |
 | **Clean URLs** | Prefer `/jokes/random` over `/jokes?type=random` |
 
 ## Response Formatting
@@ -24574,7 +24583,7 @@ func getAPIResponseFormat(r *http.Request) string {
 
 **Our client always sends `Accept: application/json` as well**, so it gets JSON from priority 1 on every route and never depends on User-Agent detection; priority 4 covers an older client or a request made without the header. This table, `detectClientType` and the response matrix are the same order.
 
-**Mapping for `Accept: application/json` on a frontend route.** A frontend route with server-owned content pairs with the same path under the API prefix: `/jokes/random` is `/api/{api_version}/jokes/random`, `/server/about` is `/api/{api_version}/server/about`; JSON is that API route’s response, byte for byte for deterministic documents. A per-request document (a fresh CAPTCHA challenge or one-use token reveal) is issued once per request. A page without a pair is a defect unless IDEA.md declares browser-only state or a working-copy form action. Browser-only CRUD runs only in the browser’s `localStorage`, is never sent to or stored by the server, and is not an HTTP action route. A working-copy `POST` action is explicitly listed in `### Page routes` with paired API route `N/A`; it processes only the submitted document, stores no copy, responds `200` with `Cache-Control: no-store`, and answers `406` to `Accept: application/json`. The other no-pair exceptions are `/server/preferences/tokens` (a public form shell whose API operations are Bearer-only) and the one-shot emailed status link `/server/security/report/{tracking_id}` (token-gated and deliberately without an API mirror). A no-pair page or action answers `406` with the canonical `NOT_ACCEPTABLE` error envelope when JSON is requested.
+**Mapping for `Accept: application/json` on a frontend route.** A frontend route with server-owned content pairs with the same path under the API prefix: `/jokes/random` is `/api/{api_version}/jokes/random`, `/server/about` is `/api/{api_version}/server/about`; JSON is that API route’s response, byte for byte for deterministic documents. A per-request document (a fresh CAPTCHA challenge or one-use token reveal) is issued once per request. A page without a pair is a defect unless IDEA.md declares browser-only state or a working-copy form action. Browser-only CRUD runs only in the browser’s `localStorage`, is never sent to or stored by the server, and is not an HTTP action route. A working-copy `POST` action is explicitly listed in `### Page routes` with paired API route `N/A`; it processes only the submitted document, stores no copy, responds `200` with `Cache-Control: no-store`, and answers `406` to `Accept: application/json`. The other no-pair exceptions are `/server/preferences/tokens` (registered only where the project has owner tokens; a public form shell whose API operations are Bearer-only) and the one-shot emailed status link `/server/security/report/{tracking_id}` (token-gated and deliberately without an API mirror). A no-pair page or action answers `406` with the canonical `NOT_ACCEPTABLE` error envelope when JSON is requested.
 
 **Health endpoints (`/server/healthz`, `/healthz`) are ordinary frontend routes:** `Accept: application/json` returns the bare health JSON, the same document as `/api/{api_version}/server/healthz` (same fields and schema; the volatile values `uptime`, `timestamp` and the request statistics come from one shared snapshot refreshed together with the cached checks, so two requests inside one refresh window are byte-identical). There is no healthz-specific negotiation.
 
@@ -25021,7 +25030,7 @@ func renderNoJSHTML(w http.ResponseWriter, data interface{}) {
 |------|-------------|
 | **Sync with project** | Both MUST reflect current project API at all times |
 | **Sync with each other** | Both describe the same API: GraphQL is query-only (reads, per the route contract), so every public read operation a client may call appears in both (GraphQL carries public data only and needs no authentication: owner, operator and token-gated reads exist in REST only), while write operations (POST, PUT, PATCH, DELETE) exist in REST and Swagger only. Not every read is a GraphQL field: a route declared `Binary` (an image or a file, which a GraphQL response cannot carry) appears as its metadata and URL only, and the `service`-auth routes and the routes with `Internal` set (metrics, debug) are in neither GraphQL nor MCP (the GraphQL endpoint's own `GET /api/{api_version}/server/graphql` is the transport, never a field: a field for it would call itself) GraphQL cannot declare keys that vary per project, so the health `checks` and `stats` objects (including their dynamic dataset, dependency and project keys) are exposed as lists of `{name, status, message}` and `{name, value}` entries on a single `health` query field; each REST key becomes one entry whose `name` is that key. |
-| **GraphQL mapping (the contract for every public read)** | Each public read operation is ONE `Query` field, derived the same way for every route so the schema is predictable. **Name:** the route's `operationId` (required and unique in the OpenAPI document) in lowerCamelCase with a leading `get`, `list`, `read` or `fetch` removed (`getHealth` is `health`, `listItems` is `items`, `getItem` is `item`); a collision, or a removal that would leave an empty name, keeps the verb (an operationId of just `get` is the field `get`). **Health exception:** every public health read (`/healthz`, `/api/{api_version}/server/healthz` and their aliases, whatever their operationIds) is the ONE `health` field, whose result is the bare health payload of `GET /api/{api_version}/server/healthz` (the health response has no `{ "ok", "data" }` envelope, so nothing is unwrapped) with `checks` and `stats` as the entry lists described above; no other field is derived from a health route. **State-changing GET exception:** the sanctioned GETs that write the visitor's preference cookies (`GET /server/preferences/sync/import` and its API mirror) are never fields, because a GraphQL query never mutates. **Personalized read exception:** a GET whose result depends on the requesting visitor's own cookies (`GET /server/preferences`, `GET /server/preferences/sync` and their API mirrors) is never a field, because GraphQL carries public data only and its responses are cached as `public`. **Arguments:** every path and query parameter is an argument with the same name in lowerCamelCase and the type of its OpenAPI schema; required ones are non-null. **Result:** the `data` object of the response, typed from the OpenAPI response schema (an object is a GraphQL object type, an array a list, with the same field names in lowerCamelCase; a map whose keys are data rather than a fixed schema, OpenAPI `additionalProperties`, is a list of `{ key, value }` entries in key order, `key: String!` and `value` typed from the map's value schema, the same pattern as the health `checks` and `stats` lists; no JSON scalar is used). **Scalars:** an OpenAPI `integer` of format `int64` or `uint64` is the output-only custom scalar `Int64` or `UInt64`, serialized as a JSON number (a 32-bit GraphQL `Int` would overflow); `int32` and an unformatted integer are `Int`; `number` is `Float`. **Open or mixed schemas:** an OpenAPI schema of `any`, free-form `object` or a heterogeneous array is never exposed through a JSON scalar: the response is normalized to one fixed OpenAPI model first, and a `oneOf` of object schemas that the document declares with a discriminator becomes a GraphQL union; a read whose result stays arbitrary JSON is a `Document` row, not a field. The `{ "ok", "data" }` envelope is not part of the result. **Errors:** a failure is a GraphQL error whose `extensions.code` is the REST error code and whose `extensions.status` is the HTTP status, with the field `null`. **Where declared:** the template's public reads follow this rule and need no table here (a template read that matches one of the reasons below, such as `GET /server/contact`, or the OpenAPI JSON, is not a field); each project-defined public read lists its field in the IDEA.md `### API routes` inventory (a `GraphQL field` column, or `-` for a read that is not a field, with the reason: `Binary`, `service` auth, `Internal`, `Authenticated` (an owner, operator or token-gated read, which GraphQL never carries), `Transport` (the GraphQL endpoint's own GET route, which is the transport itself and has no field) `Cookie write` (a sanctioned GET that writes preference cookies) `Personalized` (a read whose result depends on the visitor's own cookies) `Redirect` (a GET whose only documented response is a `3xx` redirect, a project route that only redirects; the trailing-slash `/api/{api_version}/` is not a route at all, PART 16 normalization answers it, and `GET /api/{api_version}` itself returns data and IS a field), `Document` (an API description document, the OpenAPI JSON and the GraphQL schema, whose content is a schema of arbitrary JSON rather than typed data), `Compatibility` (a third-party compatibility path, whose body is the other service's native format) or `Stateful` (a read that issues a one-use value such as a form token or a CAPTCHA challenge, which is never cacheable as `public`, for example `GET /server/contact`)). The generated `schema.graphql` is compared with this derivation by the drift test, so a read without its field, or a field with no read, fails the build |
+| **GraphQL mapping (the contract for every public read)** | Each public read operation is ONE `Query` field, derived the same way for every route so the schema is predictable. **Name:** the route's `operationId` (required and unique in the OpenAPI document) in lowerCamelCase with a leading `get`, `list`, `read` or `fetch` removed (`getHealth` is `health`, `listItems` is `items`, `getItem` is `item`); a collision, or a removal that would leave an empty name, keeps the verb (an operationId of just `get` is the field `get`). **Health exception:** every public health read (`/healthz`, `/api/{api_version}/server/healthz` and their aliases, whatever their operationIds) is the ONE `health` field, whose result is the bare health payload of `GET /api/{api_version}/server/healthz` (the health response has no `{ "ok", "data" }` envelope, so nothing is unwrapped) with `checks` and `stats` as the entry lists described above; no other field is derived from a health route. **State-changing GET exception:** the sanctioned GETs that write the visitor's preference cookies (`GET /server/preferences/sync/import` and its API mirror) are never fields, because a GraphQL query never mutates. **Personalized read exception:** a GET whose result depends on the requesting visitor's own cookies (`GET /server/preferences`, `GET /server/preferences/sync` and their API mirrors) is never a field, because GraphQL carries public data only and its responses are cached as `public`. A public read with one member derived from the visitor's cookie (`ccpa.user_opted_out` of `/server/privacy`) is a field without that member: the GraphQL type omits it. **Arguments:** every path and query parameter is an argument with the same name in lowerCamelCase and the type of its OpenAPI schema; required ones are non-null. **Result:** the `data` object of the response, typed from the OpenAPI response schema (an object is a GraphQL object type, an array a list, with the same field names in lowerCamelCase; a map whose keys are data rather than a fixed schema, OpenAPI `additionalProperties`, is a list of `{ key, value }` entries in key order, `key: String!` and `value` typed from the map's value schema, the same pattern as the health `checks` and `stats` lists; no JSON scalar is used). **Scalars:** an OpenAPI `integer` of format `int64` or `uint64` is the output-only custom scalar `Int64` or `UInt64`, serialized as a JSON number (a 32-bit GraphQL `Int` would overflow); `int32` and an unformatted integer are `Int`; `number` is `Float`. **Open or mixed schemas:** an OpenAPI schema of `any`, free-form `object` or a heterogeneous array is never exposed through a JSON scalar: the response is normalized to one fixed OpenAPI model first, and a `oneOf` of object schemas that the document declares with a discriminator becomes a GraphQL union; a read whose result stays arbitrary JSON is a `Document` row, not a field. The `{ "ok", "data" }` envelope is not part of the result. **Errors:** a failure is a GraphQL error whose `extensions.code` is the REST error code and whose `extensions.status` is the HTTP status, with the field `null`. **Where declared:** the template's public reads follow this rule and need no table here (a template read that matches one of the reasons below, such as `GET /server/contact`, or the OpenAPI JSON, is not a field); each project-defined public read lists its field in the IDEA.md `### API routes` inventory (a `GraphQL field` column, or `-` for a read that is not a field, with the reason: `Binary`, `service` auth, `Internal`, `Authenticated` (an owner, operator or token-gated read, which GraphQL never carries), `Transport` (the GraphQL endpoint's own GET route, which is the transport itself and has no field) `Cookie write` (a sanctioned GET that writes preference cookies) `Personalized` (a read whose result depends on the visitor's own cookies) `Redirect` (a GET whose only documented response is a `3xx` redirect, a project route that only redirects; the trailing-slash `/api/{api_version}/` is not a route at all, PART 16 normalization answers it, and `GET /api/{api_version}` itself returns data and IS a field), `Document` (an API description document, the OpenAPI JSON and the GraphQL schema, whose content is a schema of arbitrary JSON rather than typed data), `Compatibility` (a third-party compatibility path, whose body is the other service's native format) or `Stateful` (a read that issues a one-use value such as a form token or a CAPTCHA challenge, which is never cacheable as `public`, for example `GET /server/contact`)). The generated `schema.graphql` is compared with this derivation by the drift test, so a read without its field, or a field with no read, fails the build |
 | **Auto-generated** | Both specs generated from code (annotations, comments, or schema) |
 | **Never manual** | NEVER manually edit the generated OpenAPI JSON or generated GraphQL output (code-first: the schema built from the code; schema-first: the generated Go types). In schema-first the hand-written `schema.graphqls` is the one source and IS edited |
 | **Committed snapshots** | `src/swagger/openapi.json` and `src/graphql/schema.graphql` are generated source assets embedded by the binary; never edit them by hand |
@@ -25738,6 +25747,19 @@ Need additional compatible endpoints?"
 - "This appears to be a full protocol. Do you need complete specification compliance?"
 - "I found 25 endpoints in their API. Do you need all of them, or just create/init compatibility?"
 - "RFC 4918 Class 1 is the base and Class 2 adds locking (LOCK, UNLOCK). Does a client you support need locking?"
+
+### Services Built on the Server (DNS, SMTP, IMAP, FTP, rsync, ...)
+
+A project may run other services on top of the server, as `IDEA.md` declares them. Each one complies with the RFCs of its protocol ("RFC-Based Applications") and is configured through the server: nothing needs a hand-edited file.
+
+| Rule | Requirement |
+|------|-------------|
+| **Server-wide settings** | The service's settings and its server-wide resources are managed in the admin web UI, with the matching API and CLI, under `/server/{admin_path}/...` |
+| **Owner settings** | What an account owns or may set for itself is managed in the user's settings under `/users/...`, an organization's under `/orgs/{slug}/...`, a team's under `/orgs/{slug}/teams/...`. Only for the account types the project has |
+| **Same shape, own scope** | The owner routes offer the same operations as the admin routes, limited to that owner's resources. A user, organization or team NEVER uses an admin route: an admin adds a DNS zone under the admin routes, a user adds their own under the user routes |
+| **Admin resources are global** | A resource the admin adds belongs to the server. No user, organization or team can add (claim), change or remove it: after the admin adds `example.com`, none of them can add or modify `example.com` |
+| **One owner per name** | A domain, zone, mailbox, share or other name has exactly one owner across the admin and all accounts. A second claim answers `409` without saying who holds it |
+| **Every protocol, same ownership** | The web, API, CLI and every listener of the service (DNS update, SMTP, IMAP, FTP, rsync, ...) apply the same ownership and permission checks; a protocol login reaches only what that account owns or was granted |
 
 ## Root-Level Endpoints
 
@@ -28526,7 +28548,7 @@ New tokens (the `tokens` layer of `common.css`, "Additional tokens"): `--contain
 | **Every field is labeled** | Each select and field has its visible `.form-group-label` above it (`.filter-bar-field`); the labels are the same height so the controls share one baseline. No row of unlabeled selects |
 | **Apply and reset** | One `.btn .btn-primary` Apply (the form's submit) and a `.btn .btn-ghost` Reset link to the bare URL; changing a field does not submit (it must work without JavaScript) |
 | **Active filters** | Shown after submit as `.tag--removable` tags above the results, each a link that removes that one filter; the results count is announced (`role="status"`) |
-| **Per page and sort** | They belong to the results header (a sort select on the end side, the count on the start side), not to the filter fields |
+| **Per page and sort** | They belong to the results header (a sort select on the end side, the count on the start side), not to the filter fields; the sort select exists only for a list whose sort keys IDEA.md names ("URL Parameters") |
 | **Tile pickers** (a category row such as Web, Images, Videos) | A `role="radiogroup"` of `.tile` radios of one size, in a grid that wraps. The selected tile is FILLED (`--color-primary-bg`, a `--color-primary` border and a check); hover changes only the border; focus is the ring. Selected, hover and focus are three different looks |
 
 ### Layout tests
@@ -28916,7 +28938,7 @@ No other stylesheet is written by hand: a project never adds a file per page. Th
 
 | Rule | Detail |
 |------|--------|
-| **Works without JavaScript** | Search and its filters are one GET form; results render on the server; pagination is links that carry the query; removing a tag is a POST form. JavaScript may add live suggestions or in-place updates, never replace these |
+| **Works without JavaScript** | Search and its filters are one GET form; results render on the server; pagination is links that carry the query; removing a filter tag is a link (the URL without that filter), and removing a tag that deletes stored data (a project's own list) is a POST form. JavaScript may add live suggestions or in-place updates, never replace these |
 | **State in the URL** | The query, filters and page are URL parameters (`?q=`, `sort=`, `page=`), so a result page can be shared, bookmarked and reloaded |
 | **Empty and error** | No results: an `.empty-state` that repeats the query and offers a next step (clear a filter, try another term). A failed upstream: an `.alert-error` above the list; the form keeps the query |
 | **Pagination** | Shown only when there is more than one page; at most seven page links, with `…` as plain text for the gaps; Previous and Next are `aria-disabled` at the ends |
@@ -28986,7 +29008,7 @@ No other stylesheet is written by hand: a project never adds a file per page. Th
 | Topic | Rule |
 |-------|------|
 | **Themes** | `html.theme-dark` is the base token set, `html.theme-light` overrides the color tokens, `html.theme-auto` follows `prefers-color-scheme`. Every theme sets `color-scheme` so native controls and scrollbars match. A component never branches on the theme: it reads tokens |
-| **Direction** | Logical properties only: `margin-inline`, `padding-block`, `inset-inline-start`, `border-start-start-radius`, `text-align: start`, `float: inline-start`. `left`, `right`, `margin-left` and the like are banned, except inside `transform` or for a deliberately physical illustration. `[dir="rtl"]` rules exist only for icons that must mirror and for the two motions a logical property cannot express: the toggle thumb and the navigation drawer slide, each defined in its own section |
+| **Direction** | Logical properties only: `margin-inline`, `padding-block`, `inset-inline-start`, `border-start-start-radius`, `text-align: start`, `float: inline-start`. `left`, `right`, `margin-left` and the like are banned, except inside `transform` or for a deliberately physical illustration. Size properties (`width`, `min-width`, `max-width`, `height`) are not direction-dependent and stay allowed; no test rejects them. `[dir="rtl"]` rules exist only for icons that must mirror and for the two motions a logical property cannot express: the toggle thumb and the navigation drawer slide, each defined in its own section |
 | **Motion** | Durations come from `--transition-*`; every animation and transition is wrapped so that `@media (prefers-reduced-motion: reduce)` removes it (a state change stays visible without motion) |
 | **Contrast** | Text 4.5:1 and UI parts 3:1 in every theme; `@media (forced-colors: active)` keeps borders on controls, the toggle track and focus rings (they use `CanvasText` and `Highlight` there); `@media (prefers-contrast: more)` raises borders to `--color-text` |
 | **Print** | One `@media print` block in `utilities`: white background, black text, no nav, no toast, no banner, links show their URL |
@@ -31890,6 +31912,8 @@ type Route struct {
     Binary string
     // standard (empty), upload, download, stream or job: which deadlines apply ("Timeouts Follow the Request's Class")
     Class string
+    // Hosts this route is mounted on: empty means every host the server serves; otherwise the host labels IDEA.md declares (`ddns`), including the verified custom domains that dispatch to such a host (PART 36). On any other host the route answers 404
+    Hosts []string
     Handler http.HandlerFunc
 }
 ```
@@ -32220,6 +32244,7 @@ func RecoverMiddleware(next http.Handler) http.Handler {
 // It MUST NOT depend on the template engine, theme system, or any state
 // that could itself panic or fail — plain strings only.
 // It is the ONE page exempt from the shared page shell and chrome (PART 16 "Page Shell, Hubs and Uniformity"):
+// Its JSON form is exempt from "API Response Translation" for the same reason: error code and fixed English message.
 // a constant with no header, footer, consent banner or theme, and no translation lookup (its text is fixed English, `http.StatusText` and "Home", because it runs when the template and i18n machinery itself failed), used only when the themed page cannot be
 // rendered. It is still valid HTML: a doctype, a title, one main and one h1, and a link home.
 func renderFallbackError(w http.ResponseWriter, r *http.Request, status int) {
@@ -34968,7 +34993,7 @@ The opt-out is a POST form on the privacy page to `/server/ccpa`; the server set
 ```go
 // CheckTrackingAllowed returns true only if:
 // 1. User has accepted cookies (analytics: true)
-// 2. the root `tracking` section is configured (`analytics.provider` is set)
+// 2. the root `analytics` section is configured (`analytics.provider` is set)
 func CheckTrackingAllowed(r *http.Request) bool {
     consent := getConsentFromRequest(r)
     if consent == nil || !consent.Analytics {
@@ -36047,7 +36072,7 @@ curl -H "Accept: application/xml" https://jokes.example.com/api/{api_version}/jo
   "aliases": ["https://host/api/mcp", "https://host/mcp"],
   "auth": { "scheme": "Bearer" },
   "tools": [ { "name": "operationId", "description": "..." } ],
-  "project": "Markdown from pages.help.mcp (never empty: a project that exposes MCP tools must populate it)"
+  "project": "Markdown from IDEA.md, project section (never empty: a project that exposes MCP tools must populate it)"
 }
 ```
 
@@ -36499,7 +36524,7 @@ func validateAdminPath(newPath string, router *mux.Router) error {
 
 ### WebUI Change Flow
 
-**When admin path changed via WebUI (`/server/{admin_path}/settings`):**
+**When admin path changed via WebUI (`/server/{admin_path}/security`):**
 
 ```
 1. User submits new admin path
@@ -36516,9 +36541,9 @@ func validateAdminPath(newPath string, router *mux.Router) error {
 **Frontend JavaScript:**
 ```javascript
 async function changeAdminPath(newPath) {
-    const response = await fetch(`/api/{api_version}/server/{admin_path}/settings`, {
+    const response = await fetch(`/api/{api_version}/server/{admin_path}/security/settings`, {
         method: 'PATCH',
-        body: JSON.stringify({ admin_path: newPath })
+        body: JSON.stringify({ server: { admin_path: newPath } })
     });
 
     if (response.ok) {
@@ -37333,7 +37358,7 @@ Admin Panel Header:
 |-------|--------|------|-------------|
 | `/server/{admin_path}` | GET | Dashboard | Overview, stats, quick actions; unauthenticated requests redirect to `/server/auth/login` (there is no separate admin login page) |
 | `/server/{admin_path}/setup` | GET | Setup Wizard | First run only: the token form and the wizard steps (PART 17 "Setup Wizard"). It is outside the admin session: the one-time setup token authorizes it, and once setup is complete that token no longer exists, so a request fails like one with an invalid setup token |
-| `/server/{admin_path}/settings` | GET | Server Settings | Port, mode, FQDN, etc. |
+| `/server/{admin_path}/settings` | GET | Server Settings | Port, mode, etc. (no FQDN field: the public origin, `server.public_origin`, is on `/url`) |
 | `/server/{admin_path}/branding` | GET | Branding | Title, logo, favicon, colors, SEO fields and site verification codes |
 | `/server/{admin_path}/billing` | GET | Billing | Plans, invoices, and provider status (when billing is enabled) |
 | `/server/{admin_path}/network` | GET | Network | Network settings and listener status |
@@ -37484,7 +37509,7 @@ The page shows the translated message of that code with the same status, and an 
 | `POST /server/{admin_path}/contact` | the `contact.*` keys of the Contacts page | `PATCH /api/{api_version}/server/{admin_path}/contact` |
 | `POST /server/{admin_path}/contact/test` | `role` (`admin`, `security`, `abuse` or `general`) | `POST /api/{api_version}/server/{admin_path}/contact/test` |
 | `POST /server/{admin_path}/security/settings` | the security settings | `PATCH /api/{api_version}/server/{admin_path}/security/settings` |
-| `POST /server/{admin_path}/url` | the keys of the URL Detection table ("URL settings API contract") | `PATCH /api/{api_version}/server/{admin_path}/url/settings` |
+| `POST /server/{admin_path}/url` | `server.public_origin`, the one editable key ("URL settings API contract") | `PATCH /api/{api_version}/server/{admin_path}/url/settings` |
 | `POST /server/{admin_path}/security/auth` | the authentication policy fields | `PATCH /api/{api_version}/server/{admin_path}/security/auth` |
 | `POST /server/{admin_path}/security/auth/{kind}/new` | the provider fields of the kind (`{kind}` is `oidc`, `ldap` or `saml`; a secret field is write-only) | `POST /api/{api_version}/server/{admin_path}/security/auth/{kind}/providers` |
 | `POST /server/{admin_path}/security/auth/{kind}/{provider}` | the provider fields (an empty secret field keeps the stored secret) | `PATCH /api/{api_version}/server/{admin_path}/security/auth/{kind}/providers/{provider}` |
@@ -37498,7 +37523,7 @@ The page shows the translated message of that code with the same status, and an 
 | `POST /server/{admin_path}/announcements` | the whole message list (each message: `id`, `type`, `title`, `message`, `start`, `end`, `dismissible`), keyed as `announcements.messages` | `PATCH /api/{api_version}/server/{admin_path}/announcements` |
 | `POST /server/{admin_path}/footer` | `html` (the custom footer HTML, stored as `branding.content.footer` with format `html`) | `PATCH /api/{api_version}/server/{admin_path}/footer` |
 | `POST /server/{admin_path}/web/robots` | the robots fields | `PATCH /api/{api_version}/server/{admin_path}/web/robots` |
-| `POST /server/{admin_path}/web/security` | `expires`, the keyserver list (one host per line), `report_url` and `security_email` (the web twins of the `contact` entries) | `PATCH /api/{api_version}/server/{admin_path}/web/security` |
+| `POST /server/{admin_path}/web/security` | the keyserver list (one host per line), `report_url` and `security_email` (the web twins of the `contact` entries) | `PATCH /api/{api_version}/server/{admin_path}/web/security` |
 | `POST /server/{admin_path}/pages/{page}` | the page content fields; `{page}` is `about`, `privacy`, `contact`, `help` or `terms` | `PATCH /api/{api_version}/server/{admin_path}/pages/{page}` |
 | `POST /server/{admin_path}/pages/{page}/delete` | `confirm` (the page name, typed); `{page}` is `about`, `privacy`, `help` or `terms` (Contact holds settings, not content, so it has no reset) | `DELETE /api/{api_version}/server/{admin_path}/pages/{page}` |
 | `POST /server/{admin_path}/compliance/standards` | `standard` (a fixed standard id), `enabled` (`true` or `false`) | `PATCH /api/{api_version}/server/{admin_path}/compliance/standards` with `{ "standard": "...", "enabled": true }` |
@@ -38051,13 +38076,13 @@ func BlocklistMiddleware(lookup *BlocklistLookup, cfg BlocklistConfig) func(http
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/{api_version}/server/{admin_path}/network/blocklists` | GET | List all blocklist sources with stats |
-| `/api/{api_version}/server/{admin_path}/network/blocklists` | PATCH | Update blocklist settings (enabled, action, etc.) |
+| `/api/{api_version}/server/{admin_path}/network/blocklists` | PATCH | Update blocklist settings (`enabled` and `message`) |
 | `/api/{api_version}/server/{admin_path}/network/blocklists/sources` | POST | Add a blocklist source: required `id`, `type` and HTTPS `url`; optional `format` (default `auto`) and `enabled` (default `true`) |
 | `/api/{api_version}/server/{admin_path}/network/blocklists/sources/{id}` | PATCH | Update a source: any of `url`, `type`, `format`, `enabled`; an `id` in the body answers `422` (the id is immutable) |
 | `/api/{api_version}/server/{admin_path}/network/blocklists/sources/{id}` | DELETE | Remove blocklist source |
 | `/api/{api_version}/server/{admin_path}/network/blocklists/update` | POST | Trigger immediate update of all enabled sources |
 | `/api/{api_version}/server/{admin_path}/network/blocklists/update/{id}` | POST | Trigger update of specific source |
-| `/api/{api_version}/server/{admin_path}/network/blocklists/stats` | GET | Get aggregate blocklist statistics: `total_sources`, `active_sources`, `total_rules`, `blocked_today` and `last_updated` (`BlocklistStats`) |
+| `/api/{api_version}/server/{admin_path}/network/blocklists/stats` | GET | Get aggregate blocklist statistics: `enabled`, `total_sources`, `active_sources`, `total_rules`, `blocked_today` and `last_updated` (`BlocklistStats`) |
 | `/api/{api_version}/server/{admin_path}/network/blocklists/check/{ip}` | GET | Check if an IP is in any blocklist |
 
 **Write API contracts:** Every write route requires an authenticated Server Admin, CSRF protection for cookie-authenticated requests, and the standard JSON envelope. PATCH bodies are partial objects: settings accepts `enabled` and `message` (UTF-8, at most 512 bytes); source PATCH accepts `enabled`, `type`, `url`, and `format` (`auto`, `plain`, `cidr`, `hosts`); changing `type` or `format` revalidates the full source before persistence. Unknown fields are rejected. Source POST requires `id` (lowercase `[a-z0-9][a-z0-9_-]{0,63}`, never `firehol_level1`, immutable after creation), `type` (`ip` or `domain`), and `url` (HTTPS only, no credentials, fragments, private/loopback/link-local destinations, or redirects to them); optional `format` defaults to `auto` and `enabled` defaults to true. `cidr` and `hosts` require `type: ip`. Source ids are unique; the `id` is the one identifier in the configuration, the request bodies, the `{id}` route segments and the stored file name `{id}.txt`. Settings and source mutations validate fully, persist atomically, then publish the new in-memory configuration; failed persistence leaves runtime state unchanged. Source add/update does not fetch implicitly. Update POST accepts an optional `force` boolean (default false); `force` bypasses only the freshness interval, never URL, size, parser, or destination safety checks. A single-source update returns that source's result; bulk update returns per-source results and may report partial failure without rolling back successful independent sources. DELETE removes the source configuration and stops future scheduled fetches but retains the last successfully parsed data until replacement or explicit cache expiry.
@@ -38397,9 +38422,9 @@ The admin panel MUST include a scheduler section with:
 | `/api/{api_version}/server/{admin_path}/setup/complete` | POST | Complete setup wizard (Step 6) |
 | `/api/{api_version}/server/{admin_path}/setup/recovery` | POST | Recover the primary admin's password and `profile` token (recovery-pending `credentials` scope only) |
 
-**Setup state and token acknowledgement.** Setup keeps no session. The setup Bearer token authenticates every call and each step writes its result durably as soon as it succeeds (the admin row, the hash of the generated token, the configuration values, the pending security choices), so the progress is derived from stored data. The `account` step is read from the pending admin row and the `token` step from the token hash together with its acknowledgement. `config`, `security` and `services`, which may keep every default, and the token acknowledgement are each recorded as a `server_state` row (`setup.config`, `setup.security`, `setup.services`, `setup.token_ack`), written after the step's values are saved: a crash in between leaves the step `pending`, and saving it again is harmless. The `setup.token_ack` row is written by the web `token_ack` or, for an API client, by the disclosure, and is deleted when a replacement token is issued; `complete` deletes all four rows. The status call reports the progress: `GET /api/{api_version}/server/{admin_path}/setup` returns `{ "ok": true, "data": { "steps": { "account": "done", "token": "pending", "config": "pending", "security": "pending", "services": "pending" } } }` (each step `done` or `pending`; there is no `is_complete` or `current_step` field, the first `pending` step is the current one, and `complete` has no entry because it ends setup), a step whose earlier steps are not done answers `409 SETUP_STEP_ORDER`, a completed `account` step is not repeated, the `token` step is the one intentional repeat (it may be called again until its token is acknowledged, below), and `config`, `security` and `services` may be saved again until `complete`. The generated token is disclosed once, in the response of `POST /api/{api_version}/server/{admin_path}/setup/token`; a lost response or a missing acknowledgement never shows the same value again: repeating `POST /api/{api_version}/server/{admin_path}/setup/token` revokes the unacknowledged token and returns a replacement (again once), so at most one unacknowledged setup token exists and acknowledgement is always possible.
+**Setup state and token acknowledgement.** Setup keeps no session. The setup Bearer token authenticates every call and each step writes its result durably as soon as it succeeds (the admin row, the hash of the generated token, the configuration values, the pending security choices), so the progress is derived from stored data. The `account` step is read from the pending admin row and the `token` step from the token hash together with its acknowledgement. `config`, `security` and `services`, which may keep every default, and the token acknowledgement are each recorded as a `server_state` row (`setup.config`, `setup.security`, `setup.services`, `setup.token_ack`), written after the step's values are saved: a crash in between leaves the step `pending`, and saving it again is harmless. The `setup.token_ack` row is written by the web `token_ack` or, for an API client, by the disclosure, and is deleted when a replacement token is issued; `complete` deletes all four rows. The status call reports the progress: `GET /api/{api_version}/server/{admin_path}/setup` returns `{ "ok": true, "data": { "steps": { "account": "done", "token": "pending", "config": "pending", "security": "pending", "services": "pending" } } }` (each step `done` or `pending`; there is no `is_complete` or `current_step` field, the first `pending` step is the current one, and `complete` has no entry because it ends setup), a step whose earlier steps are not done answers `409 SETUP_STEP_ORDER`, a completed `account` step is not repeated, the `token` step is the one intentional repeat (on the web until its token is acknowledged; an API client may call it until `complete`, because the server cannot tell a received response from a lost one), and `config`, `security` and `services` may be saved again until `complete`. The generated token is disclosed once, in the response of `POST /api/{api_version}/server/{admin_path}/setup/token`; a lost response or a missing acknowledgement never shows the same value again: repeating `POST /api/{api_version}/server/{admin_path}/setup/token` revokes the unacknowledged token and returns a replacement (again once), so at most one unacknowledged setup token exists and acknowledgement is always possible. For an API client each repeat revokes the previous token even though its disclosure acknowledged it, deletes `setup.token_ack`, and the new disclosure acknowledges the replacement.
 
-**Pending admin and completion.** The admin row written by the `account` step is a pending admin until `complete`: it has no session, cannot sign in, and neither its password nor the generated API token authenticates anything (every route outside setup still treats the instance as not yet set up), so a half-finished setup can never be used as an account. `complete` is ONE transaction: it checks that every required step is `done` and that the generated token is acknowledged (the web `token_ack`; for an API client the disclosure itself is the acknowledgement), then activates the admin row and the token hash, marks setup complete and invalidates the setup token; when any check fails nothing changes and it answers `409 SETUP_STEP_ORDER` naming the pending steps. A restart, a crash or an abandoned wizard loses nothing: the progress is stored data, so the same setup token (or its replacement from `--maintenance setup-token`) resumes at the first pending step with the earlier results intact, and a pending admin never expires or becomes usable on its own.
+**Pending admin and completion.** The admin row written by the `account` step is a pending admin until `complete`. Setup sends no verification mail: the holder of the setup token is the operator, so the primary admin's e-mail is accepted as verified (`user.registration.require_email_verification` governs user registration and later address changes). Until `complete` it has no session, cannot sign in, and neither its password nor the generated API token authenticates anything (every route outside setup still treats the instance as not yet set up), so a half-finished setup can never be used as an account. `complete` first checks that every required step is `done` (the step rows are `server_state` rows, in `server.db`) and then commits ONE transaction on the store that holds `admins` and `tokens` (`users.db`, or the shared database): it checks and that the generated token is acknowledged (the web `token_ack`; for an API client the disclosure itself is the acknowledgement), then activates the admin row and the token hash. That commit IS completion ("Lifecycle"). After it, and outside it, the server deletes the setup token file and the step rows (`server.db` is a different SQLite file and shares no transaction with `users.db`); after a crash in between, the setup token is already invalid because an active admin exists, and the next start deletes the stray file and rows. When any check fails nothing changes and it answers `409 SETUP_STEP_ORDER` naming the pending steps. A restart, a crash or an abandoned wizard loses nothing: the progress is stored data, so the same setup token (or its replacement from `--maintenance setup-token`) resumes at the first pending step with the earlier results intact, and a pending admin never expires or becomes usable on its own.
 
 **Setup web actions (HTML, no JavaScript).** Every row except the first is a form `POST` (CSRF plus the hidden `setup_token`, form-encoded) that calls the same service as the API route of the same name and answers `200` with the next wizard page at the same URL (never a redirect, so no token travels in a URL), except `complete`: once its transaction has committed the setup token is invalid, so it answers `303` to `/server/auth/login` (no token in that URL, no session created). The first row, `POST /server/{admin_path}/setup`, is the explicit token-entry exception: its visible `setup_token` field carries the token the operator typed and it has no CSRF field, because the token is itself the credential and no cookie or hidden value exists yet; a missing or wrong token fails exactly like an invalid Bearer setup token. The `200` page that POST renders is the one non-GET response that issues the CSRF token (cookie and hidden field) for the forms that follow, because the token-entry form carries none and the setup page has no earlier issuing GET; every other CSRF token is issued or refreshed on a frontend GET.
 
@@ -38416,6 +38441,8 @@ The admin panel MUST include a scheduler section with:
 | `POST /server/{admin_path}/setup/services` | the service toggles | `POST /api/{api_version}/server/{admin_path}/setup/services` |
 | `POST /server/{admin_path}/setup/complete` | none | `POST /api/{api_version}/server/{admin_path}/setup/complete` |
 | `POST /server/{admin_path}/setup/recovery` | `password`, `confirm_password` (recovery-pending `credentials` scope only) | `POST /api/{api_version}/server/{admin_path}/setup/recovery`; the new `profile` token is rendered ONCE in this response and the file is deleted after the commit ("Credentials recovery") |
+
+Each paired API route takes the same field names as its form, as JSON; `confirm_password` is optional there (when present it must match), and every other field the form requires is required by the API, `email` included.
 
 Setup writes every choice to the file that supplies that key, which on a fresh install is `server.yml` (PART 5 → "Configuration Files").
 
@@ -38576,7 +38603,7 @@ Passkey rename PATCH uses `{ "name": "…" }`, trimmed to 1–64 Unicode charact
 | `/api/{api_version}/server/{admin_path}/web/robots` | PATCH | Update robots.txt |
 | `/api/{api_version}/server/{admin_path}/web/robots/preview` | GET | Preview robots.txt |
 | `/api/{api_version}/server/{admin_path}/web/security` | GET | Get security.txt config |
-| `/api/{api_version}/server/{admin_path}/web/security` | PATCH | The ONE writer of the security.txt inputs (`web.security_txt.*` and `contact.security.email`; there are no well-known settings, so `/web/well-known` has no writer): body `{"contact": [...], "expires": "RFC 3339", "keyservers": [...]}`, every key optional and an omitted key unchanged; `contact` maps `web.security_txt.report_url` and the optional `mailto:` to `contact.security.email`, and the generated report-form URL is read-only. Answers `200` with the full settings object; an invalid value is `422` |
+| `/api/{api_version}/server/{admin_path}/web/security` | PATCH | The ONE writer of the security.txt inputs (`web.security_txt.*` and `contact.security.email`; there are no well-known settings, so `/web/well-known` has no writer): body `{"contact": [...], "keyservers": [...]}` (`Expires` is calculated at generation and is not writable), every key optional and an omitted key unchanged; `contact` maps `web.security_txt.report_url` and the optional `mailto:` to `contact.security.email`, and the generated report-form URL is read-only. Answers `200` with the full settings object; an invalid value is `422` |
 | `/api/{api_version}/server/{admin_path}/web/security/preview` | GET | Preview security.txt |
 | `/api/{api_version}/server/{admin_path}/web/well-known` | GET | Get the read-only well-known metadata: the supported entries, their source and status (there are no well-known settings) |
 | `/api/{api_version}/server/{admin_path}/web/well-known/preview/{name}` | GET | Preview the exact rendered body for one well-known entry |
@@ -41504,7 +41531,7 @@ it in a compliance-sensitive form.
 | **Header only** | `Authorization: Bearer {token}` — query-string tokens are FORBIDDEN (they leak into access logs and proxies) |
 | **Constant-time compare** | Token comparison uses constant-time equality |
 | **Tokens are generated** | A service token that is empty at start is generated and written to `secrets.yml` ("Secrets File"), so a missing token never disables a service; the operator reads the value from `secrets.yml` |
-| **Never logged, always redacted** | Tokens never appear in logs, error messages, `/server/healthz`, or any config dump — display as `xxxxx` |
+| **Never logged, always redacted** | Tokens never appear in logs, error messages, `/server/healthz`, or any config dump — display as `xxxxx`. The one exception is the console line of "First-start disclosure", which is not a log record even when a service manager or container runtime keeps the console output |
 | **Firewalled escape hatch** | `metric.allow_unauthenticated: true` (default `false`) skips token checks for ALL metrics services — for firewalled internal networks only; setting it while the server is reachable publicly is a deployment bug |
 | **Still INTERNAL** | Metrics remain internal/operational endpoints — never advertised, never in FeaturesInfo, firewall/proxy rules still apply as defense in depth |
 
@@ -46155,11 +46182,11 @@ $PROJECT_TMP_DIR/go/bin/
 # PROJECT_NAME and PROJECT_ORG: IDEA.md project variables first (the same source as {project_name}), then the git remote, then the directory path (NEVER hardcode)
 PROJECT_NAME := $(shell sed -n 's/^project_name:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
 ifeq ($(PROJECT_NAME),)
-PROJECT_NAME := $(shell git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$$|\1|; s|\.git$$||' || basename "$$(pwd)")
+PROJECT_NAME := $(shell n=$$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$$|\1|; s|\.git$$||'); echo "$${n:-$$(basename "$$(pwd)")}")
 endif
 PROJECT_ORG := $(shell sed -n 's/^project_org:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
 ifeq ($(PROJECT_ORG),)
-PROJECT_ORG := $(shell git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)/[^/]+(\.git)?$$|\1|' || basename "$$(dirname "$$(pwd)")")
+PROJECT_ORG := $(shell o=$$(git remote get-url origin 2>/dev/null | sed -E 's|.*[/:]([^/:]+)/[^/]+$$|\1|'); echo "$${o:-$$(basename "$$(dirname "$$(pwd)")")}")
 endif
 
 # INTERNAL_NAME: the frozen identity from IDEA.md (internal_name), PROJECT_NAME on first run (PART 0)
@@ -46821,7 +46848,7 @@ docker/
 | Meta labels | All OCI labels (see below) |
 | Required packages | git, curl, bash, tini, tor, i2pd, tzdata, ca-certificates |
 | Image contract | EVERY image the project ships (release, `:devel`, the all-in-one Debian image, any variant) installs `bash`, `curl`, `tor`, `i2pd`, `tini`, `tzdata` and `ca-certificates` in its FINAL stage. `tor` and `i2pd` are installed: a missing package is an image bug, never a runtime fallback. A project may ADD packages and never remove these |
-| Image check | After every image build (`make docker`) and in CI, run `docker run --rm --entrypoint sh {image} -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done'` and fail on any missing command; the container's `/api/{api_version}/server/healthz` (the JSON health object; `/server/healthz` is the HTML page) must then report `features.tor.status` `healthy` (the status does not depend on `tor.publish_address`: only the `hostname` is withheld while `tor.publish_address` is `false`, so the check never requires a hostname) within a fixed value (180 seconds): it is `starting` while Tor bootstraps and becomes `healthy` only once the hidden service address exists, so the check waits for the bootstrap timeout, not the shorter `startup_timeout`. The image contract assumes outbound network access, because Tor cannot bootstrap without it: on a runner with none, the check accepts `starting` or `unavailable` (never `error`), prints `SKIP: no outbound network` on stderr and does not fail, and `REQUIRE_OVERLAY=1` makes `healthy` mandatory; in CI it runs on the locally loaded image, before anything is pushed |
+| Image check | After every image build (`make docker`) and in CI, run `docker run --rm --entrypoint sh {image} -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done'` and fail on any missing command; the container's `/api/{api_version}/server/healthz` (the JSON health object; `/server/healthz` is the HTML page) must then report `features.tor.status` `healthy` (the status does not depend on `tor.publish_address`: only the `hostname` is withheld while `tor.publish_address` is `false`, so the check never requires a hostname) within a fixed value (180 seconds): it is `starting` while Tor bootstraps and becomes `healthy` only once the hidden service address exists, so the check waits for the bootstrap timeout, not the shorter `startup_timeout`. The image contract assumes outbound network access, because Tor cannot bootstrap without it: on a runner with none, the check accepts `starting` or `unavailable` (never `error`), prints `SKIP: no outbound network` on stderr and does not fail, and `REQUIRE_OVERLAY=1` makes `healthy` mandatory. This offline acceptance is for a local run only: CI runners have outbound network, so the CI check always requires `healthy`, as its workflow steps do, and a non-2xx health answer fails it. In CI it runs on the locally loaded image, before anything is pushed |
 | Tor handling | Installed but **binary controls** (see PART 32) |
 | Binary location | `/usr/local/bin/{project_name}` |
 | Entrypoint script | `/usr/local/bin/entrypoint.sh` |
@@ -46835,14 +46862,14 @@ docker/
 
 ```
 /config/
-└── {project_name}/                    # App config directory
+└── {internal_name}/                    # App config directory
     ├── server.yml                    # Main config file
     ├── ssl/                          # TLS certs and keys
     └── tor/                          # Tor config (binary owns Tor)
         └── torrc                     # Tor configuration
 
 /data/
-├── {project_name}/                    # App data directory
+├── {internal_name}/                    # App data directory
 │   ├── security/                     # Security databases (downloaded)
 │   │   ├── geoip/                   # GeoIP MMDB files
 │   │   └── blocklists/              # IP/domain blocklists
@@ -46859,25 +46886,25 @@ docker/
 │   ├── postgres/                     # PostgreSQL data (if used)
 │   └── valkey/                       # Valkey/Redis data (if used)
 ├── log/                              # Log files
-│   └── {project_name}/               # App logs
+│   └── {internal_name}/               # App logs
 │       ├── access.log
 │       ├── error.log
 │       └── tor.log
 └── backups/                          # Backup archives
-    └── {project_name}/
+    └── {internal_name}/
 ```
 
 **Path Reference:**
 
 | Path | Purpose |
 |------|---------|
-| `/config/{project_name}/` | App config (server.yml, ssl/, tor/) |
-| `/data/{project_name}/` | App data (uploads, cache, tor/) |
+| `/config/{internal_name}/` | App config (server.yml, ssl/, tor/) |
+| `/data/{internal_name}/` | App data (uploads, cache, tor/) |
 | `/data/db/sqlite/` | SQLite databases (server.db, users.db) |
 | `/data/db/postgres/` | PostgreSQL data directory |
 | `/data/db/valkey/` | Valkey/Redis persistence |
-| `/data/log/{project_name}/` | App logs |
-| `/data/backups/{project_name}/` | Backup archives |
+| `/data/log/{internal_name}/` | App logs |
+| `/data/backups/{internal_name}/` | Backup archives |
 | `/usr/local/bin/{project_name}` | Application binary |
 
 **Host Volume Mapping (docker-compose):**
@@ -46900,9 +46927,9 @@ volumes:
 ```
 ./volumes/
 ├── config/
-│   └── {project_name}/        # App config
+│   └── {internal_name}/        # App config
 └── data/
-    ├── {project_name}/        # App data
+    ├── {internal_name}/        # App data
     ├── db/
     │   ├── sqlite/           # SQLite databases (server.db, users.db)
     │   ├── postgres/         # PostgreSQL (if multi-service)
@@ -46912,7 +46939,7 @@ volumes:
 ```
 
 **Key principles:**
-- Binary owns Tor completely - Tor dirs are under `{project_name}/`, not separate
+- Binary owns Tor completely - Tor dirs are under `{internal_name}/`, not separate
 - All SQLite databases in `/data/db/sqlite/` (not scattered)
 - Database names are ALWAYS `server.db` and `users.db` (globally consistent)
 - External services (postgres, valkey) have their own `/data/db/{service}/` dirs
@@ -47128,12 +47155,14 @@ set -eo pipefail
 # =============================================================================
 
 APP_NAME="{project_name}"
+# Directory names follow the stable internal name, not the project name
+INTERNAL_NAME="{internal_name}"
 APP_BIN="/usr/local/bin/${APP_NAME}"
 
 # Export environment defaults (binary reads these)
 export TZ="${TZ:-America/New_York}"
-export CONFIG_DIR="${CONFIG_DIR:-/config/${APP_NAME}}"
-export DATA_DIR="${DATA_DIR:-/data/${APP_NAME}}"
+export CONFIG_DIR="${CONFIG_DIR:-/config/${INTERNAL_NAME}}"
+export DATA_DIR="${DATA_DIR:-/data/${INTERNAL_NAME}}"
 
 # Track background helper PIDs (only needed when helper services are started below)
 declare -a PIDS=()
@@ -47942,17 +47971,17 @@ $TEMP_DIR/
 
 | Container Path | Contents |
 |----------------|----------|
-| `/config/{project_name}/` | Binary's {config_dir} - server.yml, etc. |
-| `/config/{project_name}/ssl/` | TLS certs and keys |
-| `/config/{project_name}/tor/` | Tor config (torrc) - binary owns Tor |
+| `/config/{internal_name}/` | Binary's {config_dir} - server.yml, etc. |
+| `/config/{internal_name}/ssl/` | TLS certs and keys |
+| `/config/{internal_name}/tor/` | Tor config (torrc) - binary owns Tor |
 | `/config/{internal_name}/` | External service configs (valkey, nginx, etc.) |
-| `/data/{project_name}/` | Binary's {data_dir} |
-| `/data/{project_name}/security/` | Security DBs (geoip, blocklists, cve, trivy) |
-| `/data/{project_name}/tor/` | Tor data (hidden service keys) - binary owns Tor |
+| `/data/{internal_name}/` | Binary's {data_dir} |
+| `/data/{internal_name}/security/` | Security DBs (geoip, blocklists, cve, trivy) |
+| `/data/{internal_name}/tor/` | Tor data (hidden service keys) - binary owns Tor |
 | `/data/db/{dbtype}/` | Database data (postgres, valkey, sqlite, etc.) |
-| `/data/log/{project_name}/` | App logs (access.log, error.log, tor.log) |
+| `/data/log/{internal_name}/` | App logs (access.log, error.log, tor.log) |
 | `/data/log/{internal_name}/` | Service logs (nginx, caddy, etc.) |
-| `/data/backups/{project_name}/` | Backup files |
+| `/data/backups/{internal_name}/` | Backup files |
 | `/data/{internal_name}/` | External service data (nginx, apache, etc.) |
 
 **Rules:**
@@ -48366,14 +48395,14 @@ networks:
 | Setting | Value |
 |---------|-------|
 | Internal port | **80** (always) |
-| Config dir | `/config/{project_name}/` (binary's {config_dir}) |
-| Security dir | `/data/{project_name}/security/` |
-| Tor config dir | `/config/{project_name}/tor/` (binary owns Tor) |
-| Data dir | `/data/{project_name}/` (binary's {data_dir}) |
-| Tor data dir | `/data/{project_name}/tor/` (binary owns Tor) |
+| Config dir | `/config/{internal_name}/` (binary's {config_dir}) |
+| Security dir | `/data/{internal_name}/security/` |
+| Tor config dir | `/config/{internal_name}/tor/` (binary owns Tor) |
+| Data dir | `/data/{internal_name}/` (binary's {data_dir}) |
+| Tor data dir | `/data/{internal_name}/tor/` (binary owns Tor) |
 | Database dir | `/data/db/{dbtype}/` (postgres, valkey, sqlite) |
-| Log dir | `/data/log/{project_name}/` |
-| Backup dir | `/data/backups/{project_name}/` |
+| Log dir | `/data/log/{internal_name}/` |
+| Backup dir | `/data/backups/{internal_name}/` |
 | Binary | `/usr/local/bin/{project_name}` |
 | HEALTHCHECK | `{binary} --status` |
 
@@ -48383,8 +48412,8 @@ networks:
 |----------------|-----------|---------|
 | `/config` | `./volumes/config` | Configuration root (organized by component) |
 | `/data` | `./volumes/data` | Data root (organized by component) |
-| `/config/{project_name}/` | `./volumes/config/{project_name}/` | Binary's config |
-| `/data/{project_name}/` | `./volumes/data/{project_name}/` | Binary's data |
+| `/config/{internal_name}/` | `./volumes/config/{internal_name}/` | Binary's config |
+| `/data/{internal_name}/` | `./volumes/data/{internal_name}/` | Binary's data |
 | `/data/db/` | `./volumes/data/db/` | Database data |
 | `/data/log/` | `./volumes/data/log/` | Log files |
 
@@ -48396,10 +48425,10 @@ networks:
 |----------|-------------|
 | Auto-detection | Tor starts automatically if `tor` binary is installed |
 | Enabled by default | Docker image includes `tor` and `tor.enabled` defaults to `true`, so Tor runs in containers |
-| Config location | Torrc in `/config/{project_name}/tor/torrc` |
-| Data persistence | Tor keys in `/data/{project_name}/tor/site/` (survives restart) |
+| Config location | Torrc in `/config/{internal_name}/tor/torrc` |
+| Data persistence | Tor keys in `/data/{internal_name}/tor/site/` (survives restart) |
 | .onion address | Persists across container restarts via volume mount |
-| Binary owns Tor | Tor dirs under `{project_name}/`, not separate service |
+| Binary owns Tor | Tor dirs under `{internal_name}/`, not separate service |
 
 ## Container Detection
 
@@ -48760,11 +48789,11 @@ jobs:
         env:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
-          echo "VERSION=${GITHUB_REF_NAME#[vV]}" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "VERSION=${GITHUB_REF_NAME#[vV]}" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           # Never guess or assume - must be explicitly defined by user
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
@@ -48889,9 +48918,9 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           # VERSION for version.txt (strip v if present)
-          echo "VERSION=${TAG#[vV]}" >> $GITHUB_ENV
+          echo "VERSION=${TAG#[vV]}" >> "$GITHUB_ENV"
           # RELEASE_TAG: a stable tag already starts with v (the trigger is v*); a beta tag is kept as written
-          echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Create version.txt
         run: echo "${{ env.VERSION }}" > binaries/version.txt
@@ -48905,9 +48934,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
+          set -- *
+          sha256sum -- "$@" > sha256.txt
+          sha512sum -- "$@" > sha512.txt
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
@@ -49014,11 +49043,11 @@ jobs:
         env:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
-          echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           # Never guess or assume - must be explicitly defined by user
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
@@ -49112,7 +49141,7 @@ jobs:
           merge-multiple: true
 
       - name: Set version
-        run: echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
+        run: echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
 
       - name: Create version.txt
         run: echo "${{ env.VERSION }}" > binaries/version.txt
@@ -49126,9 +49155,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
+          set -- *
+          sha256sum -- "$@" > sha256.txt
+          sha512sum -- "$@" > sha512.txt
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
@@ -49238,11 +49267,11 @@ jobs:
         env:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
-          echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           # Never guess or assume - must be explicitly defined by user
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
@@ -49336,7 +49365,7 @@ jobs:
           merge-multiple: true
 
       - name: Set version
-        run: echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
+        run: echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
 
       - name: Create version.txt
         run: echo "${{ env.VERSION }}" > binaries/version.txt
@@ -49350,9 +49379,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
+          set -- *
+          sha256sum -- "$@" > sha256.txt
+          sha512sum -- "$@" > sha512.txt
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
@@ -49468,30 +49497,30 @@ jobs:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           # ghcr.io requires a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
           # One line, empty or an http(s) URL without quotes, spaces or shell characters: it is data for -ldflags and the environment file, never shell source
           case "$SITE" in ''|http://*|https://*) ;; *) echo "::error::OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
           if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
           printf 'OFFICIAL_SITE=%s\n' "$SITE" >> "$GITHUB_ENV"
-          echo "YYMM=$(date +"%y%m")" >> $GITHUB_ENV
+          echo "YYMM=$(date +"%y%m")" >> "$GITHUB_ENV"
           if [[ "${CONTEXT_REF}" == refs/tags/* && "${CONTEXT_REF}" != refs/tags/*-beta ]]; then
             VERSION="${GITHUB_REF#refs/tags/}"
-            echo "VERSION=${VERSION#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=true" >> $GITHUB_ENV
+            echo "VERSION=${VERSION#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=true" >> "$GITHUB_ENV"
           elif [[ "${CONTEXT_REF}" == refs/tags/*-beta ]]; then
             BETA_TAG="${GITHUB_REF#refs/tags/}"
-            echo "VERSION=${BETA_TAG#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=${BETA_TAG#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           else
-            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           fi
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
 
       - name: Determine tags (standard)
         id: tags
@@ -49510,7 +49539,7 @@ jobs:
             fi
           fi
 
-          echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
 
       - name: Build the image for the check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -49534,6 +49563,7 @@ jobs:
           docker run -d --memory=4g --cpus=2 --name "$N" "$IMAGE" >/dev/null
           ok=1
           for i in $(seq 1 36); do
+            # {api_version} is written in when this file is generated (the image runs with the project's default)
             if docker exec "$N" sh -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done; curl -q -LSsf -H "Accept: application/json" http://localhost:80/api/{api_version}/server/healthz' 2>/dev/null | tr -d ' \n' | grep -E '"tor":\{[^{}]*"status":"healthy"' >/dev/null; then ok=0; break; fi
             sleep 5
           done
@@ -49641,8 +49671,8 @@ jobs:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           # ghcr.io requires a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
           # One line, empty or an http(s) URL without quotes, spaces or shell characters: it is data for -ldflags and the environment file, never shell source
@@ -49650,8 +49680,8 @@ jobs:
           if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
           printf 'OFFICIAL_SITE=%s\n' "$SITE" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
 
       - name: Build the image for the check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -49675,6 +49705,7 @@ jobs:
           docker run -d --memory=4g --cpus=2 --name "$N" "$IMAGE" >/dev/null
           ok=1
           for i in $(seq 1 36); do
+            # {api_version} is written in when this file is generated (the image runs with the project's default)
             if docker exec "$N" sh -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done; curl -q -LSsf -H "Accept: application/json" http://localhost:80/api/{api_version}/server/healthz' 2>/dev/null | tr -d ' \n' | grep -E '"tor":\{[^{}]*"status":"healthy"' >/dev/null; then ok=0; break; fi
             sleep 5
           done
@@ -49827,30 +49858,30 @@ jobs:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           # ghcr.io requires a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
           # One line, empty or an http(s) URL without quotes, spaces or shell characters: it is data for -ldflags and the environment file, never shell source
           case "$SITE" in ''|http://*|https://*) ;; *) echo "::error::OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
           if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
           printf 'OFFICIAL_SITE=%s\n' "$SITE" >> "$GITHUB_ENV"
-          echo "YYMM=$(date +"%y%m")" >> $GITHUB_ENV
+          echo "YYMM=$(date +"%y%m")" >> "$GITHUB_ENV"
           if [[ "${CONTEXT_REF}" == refs/tags/* && "${CONTEXT_REF}" != refs/tags/*-beta ]]; then
             VERSION="${GITHUB_REF#refs/tags/}"
-            echo "VERSION=${VERSION#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=true" >> $GITHUB_ENV
+            echo "VERSION=${VERSION#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=true" >> "$GITHUB_ENV"
           elif [[ "${CONTEXT_REF}" == refs/tags/*-beta ]]; then
             BETA_TAG="${GITHUB_REF#refs/tags/}"
-            echo "VERSION=${BETA_TAG#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=${BETA_TAG#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           else
-            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           fi
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
 
       - name: Determine tags (all-in-one)
         id: tags
@@ -49871,7 +49902,7 @@ jobs:
             fi
           fi
 
-          echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
 
       - name: Build the image for the check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -49895,6 +49926,7 @@ jobs:
           docker run -d --memory=4g --cpus=2 --name "$N" "$IMAGE" >/dev/null
           ok=1
           for i in $(seq 1 36); do
+            # {api_version} is written in when this file is generated (the image runs with the project's default)
             if docker exec "$N" sh -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done; curl -q -LSsf -H "Accept: application/json" http://localhost:80/api/{api_version}/server/healthz' 2>/dev/null | tr -d ' \n' | grep -E '"tor":\{[^{}]*"status":"healthy"' >/dev/null; then ok=0; break; fi
             sleep 5
           done
@@ -50241,11 +50273,11 @@ jobs:
         env:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
-          echo "VERSION=${GITHUB_REF_NAME#[vV]}" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "VERSION=${GITHUB_REF_NAME#[vV]}" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           # Never guess or assume - must be explicitly defined by user
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
@@ -50365,9 +50397,9 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           # VERSION for version.txt (strip v if present)
-          echo "VERSION=${TAG#[vV]}" >> $GITHUB_ENV
+          echo "VERSION=${TAG#[vV]}" >> "$GITHUB_ENV"
           # RELEASE_TAG: a stable tag already starts with v (the trigger is v*); a beta tag is kept as written
-          echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Create version.txt
         run: echo "${{ env.VERSION }}" > binaries/version.txt
@@ -50381,9 +50413,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
+          set -- *
+          sha256sum -- "$@" > sha256.txt
+          sha512sum -- "$@" > sha512.txt
 
       - name: Generate release notes
         run: |
@@ -50487,11 +50519,11 @@ jobs:
         env:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
-          echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           # Never guess or assume - must be explicitly defined by user
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
@@ -50580,7 +50612,7 @@ jobs:
           merge-multiple: true
 
       - name: Set version
-        run: echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
+        run: echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
 
       - name: Create version.txt
         run: echo "${{ env.VERSION }}" > binaries/version.txt
@@ -50594,9 +50626,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
+          set -- *
+          sha256sum -- "$@" > sha256.txt
+          sha512sum -- "$@" > sha512.txt
 
       - name: Generate release notes
         run: |
@@ -50704,11 +50736,11 @@ jobs:
         env:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
-          echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           # Never guess or assume - must be explicitly defined by user
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
@@ -50797,7 +50829,7 @@ jobs:
           merge-multiple: true
 
       - name: Set version
-        run: echo "VERSION=${{ needs.version.outputs.version }}" >> $GITHUB_ENV
+        run: echo "VERSION=${{ needs.version.outputs.version }}" >> "$GITHUB_ENV"
 
       - name: Create version.txt
         run: echo "${{ env.VERSION }}" > binaries/version.txt
@@ -50811,9 +50843,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
+          set -- *
+          sha256sum -- "$@" > sha256.txt
+          sha512sum -- "$@" > sha512.txt
 
       - name: Delete previous devel release
         env:
@@ -50898,9 +50930,9 @@ jobs:
           SERVER_URL="${CONTEXT_SERVER_URL}"
           REGISTRY="${SERVER_URL#https://}"
           REGISTRY="${REGISTRY#http://}"
-          echo "REGISTRY=${REGISTRY}" >> $GITHUB_ENV
+          echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
           # Container registries require a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       - name: Log in to Container Registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
@@ -50916,31 +50948,31 @@ jobs:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           # ghcr.io requires a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
           # One line, empty or an http(s) URL without quotes, spaces or shell characters: it is data for -ldflags and the environment file, never shell source
           case "$SITE" in ''|http://*|https://*) ;; *) echo "::error::OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
           if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
           printf 'OFFICIAL_SITE=%s\n' "$SITE" >> "$GITHUB_ENV"
-          echo "YYMM=$(date +"%y%m")" >> $GITHUB_ENV
+          echo "YYMM=$(date +"%y%m")" >> "$GITHUB_ENV"
           if [[ "${CONTEXT_REF}" == refs/tags/* && "${CONTEXT_REF}" != refs/tags/*-beta ]]; then
             VERSION="${GITHUB_REF_NAME}"
             # Strip 'v' prefix
-            echo "VERSION=${VERSION#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=true" >> $GITHUB_ENV
+            echo "VERSION=${VERSION#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=true" >> "$GITHUB_ENV"
           elif [[ "${CONTEXT_REF}" == refs/tags/*-beta ]]; then
             BETA_TAG="${GITHUB_REF_NAME}"
-            echo "VERSION=${BETA_TAG#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=${BETA_TAG#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           else
-            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           fi
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
 
       - name: Determine tags (standard)
         id: tags
@@ -50962,7 +50994,7 @@ jobs:
             fi
           fi
 
-          echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
 
       - name: Build the image for the check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -50986,6 +51018,7 @@ jobs:
           docker run -d --memory=4g --cpus=2 --name "$N" "$IMAGE" >/dev/null
           ok=1
           for i in $(seq 1 36); do
+            # {api_version} is written in when this file is generated (the image runs with the project's default)
             if docker exec "$N" sh -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done; curl -q -LSsf -H "Accept: application/json" http://localhost:80/api/{api_version}/server/healthz' 2>/dev/null | tr -d ' \n' | grep -E '"tor":\{[^{}]*"status":"healthy"' >/dev/null; then ok=0; break; fi
             sleep 5
           done
@@ -51088,9 +51121,9 @@ jobs:
           SERVER_URL="${CONTEXT_SERVER_URL}"
           REGISTRY="${SERVER_URL#https://}"
           REGISTRY="${REGISTRY#http://}"
-          echo "REGISTRY=${REGISTRY}" >> $GITHUB_ENV
+          echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
           # Container registries require a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       - name: Log in to Container Registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
@@ -51105,8 +51138,8 @@ jobs:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           # ghcr.io requires a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
           # One line, empty or an http(s) URL without quotes, spaces or shell characters: it is data for -ldflags and the environment file, never shell source
@@ -51114,8 +51147,8 @@ jobs:
           if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
           printf 'OFFICIAL_SITE=%s\n' "$SITE" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
 
       - name: Build the image for the check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -51139,6 +51172,7 @@ jobs:
           docker run -d --memory=4g --cpus=2 --name "$N" "$IMAGE" >/dev/null
           ok=1
           for i in $(seq 1 36); do
+            # {api_version} is written in when this file is generated (the image runs with the project's default)
             if docker exec "$N" sh -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done; curl -q -LSsf -H "Accept: application/json" http://localhost:80/api/{api_version}/server/healthz' 2>/dev/null | tr -d ' \n' | grep -E '"tor":\{[^{}]*"status":"healthy"' >/dev/null; then ok=0; break; fi
             sleep 5
           done
@@ -51284,9 +51318,9 @@ jobs:
           SERVER_URL="${CONTEXT_SERVER_URL}"
           REGISTRY="${SERVER_URL#https://}"
           REGISTRY="${REGISTRY#http://}"
-          echo "REGISTRY=${REGISTRY}" >> $GITHUB_ENV
+          echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
           # Container registries require a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       - name: Log in to Container Registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
@@ -51302,30 +51336,30 @@ jobs:
           SECRET_OFFICIAL_SITE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           # ghcr.io requires a lowercase image path
-          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
+          echo "IMAGE_NAME=$(echo "${CONTEXT_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "COMMIT_ID=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
           if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${SECRET_OFFICIAL_SITE}"; fi
           # One line, empty or an http(s) URL without quotes, spaces or shell characters: it is data for -ldflags and the environment file, never shell source
           case "$SITE" in ''|http://*|https://*) ;; *) echo "::error::OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
           if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
           printf 'OFFICIAL_SITE=%s\n' "$SITE" >> "$GITHUB_ENV"
-          echo "YYMM=$(date +"%y%m")" >> $GITHUB_ENV
+          echo "YYMM=$(date +"%y%m")" >> "$GITHUB_ENV"
           if [[ "${CONTEXT_REF}" == refs/tags/* && "${CONTEXT_REF}" != refs/tags/*-beta ]]; then
             VERSION="${GITHUB_REF_NAME}"
-            echo "VERSION=${VERSION#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=true" >> $GITHUB_ENV
+            echo "VERSION=${VERSION#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=true" >> "$GITHUB_ENV"
           elif [[ "${CONTEXT_REF}" == refs/tags/*-beta ]]; then
             BETA_TAG="${GITHUB_REF_NAME}"
-            echo "VERSION=${BETA_TAG#[vV]}" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=${BETA_TAG#[vV]}" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           else
-            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> $GITHUB_ENV
-            echo "IS_TAG=false" >> $GITHUB_ENV
+            echo "VERSION=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
           fi
           BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$GITHUB_ENV"
 
       - name: Determine tags (all-in-one)
         id: tags
@@ -51346,7 +51380,7 @@ jobs:
             fi
           fi
 
-          echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
 
       - name: Build the image for the check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -51370,6 +51404,7 @@ jobs:
           docker run -d --memory=4g --cpus=2 --name "$N" "$IMAGE" >/dev/null
           ok=1
           for i in $(seq 1 36); do
+            # {api_version} is written in when this file is generated (the image runs with the project's default)
             if docker exec "$N" sh -c 'for c in bash curl tor i2pd tini; do command -v "$c" || exit 1; done; curl -q -LSsf -H "Accept: application/json" http://localhost:80/api/{api_version}/server/healthz' 2>/dev/null | tr -d ' \n' | grep -E '"tor":\{[^{}]*"status":"healthy"' >/dev/null; then ok=0; break; fi
             sleep 5
           done
@@ -51556,7 +51591,7 @@ stages:
     - export VERSION="${CI_COMMIT_TAG#[vV]}"
     - export COMMIT_ID="${CI_COMMIT_SHA:0:7}"
     - export BUILD_EPOCH="$(date -u +%s)"
-    - export BUILD_DATE="$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")"
+    - export BUILD_DATE="$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")"
     # OFFICIAL_SITE (optional): site.txt wins; otherwise use CI/CD Variables or leave empty
     # Never guess or assume - must be explicitly defined by user
     - |
@@ -51690,12 +51725,12 @@ build:linux-amd64:
     GOARCH: amd64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-linux-amd64 ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-linux-amd64 ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-linux-amd64 ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-linux-amd64" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-linux-amd64" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-linux-amd64" ./src/agent; fi
     # SBOM is release-level - generate once on this leg (cyclonedx-gomod is
     # pre-installed in casjaysdev/go:latest)
-    - cyclonedx-gomod mod -json -output binaries/${PROJECT_NAME}-sbom.cdx.json
+    - cyclonedx-gomod mod -json -output "binaries/${PROJECT_NAME}-sbom.cdx.json"
     # release's declarative `release:` block can't shell-expand and can't see
     # a dotenv report the release job exports on itself - only upstream
     # dotenv (via `needs:`) reaches it - so RELEASE_VERSION is exported here,
@@ -51720,9 +51755,9 @@ build:linux-arm64:
     GOARCH: arm64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-linux-arm64 ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-linux-arm64 ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-linux-arm64 ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-linux-arm64" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-linux-arm64" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-linux-arm64" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-linux-arm64*
@@ -51738,9 +51773,9 @@ build:darwin-amd64:
     GOARCH: amd64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-darwin-amd64 ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-darwin-amd64 ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-darwin-amd64 ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-darwin-amd64" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-darwin-amd64" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-darwin-amd64" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-darwin-amd64*
@@ -51756,9 +51791,9 @@ build:darwin-arm64:
     GOARCH: arm64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-darwin-arm64 ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-darwin-arm64 ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-darwin-arm64 ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-darwin-arm64" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-darwin-arm64" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-darwin-arm64" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-darwin-arm64*
@@ -51774,9 +51809,9 @@ build:windows-amd64:
     GOARCH: amd64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-windows-amd64.exe ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-windows-amd64.exe ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-windows-amd64.exe ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-windows-amd64.exe" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-windows-amd64.exe" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-windows-amd64.exe" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-windows-amd64*.exe
@@ -51792,9 +51827,9 @@ build:windows-arm64:
     GOARCH: arm64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-windows-arm64.exe ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-windows-arm64.exe ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-windows-arm64.exe ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-windows-arm64.exe" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-windows-arm64.exe" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-windows-arm64.exe" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-windows-arm64*.exe
@@ -51810,9 +51845,9 @@ build:freebsd-amd64:
     GOARCH: amd64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-freebsd-amd64 ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-freebsd-amd64 ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-freebsd-amd64 ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-freebsd-amd64" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-freebsd-amd64" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-freebsd-amd64" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-freebsd-amd64*
@@ -51828,9 +51863,9 @@ build:freebsd-arm64:
     GOARCH: arm64
   script:
     - mkdir -p binaries
-    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-freebsd-arm64 ./src
-    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-freebsd-arm64 ./src/client; fi
-    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-freebsd-arm64 ./src/agent; fi
+    - go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-freebsd-arm64" ./src
+    - if [ -d "src/client" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-freebsd-arm64" ./src/client; fi
+    - if [ -d "src/agent" ]; then go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-freebsd-arm64" ./src/agent; fi
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-freebsd-arm64*
@@ -51906,7 +51941,7 @@ release:
     # checksums) are excluded to avoid archiving our own output
     - >
       tar --exclude='.git' --exclude='.claude/settings.local.json' --exclude='.claude/*.lock' --exclude='.claude/backups' --exclude='.claude/cache' --exclude='.claude/history.jsonl' --exclude='.cursor/settings.json' --exclude='.windsurf/settings.json' --exclude='CLAUDE.local.md' --exclude='./volumes' --exclude='.github' --exclude='.gitea' --exclude='.forgejo' --exclude='releases' --exclude='*.tar.gz' --exclude='binaries'
-      -czf binaries/${PROJECT_NAME}-${RELEASE_VERSION}-source.tar.gz .
+      -czf "binaries/${PROJECT_NAME}-${RELEASE_VERSION}-source.tar.gz" .
     # Consolidated sha256.txt/sha512.txt over every release asset (version.txt +
     # binaries + SBOM + source archive) - the job runs in the full repo
     # checkout, not an isolated directory, so the file list is explicitly
@@ -51915,9 +51950,9 @@ release:
     # both checksum files cover the identical asset set and never hash each
     # other or themselves
     - cd binaries
-    - FILES="version.txt ${PROJECT_NAME}-*"
-    - sha256sum $FILES > sha256.txt
-    - sha512sum $FILES > sha512.txt
+    - set -- version.txt "${PROJECT_NAME}"-*
+    - sha256sum -- "$@" > sha256.txt
+    - sha512sum -- "$@" > sha512.txt
   artifacts:
     paths:
       - binaries/version.txt
@@ -51971,7 +52006,7 @@ build:beta:
     - export VERSION="${CI_COMMIT_TAG#[vV]}"
     - export COMMIT_ID="${CI_COMMIT_SHA:0:7}"
     - export BUILD_EPOCH="$(date -u +%s)"
-    - export BUILD_DATE="$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")"
+    - export BUILD_DATE="$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")"
     # OFFICIAL_SITE (optional): site.txt wins; otherwise use CI/CD Variables or leave empty
     - |
       if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${OFFICIAL_SITE:-}"; fi
@@ -51982,35 +52017,35 @@ build:beta:
   script:
     - mkdir -p binaries
     # Build all 8 platforms
-    - GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-linux-amd64 ./src
-    - GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-linux-arm64 ./src
-    - GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-darwin-amd64 ./src
-    - GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-darwin-arm64 ./src
-    - GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-windows-amd64.exe ./src
-    - GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-windows-arm64.exe ./src
-    - GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-freebsd-amd64 ./src
-    - GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-freebsd-arm64 ./src
+    - GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-linux-amd64" ./src
+    - GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-linux-arm64" ./src
+    - GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-darwin-amd64" ./src
+    - GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-darwin-arm64" ./src
+    - GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-windows-amd64.exe" ./src
+    - GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-windows-arm64.exe" ./src
+    - GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-freebsd-amd64" ./src
+    - GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-freebsd-arm64" ./src
     # Build CLI if exists
-    - if [ -d "src/client" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-linux-amd64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-linux-arm64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-darwin-amd64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-darwin-arm64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-windows-amd64.exe ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-windows-arm64.exe ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-freebsd-amd64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-freebsd-arm64 ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-linux-amd64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-linux-arm64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-darwin-amd64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-darwin-arm64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-windows-amd64.exe" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-windows-arm64.exe" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-freebsd-amd64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-freebsd-arm64" ./src/client; fi
     # Build Agent if exists
-    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-linux-amd64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-linux-arm64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-darwin-amd64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-darwin-arm64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-windows-amd64.exe ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-windows-arm64.exe ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-freebsd-amd64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-freebsd-arm64 ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-linux-amd64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-linux-arm64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-darwin-amd64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-darwin-arm64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-windows-amd64.exe" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-windows-arm64.exe" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-freebsd-amd64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-freebsd-arm64" ./src/agent; fi
     # SBOM is release-level - generate once per build (cyclonedx-gomod is
     # pre-installed in casjaysdev/go:latest)
-    - cyclonedx-gomod mod -json -output binaries/${PROJECT_NAME}-sbom.cdx.json
+    - cyclonedx-gomod mod -json -output "binaries/${PROJECT_NAME}-sbom.cdx.json"
     # Export VERSION via dotenv so release:beta can consume the exact version
     # embedded in these binaries - the release identity must match the embedded
     # identity, never recompute the timestamp downstream
@@ -52039,7 +52074,7 @@ release:beta:
     # avoid archiving our own output
     - >
       tar --exclude='.git' --exclude='.claude/settings.local.json' --exclude='.claude/*.lock' --exclude='.claude/backups' --exclude='.claude/cache' --exclude='.claude/history.jsonl' --exclude='.cursor/settings.json' --exclude='.windsurf/settings.json' --exclude='CLAUDE.local.md' --exclude='./volumes' --exclude='.github' --exclude='.gitea' --exclude='.forgejo' --exclude='releases' --exclude='*.tar.gz' --exclude='binaries'
-      -czf binaries/${PROJECT_NAME}-${RELEASE_VERSION}-source.tar.gz .
+      -czf "binaries/${PROJECT_NAME}-${RELEASE_VERSION}-source.tar.gz" .
     # Consolidated sha256.txt/sha512.txt over every release asset (version.txt +
     # binaries + SBOM + source archive) - the job runs in the full repo
     # checkout, not an isolated directory, so the file list is explicitly
@@ -52047,9 +52082,9 @@ release:beta:
     # checksum files cover the identical asset set and never hash each other
     # or themselves
     - cd binaries
-    - FILES="version.txt ${PROJECT_NAME}-*"
-    - sha256sum $FILES > sha256.txt
-    - sha512sum $FILES > sha512.txt
+    - set -- version.txt "${PROJECT_NAME}"-*
+    - sha256sum -- "$@" > sha256.txt
+    - sha512sum -- "$@" > sha512.txt
   artifacts:
     paths:
       - binaries/version.txt
@@ -52107,7 +52142,7 @@ build:devel:
     - export COMMIT_ID="${CI_COMMIT_SHA:0:7}"
     - echo "RELEASE_VERSION=${COMMIT_ID}" > release.env
     - export BUILD_EPOCH="$(date -u +%s)"
-    - export BUILD_DATE="$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")"
+    - export BUILD_DATE="$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")"
     # OFFICIAL_SITE (optional): site.txt wins; otherwise use CI/CD Variables or leave empty
     - |
       if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${OFFICIAL_SITE:-}"; fi
@@ -52118,35 +52153,35 @@ build:devel:
   script:
     - mkdir -p binaries
     # Build all 8 platforms
-    - GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-linux-amd64 ./src
-    - GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-linux-arm64 ./src
-    - GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-darwin-amd64 ./src
-    - GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-darwin-arm64 ./src
-    - GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-windows-amd64.exe ./src
-    - GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-windows-arm64.exe ./src
-    - GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-freebsd-amd64 ./src
-    - GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-freebsd-arm64 ./src
+    - GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-linux-amd64" ./src
+    - GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-linux-arm64" ./src
+    - GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-darwin-amd64" ./src
+    - GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-darwin-arm64" ./src
+    - GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-windows-amd64.exe" ./src
+    - GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-windows-arm64.exe" ./src
+    - GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-freebsd-amd64" ./src
+    - GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-freebsd-arm64" ./src
     # Build CLI if exists
-    - if [ -d "src/client" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-linux-amd64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-linux-arm64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-darwin-amd64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-darwin-arm64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-windows-amd64.exe ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-windows-arm64.exe ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-freebsd-amd64 ./src/client; fi
-    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-cli-freebsd-arm64 ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-linux-amd64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-linux-arm64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-darwin-amd64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-darwin-arm64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-windows-amd64.exe" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-windows-arm64.exe" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-freebsd-amd64" ./src/client; fi
+    - if [ -d "src/client" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-cli-freebsd-arm64" ./src/client; fi
     # Build Agent if exists
-    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-linux-amd64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-linux-arm64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-darwin-amd64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-darwin-arm64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-windows-amd64.exe ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-windows-arm64.exe ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-freebsd-amd64 ./src/agent; fi
-    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o binaries/${PROJECT_NAME}-agent-freebsd-arm64 ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-linux-amd64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-linux-arm64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-darwin-amd64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=darwin GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-darwin-arm64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-windows-amd64.exe" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=windows GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-windows-arm64.exe" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-freebsd-amd64" ./src/agent; fi
+    - if [ -d "src/agent" ]; then GOOS=freebsd GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "binaries/${PROJECT_NAME}-agent-freebsd-arm64" ./src/agent; fi
     # SBOM is release-level - generate once per build (cyclonedx-gomod is
     # pre-installed in casjaysdev/go:latest)
-    - cyclonedx-gomod mod -json -output binaries/${PROJECT_NAME}-sbom.cdx.json
+    - cyclonedx-gomod mod -json -output "binaries/${PROJECT_NAME}-sbom.cdx.json"
   artifacts:
     paths:
       - binaries/${PROJECT_NAME}-*
@@ -52183,7 +52218,7 @@ release:devel:
     # avoid archiving our own output
     - >
       tar --exclude='.git' --exclude='.claude/settings.local.json' --exclude='.claude/*.lock' --exclude='.claude/backups' --exclude='.claude/cache' --exclude='.claude/history.jsonl' --exclude='.cursor/settings.json' --exclude='.windsurf/settings.json' --exclude='CLAUDE.local.md' --exclude='./volumes' --exclude='.github' --exclude='.gitea' --exclude='.forgejo' --exclude='releases' --exclude='*.tar.gz' --exclude='binaries'
-      -czf binaries/${PROJECT_NAME}-${CI_COMMIT_SHA:0:7}-source.tar.gz .
+      -czf "binaries/${PROJECT_NAME}-${CI_COMMIT_SHA:0:7}-source.tar.gz" .
     # Consolidated sha256.txt/sha512.txt over every release asset (version.txt +
     # binaries + SBOM + source archive) - the job runs in the full repo
     # checkout, not an isolated directory, so the file list is explicitly
@@ -52191,9 +52226,9 @@ release:devel:
     # checksum files cover the identical asset set and never hash each other
     # or themselves
     - cd binaries
-    - FILES="version.txt ${PROJECT_NAME}-*"
-    - sha256sum $FILES > sha256.txt
-    - sha512sum $FILES > sha512.txt
+    - set -- version.txt "${PROJECT_NAME}"-*
+    - sha256sum -- "$@" > sha256.txt
+    - sha512sum -- "$@" > sha512.txt
   artifacts:
     paths:
       - binaries/version.txt
@@ -52250,7 +52285,7 @@ docker:build:
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_BUILDKIT: "1"
   before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - docker buildx create --name multiarch-builder --use 2>/dev/null || docker buildx use multiarch-builder
   script:
     - |
@@ -52271,7 +52306,7 @@ docker:build:
       case "$SITE" in ''|http://*|https://*) ;; *) echo "OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
       if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "OFFICIAL_SITE has characters outside a URL"; exit 1; fi
       OFFICIAL_SITE="$SITE"
-      BUILD_DATE="$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")"
+      BUILD_DATE="$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")"
     - |
       # Build multi-arch with OCI labels and manifest annotations
       docker buildx build \
@@ -52336,7 +52371,7 @@ docker:build-aio:
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_BUILDKIT: "1"
   before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - docker buildx create --name multiarch-builder --use 2>/dev/null || docker buildx use multiarch-builder
   script:
     - |
@@ -52358,7 +52393,7 @@ docker:build-aio:
       case "$SITE" in ''|http://*|https://*) ;; *) echo "OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
       if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "OFFICIAL_SITE has characters outside a URL"; exit 1; fi
       OFFICIAL_SITE="$SITE"
-      BUILD_DATE="$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")"
+      BUILD_DATE="$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")"
     - |
       # Build multi-arch all-in-one with OCI labels and manifest annotations
       docker buildx build \
@@ -52427,7 +52462,7 @@ docker:build-devel:
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_BUILDKIT: "1"
   before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - docker buildx create --name multiarch-builder --use 2>/dev/null || docker buildx use multiarch-builder
   script:
     - |
@@ -52436,7 +52471,7 @@ docker:build-devel:
       case "$SITE" in ''|http://*|https://*) ;; *) echo "OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
       if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "OFFICIAL_SITE has characters outside a URL"; exit 1; fi
       OFFICIAL_SITE="$SITE"
-      BUILD_DATE="$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")"
+      BUILD_DATE="$(date -u -d @"${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")"
     - |
       # Build multi-arch devel image with OCI labels and manifest annotations
       docker buildx build \
@@ -52479,13 +52514,13 @@ docker:build-devel:
         --annotation "manifest:org.opencontainers.image.schema-version=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
         --annotation "manifest:com.github.containers.toolbox=false" \
-        -t $CI_REGISTRY_IMAGE:devel \
+        -t "$CI_REGISTRY_IMAGE:devel" \
         --push \
         .
       if [ -n "${DOCKER_USERNAME:-}" ]; then
         printf '%s' "$DOCKER_TOKEN" | docker login "${DOCKER_REGISTRY:-docker.io}" -u "$DOCKER_USERNAME" --password-stdin
         DEST="$(printf '%s' "${DOCKER_REGISTRY:-docker.io}/${DOCKER_ORG:-$DOCKER_USERNAME}/$CI_PROJECT_NAME" | tr '[:upper:]' '[:lower:]')"
-        for ref in $CI_REGISTRY_IMAGE:devel; do [ "$ref" = -t ] || docker buildx imagetools create -t "$DEST:${ref##*:}" "$ref"; done
+        for ref in "$CI_REGISTRY_IMAGE:devel"; do [ "$ref" = -t ] || docker buildx imagetools create -t "$DEST:${ref##*:}" "$ref"; done
       fi
   # Never on tags. A schedule runs this job only when its SCHEDULE_TARGET is "image"; every push to main still runs it
   rules:
@@ -53304,9 +53339,9 @@ pipeline {
                 '''
                 sh '''
                     cd ${RELDIR}
-                    FILES="$(ls)"
-                    sha256sum $FILES > sha256.txt
-                    sha512sum $FILES > sha512.txt
+                    set -- *
+                    sha256sum -- "$@" > sha256.txt
+                    sha512sum -- "$@" > sha512.txt
                 '''
                 sh 'mkdir -p "${ARCHIVE_DIR}" && cp -a "${RELDIR}/." "${ARCHIVE_DIR}/"'
                 archiveArtifacts artifacts: "${ARCHIVE_DIR}/*", fingerprint: true
@@ -53343,9 +53378,9 @@ pipeline {
                 '''
                 sh '''
                     cd ${RELDIR}
-                    FILES="$(ls)"
-                    sha256sum $FILES > sha256.txt
-                    sha512sum $FILES > sha512.txt
+                    set -- *
+                    sha256sum -- "$@" > sha256.txt
+                    sha512sum -- "$@" > sha512.txt
                 '''
                 sh 'mkdir -p "${ARCHIVE_DIR}" && cp -a "${RELDIR}/." "${ARCHIVE_DIR}/"'
                 archiveArtifacts artifacts: "${ARCHIVE_DIR}/*", fingerprint: true
@@ -53382,9 +53417,9 @@ pipeline {
                 '''
                 sh '''
                     cd ${RELDIR}
-                    FILES="$(ls)"
-                    sha256sum $FILES > sha256.txt
-                    sha512sum $FILES > sha512.txt
+                    set -- *
+                    sha256sum -- "$@" > sha256.txt
+                    sha512sum -- "$@" > sha512.txt
                 '''
                 sh 'mkdir -p "${ARCHIVE_DIR}" && cp -a "${RELDIR}/." "${ARCHIVE_DIR}/"'
                 archiveArtifacts artifacts: "${ARCHIVE_DIR}/*", fingerprint: true
@@ -54778,8 +54813,13 @@ fi
 set -eo pipefail
 
 # Detect project info
-PROJECT_NAME=$(basename "$PWD")
-PROJECT_ORG=$(basename "$(dirname "$PWD")")
+# IDEA.md project variables first, then the git remote, then the directory path
+PROJECT_NAME=$(sed -n 's/^project_name:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$|\1|; s|\.git$||')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(basename "$PWD")
+PROJECT_ORG=$(sed -n 's/^project_org:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(git remote get-url origin 2>/dev/null | sed -E 's|.*[/:]([^/:]+)/[^/]+$|\1|')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(basename "$(dirname "$PWD")")
 INTERNAL_NAME="${INTERNAL_NAME:-$PROJECT_NAME}"
 INTERNAL_ORG="${INTERNAL_ORG:-$PROJECT_ORG}"
 TMP_ROOT="${TMPDIR:-$HOME/.local/tmp}"
@@ -55036,8 +55076,13 @@ case "$MODE" in
 esac
 
 # Detect project info
-PROJECT_NAME=$(basename "$PWD")
-PROJECT_ORG=$(basename "$(dirname "$PWD")")
+# IDEA.md project variables first, then the git remote, then the directory path
+PROJECT_NAME=$(sed -n 's/^project_name:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$|\1|; s|\.git$||')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(basename "$PWD")
+PROJECT_ORG=$(sed -n 's/^project_org:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(git remote get-url origin 2>/dev/null | sed -E 's|.*[/:]([^/:]+)/[^/]+$|\1|')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(basename "$(dirname "$PWD")")
 INTERNAL_NAME="${INTERNAL_NAME:-$PROJECT_NAME}"
 INTERNAL_ORG="${INTERNAL_ORG:-$PROJECT_ORG}"
 CONTAINER_PREFIX="${PROJECT_NAME}-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)"
@@ -55556,7 +55601,13 @@ detect_backend() {
 detect_backend
 
 # Detect project info
-PROJECT_NAME=$(basename "$PWD")
+# IDEA.md project variables first, then the git remote, then the directory path
+PROJECT_NAME=$(sed -n 's/^project_name:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(git remote get-url origin 2>/dev/null | sed -E 's|.*/([^/]+)$|\1|; s|\.git$||')
+[ -n "$PROJECT_NAME" ] || PROJECT_NAME=$(basename "$PWD")
+PROJECT_ORG=$(sed -n 's/^project_org:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1 | tr -d '[:space:]')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(git remote get-url origin 2>/dev/null | sed -E 's|.*[/:]([^/:]+)/[^/]+$|\1|')
+[ -n "$PROJECT_ORG" ] || PROJECT_ORG=$(basename "$(dirname "$PWD")")
 # The build output directory is the Makefile BINDIR (default $PROJECT_TMP_DIR/go/bin)
 BIN_DIR="${BINDIR:-${TMPDIR:-$HOME/.local/tmp}/${PROJECT_ORG}/${INTERNAL_NAME}/go/bin}"
 GO_CACHE="${GO_CACHE:-${TMPDIR:-$HOME/.local/tmp}/${PROJECT_ORG}/${INTERNAL_NAME}/go/mod}"
@@ -55808,7 +55859,7 @@ echo "Creating admin account via API..."
 curl -q -LSsf -X POST \
     -H "Authorization: Bearer $SETUP_TOKEN" \
     -H "Content-Type: application/json" \
-    -d '{"username":"testadmin","password":"TestPass123!"}' \
+    -d '{"username":"testadmin","email":"testadmin@example.invalid","password":"TestPass123!"}' \
     http://localhost:64580/api/{api_version}/server/{admin_path}/setup/account
 curl -q -LSsf -X POST \
     -H "Authorization: Bearer $SETUP_TOKEN" \
@@ -55818,7 +55869,7 @@ curl -q -LSsf -X POST \
 echo "Testing admin login..."
 SESSION=$(curl -q -LSsf -X POST \
     -H "Content-Type: application/json" \
-    -d '{"username":"testadmin","password":"TestPass123!"}' \
+    -d '{"username":"testadmin","email":"testadmin@example.invalid","password":"TestPass123!"}' \
     http://localhost:64580/api/{api_version}/server/auth/login | jq -r '.data.token')
 
 if [ -z "$SESSION" ] || [ "$SESSION" = "null" ]; then
@@ -60647,7 +60698,7 @@ No impact on binary size - Tor is external. Application binary remains small and
 
 | Environment | {config_dir} | {data_dir} | {log_dir} |
 |-------------|--------------|------------|-----------|
-| Docker | `/config/{project_name}/` | `/data/{project_name}/` | `/data/log/{project_name}/` |
+| Docker | `/config/{internal_name}/` | `/data/{internal_name}/` | `/data/log/{internal_name}/` |
 | Linux root | `/etc/{internal_org}/{internal_name}/` | `/var/lib/{internal_org}/{internal_name}/` | `/var/log/{internal_org}/{internal_name}/` |
 | Linux user | `~/.config/{internal_org}/{internal_name}/` | `~/.local/share/{internal_org}/{internal_name}/` | `~/.local/log/{internal_org}/{internal_name}/` |
 | macOS | `~/Library/Application Support/{internal_org}/{internal_name}/` | Same as config | `~/Library/Logs/{internal_org}/{internal_name}/` |
@@ -66138,7 +66189,7 @@ A project may offer file transfer and remote desktop the same way: a declared ca
 |------|--------------------|
 | **Start** | The "Start Checklist" in full: create the identity, directories and files, repair ownership and modes ("Directory Validation Rules", never world-writable, symlinked paths), bind privileged ports while root, then drop (or not, see **Privileges**) as the LAST root step, then verify |
 | **Listening** | An agent that receives (Server → Agent, Agent ↔ Server) or serves its own protocol (DNS, a proxy, a check endpoint) listens with the server's listener rules: port and address resolution, TLS, the privileged bind before the drop, the raw-protocol listener rules and the request limits. A send-only agent listens on nothing |
-| **Configuration** | `agent.yml` plus drop-ins and its own `secrets.yml` (mode `0600`), with the server's file, precedence, shadowing, hot-reload and secret rules; it never reads the server's `server.yml` |
+| **Configuration** | `agent.yml` plus drop-ins and its own secrets file `{config_dir}/agent-secrets.yml` (mode `0600`; `secrets.yml` is the server's file, which the agent never reads or writes), with the server's file, precedence, shadowing, hot-reload and secret rules; it never reads the server's `server.yml` |
 | **Console and logs** | The startup banner ("Banner Package", agent lines), console silence after it, plain log lines, the logger's fixed `text` format and rotation, NO_COLOR and `--color` |
 | **Lifecycle** | Signals, graceful shutdown, PID file, daemonization, `--service` install and management, `--status`, self-update ("Agent Auto-Update"), i18n. The agent has NO backup or restore command and defines no archive format: its state (`agent.yml`, `agent.db`) is recreated by enrolling again, and losing `agent.db` costs the unsent report queue and the pinned keys, so the agent reports `policy_state: key_unknown` and is enrolled again ("Server-to-Agent Instructions") |
 | **Health** | `--status` always; an agent whose declared inbound protocol is HTTP also answers `/healthz` (and `/api/{api_version}/healthz`) for its own components, and an agent with a raw listener has no health URL ("Agent listeners") |
@@ -68469,7 +68520,7 @@ auth:
 - regular users: created/synced via `auto_register`, `claims_mapping`, and `role_mapping`
 - server admins: granted by `admin_groups`
 
-**Provider key defaults (what the examples above do NOT say).** The examples show a filled-in provider, not defaults. REQUIRED with no default (a provider missing one is invalid, stays off and logs ONE warning naming it): `name` (1-64 characters of `[a-z0-9_-]`); OIDC `issuer`, `client_id` and `client_secret`; LDAP `server`, `base_dn` and `user_filter`, plus `bind_password` when `bind_dn` is set; SAML `sp_entity_id`, `acs_url` and one of `idp_metadata_url` or `idp_metadata_xml`. DEFAULT = the value the example shows: `enabled` `true`, `auto_register` `false`, `username_resolution.mode` `prompt_on_first_login`, `username_resolution.allow_custom_on_first_login` `true`, OIDC `clock_skew` `2m`, `token_refresh_interval` `15m`, `rp_initiated_logout` `true`, `backchannel_logout` `false`, `revoke_sessions_on_delete` `true`, SAML `sign_requests` `true`, `clock_skew` `2m` and `nameid_format` the persistent URN, and every `claims_mapping`, `attributes` and `attribute_mapping` entry the example lists. EMPTY by default: `admin_groups` `[]`, `role_mapping` `{}`, `bind_dn` and `bind_password` (an anonymous bind), `sp_cert_path` and `sp_key_path` (a generated keypair), `idp_slo_url` and `idp_metadata_xml` (no single logout, no inline metadata), `attributes.unique_id` (detected) and `attribute_mapping.external_id` (the NameID). `display_name` defaults to `name`; OIDC `scopes` defaults to `[openid, profile, email]`, plus `groups` when `admin_groups` or `role_mapping` is set. LDAP `tls.mode` defaults to `starttls` and `tls.verify` to `true`. When both `idp_metadata_url` and `idp_metadata_xml` are set, the URL wins. The configuration reference lists these three groups per provider family, so an illustrative example is never read as a default. PKCE, `state` and `nonce` are always on, and the fixed timings and sizes under "OIDC session lifecycle & logout rules", "LDAP transport, reliability & operations rules" and "SAML SP Certificate Management" are not keys.
+**Provider key defaults (what the examples above do NOT say).** The examples show a filled-in provider, not defaults. REQUIRED with no default (a provider missing one is invalid, stays off and logs ONE warning naming it): `name` (1-64 characters of `[a-z0-9_-]`); OIDC `issuer`, `client_id` and `client_secret`; LDAP `server`, `base_dn` and `user_filter`, plus `bind_password` when `bind_dn` is set; SAML one of `idp_metadata_url` or `idp_metadata_xml` (`sp_entity_id` and `acs_url` default to the values derived from the startup URL, "SAML SP Certificate Management"). DEFAULT = the value the example shows: `enabled` `true`, `auto_register` `false`, `username_resolution.mode` `prompt_on_first_login`, `username_resolution.allow_custom_on_first_login` `true`, OIDC `clock_skew` `2m`, `token_refresh_interval` `15m`, `rp_initiated_logout` `true`, `backchannel_logout` `false`, `revoke_sessions_on_delete` `true`, SAML `sign_requests` `true`, `clock_skew` `2m` and `nameid_format` the persistent URN, and every `claims_mapping`, `attributes` and `attribute_mapping` entry the example lists. EMPTY by default: `admin_groups` `[]`, `role_mapping` `{}`, `bind_dn` and `bind_password` (an anonymous bind), `sp_cert_path` and `sp_key_path` (a generated keypair), `idp_slo_url` and `idp_metadata_xml` (no single logout, no inline metadata), `attributes.unique_id` (detected) and `attribute_mapping.external_id` (the NameID). `display_name` defaults to `name`; OIDC `scopes` defaults to `[openid, profile, email]`, plus `groups` when `admin_groups` or `role_mapping` is set. LDAP `tls.mode` defaults to `starttls` and `tls.verify` to `true`. When both `idp_metadata_url` and `idp_metadata_xml` are set, the URL wins. The configuration reference lists these three groups per provider family, so an illustrative example is never read as a default. PKCE, `state` and `nonce` are always on, and the fixed timings and sizes under "OIDC session lifecycle & logout rules", "LDAP transport, reliability & operations rules" and "SAML SP Certificate Management" are not keys.
 
 **Role precedence (OIDC, LDAP and SAML alike).** `admin_groups` and `role_mapping` are independent. A match in `admin_groups` grants the Server Admin account; the account's regular-user role is still resolved from `role_mapping`. When several `role_mapping` roles match, the highest wins in the fixed order `admin`, `moderator`, `user`, and an account with no match gets `user`. Both are re-evaluated at every external login, so a group removed at the provider demotes the account at its next login, by the "Demotion transition" of "OIDC/LDAP/SAML Admin Sync".
 
@@ -68846,6 +68897,11 @@ mfa:
 The immutable built-in regular-user roles are `admin`, `moderator`, and `user`; they do not apply to organization memberships, which use the fixed `owner`, `admin`, and `member` roles defined in PART 35. `moderator` has `read`, `write`, and `moderate`, but not `delete`. `admin` has all four regular-user permissions but does not grant Server Admin access; that access is controlled separately by the `admins` table. Projects may define additional custom regular-user roles:
 
 ```yaml
+user:
+  # Custom regular-user roles, keyed by role name; none by default
+  roles: {}
+  #  editor:
+  #    permissions: [read, write]
 ```
 
 The `permissions` mapping defines custom roles only. Built-in permission sets are fixed and cannot be changed by configuration, UI, or API.
@@ -69889,7 +69945,7 @@ Organizations - only for projects with multi-user collaboration.
 | `/api/{api_version}/server/auth/activate/{token}` | POST | JSON `{ "password": "…" }`; atomically set the password and consume the token; invalid, expired, or consumed tokens return the same generic `404 INVALID_ACTIVATION` |
 | `/api/{api_version}/server/auth/refresh` | POST | Refresh a web session: extends the idle expiry, rotates the session id (the old id is invalid at once and a replay answers `401`) and returns `{expires_at}`; a bearer token is not refreshable (it keeps its fixed lifetime and is rotated through the token endpoints, a bearer call answers `400`) |
 | `/api/{api_version}/server/auth/invite/user/{token}` | GET | Validate the invite without consuming it; return `200` with `{ "valid": true, "username": "…", "expires_at": "…" }` for a valid invite. Return the generic `404` auth error for invalid, expired, or consumed tokens so clients can display the fixed invited username without revealing token state |
-| `/api/{api_version}/server/auth/invite/user/{token}` | POST | JSON `{ "email": "…", "password": "…" }`; atomically consume the single-use invite and create the account with its fixed invited username, normalized unique email and Argon2id password hash; return `201` with `{ "id": "…", "username": "…", "email": "masked", "status": "active|pending_verification" }`. Reject invalid/expired/used invite or duplicate email with the normal generic auth error. If email verification is required and SMTP works, send the verification link and keep the account pending; otherwise activate it |
+| `/api/{api_version}/server/auth/invite/user/{token}` | POST | JSON `{ "email": "…", "password": "…" }`; atomically consume the single-use invite and create the account with its fixed invited username, normalized unique email and Argon2id password hash; return `201` with `{ "id": "…", "username": "…", "email": "masked", "status": "active|pending_verification" }`. Reject invalid/expired/used invite or duplicate email with the normal generic auth error. If email verification is required and SMTP works, send the verification link and keep the account pending; otherwise activate it. When verification is required and SMTP works but no absolute origin resolves, answer `503` ("When no origin resolves") before the invite is consumed: no account is created and the invite stays usable; the web form behaves the same |
 | `/api/{api_version}/server/auth/invite/server/{token}` | GET | Validate Server Admin invite token |
 | `/api/{api_version}/server/auth/invite/server/{token}` | POST | Complete admin invite: `{ "username", "email", "password" }`, all required |
 | `/api/{api_version}/server/auth/oidc/{provider}` | GET | Begin OIDC login: returns `{ redirect_url, request_id }` for the native client to open in a system browser (see "OIDC API-mode flow") |
@@ -70007,7 +70063,7 @@ Organizations - only for projects with multi-user collaboration.
 | `/api/{api_version}/orgs/{slug}/security/audit/retention` | PATCH | Update retention (org owner only) | PART 35 Organizations enabled |
 | `/api/{api_version}/orgs/{slug}/security/sessions` | GET | List org-wide sessions | PART 35 Organizations enabled |
 
-**Organization token creation:** accept `{ "name": "…", "scope": "global|read-write|read|agent", "expires_in": "7d|1m|6m|1y|custom", "expires_at": "<RFC3339 UTC or null>" }`. An organization token always expires: there is no `never`. `expires_at` is required only for `custom` and must be in the future; an omitted `expires_in` uses `security.tokens.default_expiry` (when that is `0`, the cap), and a preset or `custom` date beyond `org.tokens.max_expiry` answers `422` ("Token lifetime"); preset durations are converted to UTC at creation. Return `201` with `{ "id", "name", "prefix", "scope", "created_at", "expires_at", "status": "active", "token": "<plaintext once>" }`; persist only the SHA-256 hash. Lists/details never return token material. Invalid duration/date is `422`, insufficient role `403`, and expired/revoked tokens return `401` on use.
+**Organization token creation:** (`agent` is not accepted here: an agent token is created only by "Create agent") accept `{ "name": "…", "scope": "global|read-write|read", "expires_in": "7d|1m|6m|1y|custom", "expires_at": "<RFC3339 UTC or null>" }`. An organization token always expires: there is no `never`. `expires_at` is required only for `custom` and must be in the future; an omitted `expires_in` uses `security.tokens.default_expiry` (when that is `0`, the cap), and a preset or `custom` date beyond `org.tokens.max_expiry` answers `422` ("Token lifetime"); preset durations are converted to UTC at creation. Return `201` with `{ "id", "name", "prefix", "scope", "created_at", "expires_at", "status": "active", "token": "<plaintext once>" }`; persist only the SHA-256 hash. Lists/details never return token material. Invalid duration/date is `422`, insufficient role `403`, and expired/revoked tokens return `401` on use.
 
 **Organization-owned project resources.** This family is complete for the template's own organization features. A resource that IDEA.md says an organization owns (registries, repositories, projects) is a PROJECT route, not a member of this family: it lives under `/api/{api_version}/orgs/{slug}/{resource}` (and the web twin `/orgs/{slug}/{resource}`), its rows are in the IDEA.md `### API routes` inventory, and its contract (methods, bodies, and which org roles may list or create it) is written in SPEC.md ("A feature IDEA.md defines that AI.md has no contract for"); it is mounted only when PART 35 is enabled, and it reuses this family's slug resolution and membership checks.
 
@@ -70031,7 +70087,7 @@ Organizations - only for projects with multi-user collaboration.
 | `/api/{api_version}/server/{admin_path}/stats` | GET | Statistics |
 | `/api/{api_version}/server/{admin_path}/restart` | POST | Restart server: body `{ "confirm": "RESTART" }` (the same typed word as the web form; anything else is `422`); answers `202` with the standard envelope `{ "ok": true, "data": { "restarting": true } }` and then exits for the service manager to restart it (exit `75`, "Restart support"); without a supervising service manager it answers `409 NO_SUPERVISOR` and does not exit; audit `server.restart_requested` |
 
-`GET /api/{api_version}/server/{admin_path}/status` returns `{ "version", "started_at", "uptime_seconds", "health", "checks" }`; each check has only `status` (`ok`, `degraded`, `error`) and a stable `code`. It excludes credentials, private IPs, filesystem paths, raw errors, and user identifiers. `GET /api/{api_version}/server/{admin_path}/stats` returns an interval timestamp and aggregate `requests_total`, `requests_per_second`, `active_requests`, `goroutines`, `memory_bytes`, `database_connections`, plus capability-gated aggregate counts for users/orgs/resources; it never returns per-user or per-token activity. Sampling uses process/runtime counters and existing database counts; unsupported metrics are `null`, not fabricated zeroes.
+`GET /api/{api_version}/server/{admin_path}/status` returns `{ "version", "started_at", "uptime_seconds", "health", "checks" }`; each check has only `status` (`ok`, `degraded`, `error`) and a stable `code`. It excludes credentials, private IPs, filesystem paths, raw errors, and user identifiers. `GET /api/{api_version}/server/{admin_path}/stats` returns an interval timestamp and aggregate `requests_total`, `requests_per_second`, `active_requests`, `goroutines`, `memory_bytes`, `database_connections`, plus `users_total` (with PART 34), `orgs_total` (with PART 35) and `resources`, an object with one count per owned resource type IDEA.md declares, keyed by its plural route name (`{}` when it declares none); it never returns per-user or per-token activity. Sampling uses process/runtime counters and existing database counts; unsupported metrics are `null`, not fabricated zeroes.
 
 ### Admin - Server Roles (`/api/{api_version}/server/{admin_path}/roles/`)
 
@@ -70181,7 +70237,7 @@ List accepts `cursor` (opaque, default first page), `limit` (default 50, maximum
 | `/api/{api_version}/server/{admin_path}/web/robots` | PATCH | Update robots.txt |
 | `/api/{api_version}/server/{admin_path}/web/robots/preview` | GET | Preview robots.txt |
 | `/api/{api_version}/server/{admin_path}/web/security` | GET | Get security.txt config |
-| `/api/{api_version}/server/{admin_path}/web/security` | PATCH | The ONE writer of the security.txt inputs (`web.security_txt.*` and `contact.security.email`; there are no well-known settings, so `/web/well-known` has no writer): body `{"contact": [...], "expires": "RFC 3339", "keyservers": [...]}`, every key optional and an omitted key unchanged; `contact` maps `web.security_txt.report_url` and the optional `mailto:` to `contact.security.email`, and the generated report-form URL is read-only. Answers `200` with the full settings object; an invalid value is `422` |
+| `/api/{api_version}/server/{admin_path}/web/security` | PATCH | The ONE writer of the security.txt inputs (`web.security_txt.*` and `contact.security.email`; there are no well-known settings, so `/web/well-known` has no writer): body `{"contact": [...], "keyservers": [...]}` (`Expires` is calculated at generation and is not writable), every key optional and an omitted key unchanged; `contact` maps `web.security_txt.report_url` and the optional `mailto:` to `contact.security.email`, and the generated report-form URL is read-only. Answers `200` with the full settings object; an invalid value is `422` |
 | `/api/{api_version}/server/{admin_path}/web/security/preview` | GET | Preview security.txt |
 | `/api/{api_version}/server/{admin_path}/web/well-known` | GET | Get the read-only well-known metadata: the supported entries, their source and status (there are no well-known settings) |
 | `/api/{api_version}/server/{admin_path}/web/well-known/preview/{name}` | GET | Preview the exact rendered body for one well-known entry |
@@ -70699,13 +70755,13 @@ db:
 | Configuration | Primary |
 |---------------|---------|
 | `db.url` or `db.driver` names a remote database | That database; every `db.cluster` member is a copy |
-| `db.driver` is `sqlite` (the default) and `db.url` names no remote database | The first member: `db.cluster.1.{type}`, else the first in order |
+| `db.driver` is `sqlite` (the default) and `db.url` names no remote database | The first member whose `sync` is on: `db.cluster.1.{type}`, else the first in order (a `sync: false` member is a manual copy and is never the primary) |
 
 **Member order** (used for the first primary and for failover): numbered members by number, then unnumbered members in the order they are written.
 
 #### A List of Connection Strings
 
-`DATABASE_URL` (first run) or `db.url` may hold several connection strings separated by commas. The server splits the list only at a comma that is followed by the start of a connection string (`{scheme}://`, `Server=`, `Data Source=` or `host=`), so a comma inside a password or in `Server=host,1433` never splits. A list of two or more holds only member types: a SQLite string or path in it is rejected with one error that names the key and the position, never the value, and nothing is saved or removed. It saves them as `db.cluster.1.{type}.url`, `db.cluster.2.{type}.url` and so on in list order (in `secrets.yml` when they carry a credential), and removes `db.url`. The first string is therefore the primary.
+`DATABASE_URL` (first run) or `db.url` may hold several connection strings separated by commas. The server splits the list only at a comma that is followed by the start of a connection string (`{scheme}://`, `Server=`, `Data Source=` or `host=`), so a comma inside a password or in `Server=host,1433` never splits. A list of two or more holds only member types: a SQLite string or path in it is rejected with one error that names the key and the position, never the value, and nothing is saved or removed. It saves them as `db.cluster.1.{type}.url`, `db.cluster.2.{type}.url` and so on in list order (in `secrets.yml` when they carry a credential), and removes `db.url`. The first string is therefore the primary. A list of two or more beside explicitly configured `db.cluster` members is an error: nothing is merged, saved or removed, one error names both keys (never a value), and it is handled like a rejected connection string ("Connection Strings").
 
 ```text
 postgresql://{user}:{password}@localhost:5432/mydatabase,mariadb://{user}:{password}@localhost:3306/my_database,Server=tcp:{server},1433;Database={database};UID={user};PWD={password};Encrypt=yes;TrustServerCertificate=yes;
